@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, resilience]
-updated: 2026-11-12
+updated: 2026-11-25
 ---
 
 # Start order and dependencies
@@ -29,12 +29,12 @@ Start order is a promise you can't keep. A first install can be ordered, but a s
 ## In our projects
 - **agent-toolbox ⟳ grafana-mcp, mongodb-mcp, postgres-mcp** — `ReconcileExternalTools` (`application/use_case/reconcile_external_tools.py`) re-lists each server's tools, diffs them against the live `ToolCatalog`, and `McpToolPublisher` adds or removes them on the running MCP server (`add_tool` / `remove_tool`), republishing `python_executor` whose description lists the functions it can call. `/actuator/health` shows each server.
 - **agent-runtime ⟳ agent-toolbox** — `ToolCatalogRefresher` (`application/tool/`) does the same for the agent's `ToolRegistry`; the plan and act steps read the catalogue each turn, so new tools are used at the next message. A model asking for an unknown tool wakes it at once.
-- **Where the pieces sit**: the numbers are configuration, the `refresh` block of each MCP connector in pycraftcore ([[pycraftcore configuration]]); the back-off rule is domain, `RefreshPolicy.delay_after(failures)` in both services; the loop is a use case in the application layer ([[Hexagonal architecture]]).
+- **Where the pieces sit**: the numbers are configuration, the `refresh` block of each MCP connector in pycraftcore ([[pycraftcore configuration]]); the back-off rule sits with them, `McpRefresh.delay_after(failures)` in pycraftcore (each service had its own `RefreshPolicy` until 2026-11-25); the loop is a use case in the application layer ([[Hexagonal architecture]]).
 - helmfile `needs:` stays, for a tidy first install ([[helmfile]], [[Homelab deployment]]).
 
 ## Pitfalls we met
 - **"Skipped, will appear at next start"** — the old behaviour: tools read once at boot. After a reboot the toolbox could start before grafana-mcp, and the agent before the toolbox, and stay without those tools until someone restarted them.
-- **A cancellation that escaped**: when the toolbox was unreachable, the MCP client's task group cancelled the *caller's* task; `except Exception` doesn't catch `CancelledError`, so the agent's boot crashed instead of skipping the toolbox. Closing the failed attempt's context turns it back into the real error (`StreamableHttpSessionFactory._close_failed_attempt`). Any retry loop around [[asyncio]] task groups must handle this.
+- **A cancellation that escaped**: when the toolbox was unreachable, the MCP client's task group cancelled the *caller's* task; `except Exception` doesn't catch `CancelledError`, so the agent's boot crashed instead of skipping the toolbox. Closing the failed attempt's context turns it back into the real error (`_close_failed_attempt`, now in pycraftcore's `SdkMcpClient`, shared by both services). Any retry loop around [[asyncio]] task groups must handle this.
 - An in-memory test client and a real HTTP one don't behave alike: the bug only showed against a closed port.
 
 ## Check yourself

@@ -3,7 +3,7 @@ type: concept
 domain: Architecture
 level: intermediate
 tags: [concept, architecture]
-updated: 2026-11-12
+updated: 2026-11-25
 ---
 
 # Hexagonal architecture
@@ -41,7 +41,7 @@ Frameworks, databases and AI libraries change faster than business rules. When r
   - a port that imported its data from inside the application (`ToolPublisher` → `CatalogChange`): the data that crosses a port lives with the port;
   - pure rules sitting in the application (`DependencyHealth`, the back-off delays): no dependency, so domain;
   - ports defined inside an adapter, and application logic with no technology in it (the agent's tool registry and refresher) living there too: move them inward;
-  - what stays out: `McpSessionFactory` returns an `mcp.ClientSession`, a library type, so it remains inside the MCP adapter.
+  - what stays out: a port that returns a library type. Until 2026-11-25, `McpSessionFactory` returned an `mcp.ClientSession`, so it had to stay inside the MCP adapter. Now both services speak to pycraftcore's `McpClient` port (`pycraftcore.mcp`: plain `RemoteTool` and `CallResult`), and only the wiring builds `SdkMcpClient`: the MCP library is one line of each service.
 
 ## Check yourself
 1. Who owns a port: the application or the adapter? Why does that matter?

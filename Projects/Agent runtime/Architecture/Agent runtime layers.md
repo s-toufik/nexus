@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 1
 tags: [agent-runtime, architecture]
-updated: 2026-11-15
+updated: 2026-11-25
 ---
 
 # Agent runtime layers
@@ -18,8 +18,8 @@ Back: [[Agent runtime]] · Next: [[Agent runtime turn]]
 ```text
 bootstrap      settings, the agent definition (agents/<name>/), di/ (one wiring class per kind), container, create_agent_application (Granian's target), FastAPI API (+ the a2a-sdk's routes)
  └ adapter     inbound:  StreamAgentController, SsePresenter (/v1/api2a); A2aAgentExecutor, A2aTaskPresenter (/a2a, a2a-sdk)
-               outbound: LangChain model adapters + PromptBook, Toolbox (MCP, the agent's scope), A2aPeerAgents (other agents), LangGraph runtime, checkpointer
-    └ application   HandleMessage, RunA2aTask, ListAgents, AskAgentsTool, one handler per step (*_step.py), ports: Actor, Planner, ToolExecutor, PeerAgentsPort, WorkflowRunner…
+               outbound: LangChain model adapters + PromptBook, Toolbox (MCP through pycraftcore's McpClient), A2aPeerAgents (other agents), LangGraph runtime, checkpointer
+    └ application   HandleMessage, RunA2aTask, ListAgents, DelegateTasksTool, one handler per step (*_step.py), ports: Actor, Planner, ToolExecutor, PeerAgentsPort, WorkflowRunner…
        └ domain     Conversation, Turn, Plan, Answer, TurnPolicy + TurnShape, agent (Agent, ToolScope, AgentPrompts, PeerAgent), a2a (TaskState, TaskUpdate) — no framework
 ```
 This is [[Hexagonal architecture]]: the core states *what it needs* as ports (interfaces); the outside world plugs in as adapters.
@@ -38,10 +38,10 @@ The wiring only builds and connects objects, one class per kind, each given what
 
 | Class | Builds |
 |---|---|
-| `ToolsDI` | MCP sessions from `connector/mcp.yml` (the toolbox at the agent's scope), the agents it may call (`delegate_tasks`), the tool registry and its refresher, the `Toolbox` |
+| `ToolsDI` | One `SdkMcpClient` (pycraftcore's MCP SDK adapter) per connector of `connector/mcp.yml` (the toolbox at the agent's scope), the only place that names the MCP library; the agents it may call (`delegate_tasks`, `PeerDirectory`), the tool registry and its refresher, the `Toolbox` |
 | `ModelsDI` | Model providers, their resilient HTTP clients, the `ModelCatalog` from `operation/llm.yml` and `operation/agent.yml` |
 | `StorageDI` | The conversation checkpointer (MongoDB, else SQLite) and the A2A task database (PostgreSQL, else SQLite), from the database operations of `operation/database.yml` (names, tables, TTLs) and their connectors |
-| `WorkflowDI` | The step handlers the agent's turns reach, the `TurnPolicy` of its shape, the LangGraph graph and its runner |
+| `WorkflowDI` | The step handlers the agent's turns reach (plan and act also get the `PeerDirectory`), the `TurnPolicy` of its shape, the LangGraph graph and its runner |
 | `A2aDI` | The agent card, the SDK's request handler, the task store and its cleanup |
 
 `AgentDI` loads the agent (`AGENT`, `agents/<name>/`), builds its `PromptBook`, composes them and builds the use cases; the container adds the boot-time state. `create_agent_application` builds the container and the app; routers are built from provider functions (`Callable[[], Service]`) that read the booted container. That's the **composition root** of [[Dependency injection]]: one place where concrete classes are chosen.

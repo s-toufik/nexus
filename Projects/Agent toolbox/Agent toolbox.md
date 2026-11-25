@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-toolbox]
 tags: [project, agent-toolbox, ai, mcp]
-updated: 2026-11-15
+updated: 2026-11-25
 ---
 
 # Agent toolbox
@@ -23,11 +23,11 @@ updated: 2026-11-15
 | Tool | Does |
 |---|---|
 | `users_tables` | Read-only SQL on the service database; writes and schema changes refused before the database |
-| `file_reader`, `file_writer` | Files in the working directory (yml, yaml, json, csv parsed; md, txt as text) |
-| `python_executor` | Runs Python in a sandbox; returns `result` and what it printed; on failure, the traceback of its own lines. One per scope that lists it in its `tools`, describing and calling only that scope's tools |
+| `file_reader`, `file_writer` | Files in the working directory (yml, yaml, json, csv, xlsx, parquet parsed, xls read only; md, txt as text) |
+| `python_executor` | Runs Python in a sandbox, for heavy analysis and bulk tool calls; returns `result` and what it printed; on failure, the traceback of its own lines. One per scope that lists it in its `tools`, naming and calling only that scope's tools |
 | `grafana_*`, `mongodb_*`, `postgres_*` | Republished from Grafana's, MongoDB's and PostgreSQL's MCP servers |
 
-Endpoints: `/mcp` (every tool, streamable HTTP), `/mcp/<scope>` (a scope's tools: observation, analysis, coding, security, kitchen, travel), `/actuator/health`, `/health/liveness`, `/health/readiness` (503 until tools are registered), `/actuator/info`.
+Endpoints: `/mcp` (every tool, streamable HTTP, a bearer token required), `/mcp/<scope>` (a scope's tools: observation, analysis, coding, security, kitchen, travel), `/actuator/health`, `/health/liveness`, `/health/readiness` (503 until tools are registered), `/actuator/info`, `POST /auth/token` (a token, open like the probes).
 
 ## Read it in this order
 1. [[Agent toolbox layers]] — one use case, two doors (MCP and the sandbox).
@@ -39,6 +39,7 @@ Then [[Agent toolbox decisions]] and [[Agent toolbox guides]].
 ## Knowledge it uses
 [[Model Context Protocol]] · [[AI agents and sandboxing]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Data validation with pydantic and msgspec]] · [[ASGI]] · [[asyncio]] · [[NetworkPolicy]] · [[pycraftcore]]
 
-## Where it stands (2026-11-15)
-- **On `develop`:** tool scopes, one MCP endpoint each, for the agents of [[Agent runtime agents]]; needs pycraftcore 6.0.0.
+## Where it stands (2026-11-25)
+- **On `develop` (1.3.2):** tool scopes, one MCP endpoint each, for the agents of [[Agent runtime agents]], with aliases that fix arguments (`recipes_find` is `mongodb_find` on kitchen's collection). JWT bearer tokens on every MCP endpoint, issued by `POST /auth/token` with a lifetime. MCP through pycraftcore's ports. xlsx, xls and parquet files. `python_executor`'s description is short and the same size for any scope. Needs pycraftcore 7.1.0.
+- Latest entry: [[2026-11-25 MCP through pycraftcore, agent roster]].
 - **Released:** v1.1.0 with external MCP tools; the homelab rolls out grafana-mcp, mongodb-mcp, postgres-mcp.

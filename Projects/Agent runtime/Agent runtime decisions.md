@@ -2,12 +2,34 @@
 type: decisions
 project: "[[Agent runtime]]"
 tags: [agent-runtime, decisions]
-updated: 2026-11-15
+updated: 2026-11-25
 ---
 
 # Agent runtime decisions
 
 Newest first.
+
+## The supervisor sees its agents in its prompts
+- **Decision:** the plan and act steps get the agents last found (`PeerDirectory`, filled from their A2A cards every minute) and fill `{agents}` (`prompts/agent_roster.py`): each agent's name, description and skills, and nothing for an agent without peers. The supervisor's `plan.md` and `act.md` use it. `delegate_tasks`'s description no longer holds the list; its schema still limits `agent` to the names found.
+- **Why:** the list was in `delegate_tasks`'s description, but every prompt shows a tool by its first sentence. The planner saw "Hand tasks to other agents." and the names, never who does what ([[Tool descriptions]]).
+- **Alternatives:** a discovery tool, `list_agents` (tools run only in an approved plan: an approval before the real plan, and no direct answer to "which agents can you call?"); whole descriptions in the catalogues (every tool would pay for one tool's list); the list in the understand step too (a direct answer already escalates through `request_plan`).
+- **Consequences:** `Planner.plan` and `Actor.act` take `peers`; `PlanStep`, `ActStep` and `WorkflowDI` get the `PeerDirectory`. Every agent's description is now in each supervisor plan and act prompt, so descriptions should stay short.
+
+## How to use a tool is in its description
+- **Decision:** the generic plan and act prompts name no toolbox tool. The `python_executor` paragraphs and example are gone, replaced by one tool-neutral line: heavy work goes to the tool whose description says it keeps results out of the context.
+- **Why:** the same guidance lived in the toolbox's description and twice in the runtime, had drifted (a Confluence example), and every agent paid for it, even those without the tool.
+- **Alternatives:** a short hint kept in the prompts (two sources again).
+- **Consequences:** the tool's lead sentence must carry the choice on its own, since catalogues show only that ([[Agent toolbox decisions]]).
+
+## MCP through pycraftcore's ports
+- **Decision:** `McpTool` and `McpToolProvider` use pycraftcore's `McpClient` port (`pycraftcore.mcp`: `RemoteTool`, `CallResult`, `McpUnavailableException`). `ToolsDI` builds one `SdkMcpClient` (`pycraftcore.mcp_sdk`) per connector, with its `mcp` operation's headers. The session factories and `RefreshPolicy` are gone; `ToolSource` takes pycraftcore's `McpRefresh`. Tests check that nothing under `src/agent_runtime/` imports `mcp` or `pycraftcore.mcp_sdk`, and that only `tools_di.py` does in bootstrap.
+- **Why:** agent-runtime and agent-toolbox each had their own MCP client code (transport, retries, auth, request-id headers, the cancellation fix). One implementation in [[pycraftcore]] serves both, and the SDK is one line of wiring.
+- **Alternatives:** keep each service's client (two copies of every fix); a port in each service (the same port written twice).
+- **Consequences:** needs pycraftcore 7.1.0, whose models moved to `pycraftcore.application_configuration.model`. The direct `mcp` and `httpx2` dependencies gave way to the `mcp_sdk` extra.
+
+## `src` is a folder, not a package
+- **Decision:** `src/__init__.py` is gone. Name, version and authors come from `bootstrap/application/application_metadata.py`, read from the installed package; `DEPLOYMENT_ENVIRONMENT` is a `ProcessSettings` field. A test checks that nothing imports `src`.
+- **Why:** importing `src` mixed the source folder into the package names, loaded `.env` as a side effect of an import, and made `ty` read the installed copy instead of the checkout.
 
 ## Cleanup after the agents: one name, one source
 - **Decision:** five cleanups at once. (1) Everything per agent comes from its name: MongoDB database `agent_{agent}` and tasks table `tasks_{agent}` in `operation/database.yml`, peer connectors built from `peers` and one template `agent_peer`; `DB_MONGO_CHECKPOINT_NAME`, `A2A_TASKS_TABLE` and the seven `agent_<name>` connectors are gone. (2) The short A2A metadata keys `model` and `autoApprove` are gone. (3) `ProcessSettings.role`, the self connector named `agent-runtime` and `A2A_MODEL` are gone. (4) The evaluation moved to its own repository, [[agent-evaluation]], with its own `ChatOpenAI` judge. (5) The guardrail is `TurnShape.screen`.

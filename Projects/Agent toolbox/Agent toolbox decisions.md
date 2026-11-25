@@ -2,12 +2,18 @@
 type: decisions
 project: "[[Agent toolbox]]"
 tags: [agent-toolbox, decisions]
-updated: 2026-11-18
+updated: 2026-11-25
 ---
 
 # Agent toolbox decisions
 
 Newest first.
+
+## 2026-11-25 — `python_executor` describes rules and names, not stubs
+- **Decision:** the description is built by `PythonToolDescription`: a lead sentence (one sentence, under 160 characters: what catalogues show), five rules, the allowed modules and the names of the tools callable in code. The rules: call a tool as a function with keyword arguments (it returns what a direct call returns, `ToolError` on failure); use it for heavy work and return a summary or a path; look at a tool's data shape first with one direct call with a small limit, or a short script; pass JSON values; assign `result`. The tool lines appear only when tools are callable. `python_stub`, `call_signature` and `summary` left `tool_text.py`.
+- **Why:** the description held one Python stub per tool of the scope (signature, full return shape, first sentence). It grew with every republished tool, without limit for MongoDB and PostgreSQL, and was sent with every plan step that used the tool. Each tool's parameters are already in its own schema.
+- **Alternatives:** signatures without return shapes (still grows with the scope); a shape cut to a fixed length (still wrong for nested data). Asking the model to look at the real data once beats both.
+- **Consequences:** about 1.5k characters for any scope. The agent's generic prompts no longer explain the tool: its description is the only place ([[Agent runtime decisions]], [[Tool descriptions]]).
 
 ## 2026-11-18 — `scope_kitchen` gains read-only Mongo/Postgres tools
 - **Decision:** `scope_kitchen` (`config/debug/operation/scope.yml`), previously just `[python_executor]`, now also lists `mongodb_find`, `mongodb_aggregate`, `mongodb_collection_schema`, `mongodb_collection_indexes`, `mongodb_list_collections`, `postgres_list_schemas`, `postgres_list_objects`, `postgres_get_object_details`, `postgres_execute_sql` — a curated read-only subset, not the `mongodb_*`/`postgres_*` wildcard `scope_analysis` uses.

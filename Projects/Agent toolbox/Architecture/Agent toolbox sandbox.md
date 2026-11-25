@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent toolbox]]"
 order: 2
 tags: [agent-toolbox, architecture, security]
-updated: 2026-11-08
+updated: 2026-11-25
 ---
 
 # Agent toolbox sandbox
@@ -21,6 +21,18 @@ df = pd.DataFrame(rows["rows"])
 file_writer(file_path="users_by_country.csv", data=df.to_csv(index=False))
 result = df.sort_values("users", ascending=False).head(3).to_dict("records")
 ```
+
+## How the model learns to use it
+The tool's description is all the model reads about it, and catalogues often show only its first sentence ([[Tool descriptions]]). So it's built in three parts by `PythonToolDescription`, and stays about 1.5k characters for any scope:
+```text
+lead     Run Python in a sandbox for heavy analysis and bulk tool calls: the other tools are
+         functions inside the code, and their results stay out of your context.
+rules    call a tool with keyword arguments (ToolError on failure) · heavy work, return a summary
+         or a path · look at a tool's data shape first: one small direct call or a short script ·
+         JSON arguments · assign result · files in the working directory
+lists    Modules: pandas, numpy, … · Tools callable in code: <the scope's tool names>
+```
+The names come live from the scope's catalogue, so a republished tool that joins or leaves shows at the next `tools/list`. Their parameters are in their own schemas: listing signatures and return shapes here made the description grow with every tool.
 
 ## How it's contained
 | Limit | Stops |
@@ -43,6 +55,10 @@ On failure, the result keeps what the code printed before failing and a tracebac
 2. Name two ways sandboxed code could still cause harm, and which layer stops each.
 > [!success]- Answer
 > Any two of: sending data out to the internet with a tool or an allowed module (only plan approval and the screen step stop it, since the fence allows the internet); exhausting resources with a huge loop or allocation (the 256 MB limit, the timeout and the 8-run cap); writing or deleting files in the working directory (only that directory is reachable); changing data through the MCP tools (their read-only accounts); escaping Python's allowlist through its dynamism (the separate process, the hardened pod with no Kubernetes token, and the NetworkPolicy).
+
+3. Why does the description tell the model to look at a tool's data shape first, instead of giving it the return shape?
+> [!success]- Answer
+> Return shapes of republished tools can be huge and nested, and a cut shape is wrong exactly where the code needs it. One small call (a direct call with a small limit, or a script that returns one item) shows the real data at a fixed, small cost, and the description stays the same size for any scope.
 
 ## Go further
 - [[pycraftcore runtime sandbox]] — how the runner is built.

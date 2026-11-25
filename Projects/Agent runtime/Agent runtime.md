@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-runtime, agent-evaluation]
 tags: [project, agent-runtime, ai]
-updated: 2026-11-15
+updated: 2026-11-25
 ---
 
 # Agent runtime
@@ -41,8 +41,8 @@ The harness around the model, and what it holds: models, memory, protocols. How 
 | Steps and routing | Plain Python: `HandleMessage`, step handlers, `TurnPolicy` (the rows an agent's turns allow) | [[Agent runtime turn]] |
 | Workflow engine | LangGraph, generated from `TurnPolicy`; a checkpointer stores conversations in MongoDB (SQLite fallback) | [[LangGraph]] |
 | Models | LangChain chat models, one adapter per role, any OpenAI-compatible server | [[OpenAI-compatible API]] |
-| Tools | MCP clients to the toolbox (the agent's scope) and any `external_mcp_*` server; other agents through `delegate_tasks` (A2A client) | [[Model Context Protocol]], [[Agent2Agent protocol]] |
-| Foundation | [[pycraftcore]]: configuration, logging, telemetry, web toolkit | |
+| Tools | MCP through pycraftcore's `McpClient` port, one `SdkMcpClient` per server: the toolbox (the agent's scope, with a bearer token) and any `external_mcp_*` server; other agents through `delegate_tasks` (A2A client), listed in the plan and act prompts | [[Model Context Protocol]], [[Agent2Agent protocol]], [[Tool descriptions]] |
+| Foundation | [[pycraftcore]]: configuration, logging, telemetry, web toolkit, MCP ports and their SDK adapter | |
 | Evaluation | `agent_evaluation`, a separate program testing the running agent | [[Agent runtime evaluation]] |
 
 ## Read it in this order
@@ -55,9 +55,11 @@ The harness around the model, and what it holds: models, memory, protocols. How 
 Then [[Agent runtime decisions]] and [[Agent runtime guides]].
 
 ## Knowledge it uses
-[[AI agents and sandboxing]] · [[Agent patterns]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[MongoDB]] · [[Git flow]]
+[[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[MongoDB]] · [[Git flow]]
 
-## Where it stands (2026-11-15)
-- **On `develop`:** seven agents from `agents/`, one pod each; the supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`; `/v1/stream` is now `/v1/api2a`. Needs pycraftcore 6.0.0 and an agent-toolbox with scopes.
+## Where it stands (2026-11-25)
+- **On `develop` (2.4.2):** seven agents from `agents/`, one pod each. The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`; its plan and act prompts list the agents it found, with their skills. Delegated work streams its progress, and is cancelled when the asking turn is.
+- MCP goes through pycraftcore's ports, and the toolbox is called with a bearer token (`TOOLBOX_TOKEN`). Needs pycraftcore 7.1.0 and an agent-toolbox 1.3 with scopes and tokens.
+- Latest entry: [[2026-11-25 MCP through pycraftcore, agent roster]].
 - **Released:** v1.0.0 on the homelab.
 - **Repositories:** [[agent-runtime]] (the agents) and [[agent-evaluation]] (the evaluation, out of the runtime since 2026-11-15).
