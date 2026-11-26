@@ -39,6 +39,7 @@ The homelab is a stack of layers, each giving something to the ones above:
 A request from your phone travels down this stack from the network to an app; a change from your Mac travels through git, `make apply` and Kubernetes to a new pod.
 
 **Example from our projects** — the groups of releases, as `helmfile.yaml.gotmpl` labels them and the Status page shows them:
+
 | Group | Releases | Gives |
 |---|---|---|
 | platform | cnpg, reloader | the PostgreSQL operator; restarts on Secret change |
