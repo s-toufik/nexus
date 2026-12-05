@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, networking]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # hostPort and hostNetwork
@@ -20,8 +20,9 @@ Services are reachable inside the cluster only. To let your devices in, somethin
 
 ## In our projects
 - Every published port is a hostPort with `hostIP` = the Tailscale address (`global.hostIP`). The chart **refuses** to render a hostPort without it ([[kube-charts]]).
-- Caddy publishes 443, 8443, 3000, 9090, …; MongoDB 27017; Kafka 9094; OTLP 4317/4318; agent-runtime 8000; agent-toolbox 8001.
-- **Alloy** uses `hostNetwork` (to see the server's network traffic) and listens only on the node address `10.250.0.1:12346`.
+- Caddy publishes 443, 8443, 3000, 9090, …; MongoDB 27017; Kafka 9094; agent-runtime 8000; agent-toolbox 8001.
+- **Alloy** uses `hostNetwork` (to see the server's network traffic). It names every address it listens on: its UI on the node address `10.250.0.1:12346`; OTLP 4317/4318 on the node address (for pods) and on the Tailscale address (for your laptop), read from `TAILNET_IP`.
+- A NetworkPolicy can't select a hostNetwork pod: apps reach Alloy's OTLP through an `ipBlock` on `10.250.0.1/32` ([[NetworkPolicy]]).
 - `make validate` checks no two releases want the same host port; `make verify` checks every listener is on the Tailscale address.
 
 ## Pitfalls we met

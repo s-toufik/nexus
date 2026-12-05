@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability, tracing]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Distributed tracing and Tempo
@@ -21,7 +21,7 @@ In a system of several services, "it's slow" has no single log to read. A trace 
 - **Exemplars** link metric points to example trace IDs.
 
 ## In our projects
-- Apps send OTLP to the collector → Tempo ([[Homelab observability]]); 7 days.
+- Apps send OTLP to [[Grafana Alloy|Alloy]] → Tempo ([[Homelab observability]]); 7 days (`block_retention`), on a 20 GiB volume.
 - Tempo's metrics generator: span metrics and service graphs written to Prometheus, with exemplars.
 - Grafana: trace → logs and metrics of the same service; homelab-ui's Traces page shows the span tree.
 

@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: beginner
 tags: [concept, kubernetes, networking]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Service
@@ -20,7 +20,7 @@ Pods get new IPs every time they're replaced. A Service gives clients one fixed 
 - `kube-proxy` (or equivalent) programs the node so traffic to the virtual IP reaches a pod.
 
 ## In our projects
-- Every release gets a `ClusterIP` Service named after it — that's why configs say `postgres-rw:5432`, `loki:3100`, `otel-collector:4318`.
+- Every release gets a `ClusterIP` Service named after it — that's why configs say `postgres-rw:5432`, `loki:3100`, `alloy:4318`.
 - Nothing uses `LoadBalancer`: ServiceLB is disabled in [[k3s]]; ports reach the outside world as [[hostPort and hostNetwork|hostPorts]] on the Tailscale address.
 - CloudNativePG creates `postgres-rw` (primary), `postgres-ro`, `postgres-r`.
 

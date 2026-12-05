@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-11-11
+updated: 2026-12-05
 ---
 
 # Homelab UI page - Control center
@@ -49,7 +49,7 @@ busiest      topk(6, sum by (container) (container_memory_working_set_bytes{name
 The banner (`control-center.store.ts`) says **All good** only when Prometheus answers, no alert is firing (`ALERTS{alertstate="firing"}`) and none of these holds: disk > 85 %, memory > 90 %, CPU > 85 °C, a scrape target down, a pod not ready, a backup older than 26 h.
 
 ## What the real homelab showed (2026-11-11)
-- **`13/13 targets up` here, `11 of 11` on the Metrics page.** Not a bug: this card counts `up` *series* (`count(up)`), and Alloy pushes two extra jobs to Prometheus by remote write (`integrations/unix`, `prometheus.scrape.cadvisor`). The Metrics page's Targets tab lists only what Prometheus scrapes itself ([[Homelab UI page - Metrics]]).
+- **`13/13 targets up` here, `11 of 11` on the Metrics page.** Not a bug: this card counts `up` *series* (`count(up)`), and Alloy pushes two extra jobs to Prometheus by remote write (`integrations/unix`, `prometheus.scrape.cadvisor`). The Metrics page's Targets tab lists only what Prometheus scrapes itself ([[Homelab UI page - Metrics]]). Since 2026-12-05 Alloy also collects Kafka's metrics and pushes a third job, `kafka`, while Prometheus no longer scrapes `otel-collector` and `kafka-exporter` (both retired): one `up` series fewer here, two targets fewer there.
 - **`tokens/s (5 min)` has no number.** With no request in 5 minutes the query divides 0 by 0, which PromQL answers with *NaN*, so the card shows nothing. Ask a model something and it appears.
 - **`Kafka – in · lag 0`:** nothing is flowing; the broker has no topics yet ([[Homelab UI page - Kafka]]).
 - **`1 warning, last hour`:** Caddy's readiness probe failing once while its pod started, after the [[2026-11-11 Caddy lost its certificate|certificate incident]].

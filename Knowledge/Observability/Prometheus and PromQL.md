@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability, metrics]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Prometheus and PromQL
@@ -27,7 +27,7 @@ It's the de-facto standard for metrics in the Kubernetes world: every serious co
 
 ## In our projects
 - Scrapes pods annotated `prometheus.io/scrape` (the chart's `metrics:`), itself, and the LLM per model via `llm-sd`'s HTTP service discovery ([[Homelab observability]]).
-- Receives Alloy's remote write (host + cAdvisor metrics) and the OTel Collector's OTLP; promotes `service.name` etc. to labels.
+- Receives Alloy's remote write (host, cAdvisor and Kafka metrics) and the apps' metrics as OTLP, through Alloy; promotes `service.name` etc. to labels.
 - 30 days / 50 GB; `:9090` UI; homelab-ui's Metrics page and Status page query `/api/prometheus/api/v1/query`.
 - Useful series: `cnpg_collector_up`, `mongodb_up`, `kafka_brokers`, `container_memory_working_set_bytes`.
 

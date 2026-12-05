@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, storage]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Volumes
@@ -29,7 +29,7 @@ A container's own file system is thrown away when it restarts. Databases, Promet
 - [[k3s]]' **local-path** provisioner: each volume is a folder in `/var/lib/rancher/k3s/storage/`. Simple, fast, single-node only.
 - The chart's `persistence:` creates claims that survive uninstalls (they're kept by Helm), so `make destroy` doesn't lose data ([[kube-charts]]).
 - `hostPath` is used deliberately: Caddy mounts the Tailscale socket; Alloy mounts `/proc`, `/sys`, `/`; backups write to `/var/backups/homelab`.
-- `emptyDir` gives `/tmp` to pods with a read-only root file system.
+- `emptyDir` gives `/tmp` to pods with a read-only root file system, nothing more: every store is on a claim, Prometheus, Loki, Tempo and Alloy's write-ahead log included ([[Homelab observability]]).
 
 ## Pitfalls we met
 - Reinstalling a database finds its old volume — with old passwords inside.

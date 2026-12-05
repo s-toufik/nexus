@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Homelab - Use observability
@@ -29,9 +29,14 @@ updated: 2026-11-08
 2. Replace the file in `observability/grafana/dashboards/`, commit, push.
 3. On the server: `git pull`, `make apply R=grafana`.
 
-## Change how long metrics are kept
-1. `prometheus.retentionTime` / `retentionSize` in `environments/default.yaml`.
-2. `make apply R=prometheus`
+## Change how long data is kept
+| Store | Setting | Apply |
+|---|---|---|
+| Metrics | `prometheus.retentionTime` / `retentionSize` in `environments/default.yaml` | `make apply R=prometheus` |
+| Logs | `limits_config.retention_period` in `observability/loki/config.yml` | `make apply R=loki` |
+| Traces | `compactor.compaction.block_retention` in `observability/tempo/config.yml` | `make apply R=tempo` |
+
+Then `make verify`: its storage section shows each limit and the oldest data kept.
 
 ## If it goes wrong
 - A Prometheus target is down: [[Homelab - Troubleshooting]].

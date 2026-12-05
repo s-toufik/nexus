@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-11-11
+updated: 2026-12-05
 ---
 
 # Homelab UI page - Pipeline
@@ -15,7 +15,7 @@ updated: 2026-11-11
 ## What is what
 | # | What | What it tells you, what it does |
 |:-:|---|---|
-| 1 | Count | Components in Alloy's config (11), and how many aren't healthy. |
+| 1 | Count | Components in Alloy's config (22 since it also receives OTLP and collects Kafka's metrics; 11 in the screenshot), and how many aren't healthy. |
 | 2 | Group | By kind: **Discovery** (find targets), **Loki** (logs), **Prometheus** (metrics). |
 | 3 | Health | `healthy`, `unhealthy`, `exited`, `unknown` — from Alloy itself. |
 | 4 | Selected | The component opened on the right. |

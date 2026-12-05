@@ -2,12 +2,26 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-11-19
+updated: 2026-12-05
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-05 — Alloy is the one collector
+- **Context:** three collectors ran side by side: the OTel Collector (the apps' OTLP), kafka-exporter (Kafka's metrics) and Alloy (the server, containers, pod logs). Three images to upgrade, three configs, two more Prometheus targets, and Prometheus scraped the LLM twice (a static target and llm-sd's).
+- **Decision:** Alloy receives the apps' OTLP (`otelcol.receiver.otlp` on `10.250.0.1:4317/4318` and the Tailscale address) and runs Kafka's exporter (`prometheus.exporter.kafka`, pushed as `job="kafka"`). The OTel Collector and kafka-exporter releases are gone. Apps set `OTEL_HOST: alloy`; behind a NetworkPolicy they reach it through `ipBlock 10.250.0.1/32`, because Alloy is on the host network. Each source is collected once, by Alloy or by Prometheus. Every store is on a persistent volume and deletes its own old data: Prometheus 30 days / 50 GB, Loki's compactor 30 days, Tempo 7 days; `make verify` checks each.
+- **Why:** Alloy contains the OTel Collector's components and the exporters, so one process does the job of three, with one config and one UI that shows the whole pipeline.
+- **Alternatives:** keep the OTel Collector for OTLP (a known, plain component, but two collectors to understand); the Kafka exporter as a sidecar of Kafka (still a separate image and target).
+- **Consequences:** Alloy needs Prometheus, Loki, Tempo and Kafka to start, and after a reboot restarts until Kafka answers. `:9308` is gone from the gateway. Alloy's memory limit went up to 1 GiB, and its `memory_limiter` drops OTLP data at 80% rather than letting it be killed. The chart copies `podAnnotations` to Jobs and CronJobs, so their logs aren't stored twice.
+
+## 2026-12-05 — Scheduled jobs stay CronJobs
+- **Context:** kitchen-atelier's `refresh-ingredients` and `refresh-products` run as Kubernetes CronJobs. Celery with Kafka was considered.
+- **Decision:** keep CronJobs. `kubectl -n homelab create job --from=cronjob/<name> <name>-now` runs one on demand.
+- **Why:** the schedule is the cluster's, a run is a pod with its own logs and exit code, and nothing runs between runs. Celery needs a broker, a beat scheduler and workers that are always on; Kafka isn't a scheduler, and isn't a good Celery broker.
+- **Alternatives:** Celery (with Redis or RabbitMQ); arq or Dramatiq for jobs triggered by a user or an event, if that need comes.
+- **Consequences:** no new service. A job that must react to an event, not a clock, would be the moment to look again.
 
 ## 2026-11-19 — A PostgREST role's membership belongs in the chart, not a migration
 - **Context:** the Issues feature's `GET /api/issues/reports` failed every request with Postgres `42501` ("permission denied to set role \"issues_web\""), surfaced through PostgREST as a `401` and by homelab-ui as a generic "you don't have access" message. A migration (`007_create_issues_schema.sql`) granted `issues_web` to `postgrest` on creation; re-running an equivalent `GRANT` in a later migration (`010`) didn't fix it either — `pg_has_role('postgrest', 'issues_web', 'member')` kept coming back `false`.

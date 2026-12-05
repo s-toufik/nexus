@@ -51,7 +51,10 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[CSRF]] · [[Cookies and sessions]] · [[Prometheus and PromQL]] · [[Loki and LogQL]] · [[Model Context Protocol]]
 
-## Where it stands (2026-11-20)
+## Where it stands (2026-12-05)
+- **Released:** v2.9.0 — the Ingredients page filters by source, and the Ingredients and Recipes pages scroll on wide screens again ([[Homelab UI page - Kitchen]]). v2.8.2 dropped the retired OTel Collector and kafka-exporter from Status and the Map.
+
+### Earlier (2026-11-20)
 > [!note]- This section's older history is stale
 > The "Released: v1.1.3" line below is from 2026-11-08 and predates the Draft 5 shell rework and the whole Kitchen feature ([[Homelab UI pages]] has the same caveat about its screenshot gallery). Treat it as "last confirmed," not a full changelog.
 - **Released:** v1.1.3 (Tool UIs page, block names in Tasker, Kubernetes pod logs fix) — last version confirmed released at the time that line was written; `v2.5.1` is the latest tag; `v2.5.2` is built, not yet released, bundling several rounds of Kitchen work below plus a cross-cutting fix.

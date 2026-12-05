@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 2
 tags: [homelab, architecture, delivery]
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 # Homelab deployment
@@ -78,7 +78,7 @@ cnpg ─► postgres ─► db-migrate ─► postgrest
                  ├─► postgres-mcp ─┐
 mongodb ─► mongodb-mcp ───────────┼─► agent-toolbox ─► agent-<name> × 8 (also mongodb, postgres)
 grafana ─► grafana-mcp ───────────┘                └► mcp-inspector
-kafka ─► kafka-ui, kafka-exporter          prometheus, loki ─► alloy, otel-collector
+kafka ─► kafka-ui                          prometheus, loki, tempo, kafka ─► alloy
 ```
 Why order matters: Keycloak can't start without its database; the agent-toolbox discovers its MCP servers' tools *at start-up*, so they must be up first.
 

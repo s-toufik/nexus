@@ -2,12 +2,12 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Homelab - Measure the internet speed
 
-> An internet speed test every 2 hours, into Grafana's **Server Health** dashboard (Download & Upload, Ping & Jitter) and `/var/log/internet-speedtest.csv`. Needs the homelab deployed (the OTel Collector).
+> An internet speed test every 2 hours, into Grafana's **Server Health** dashboard (Download & Upload, Ping & Jitter) and `/var/log/internet-speedtest.csv`. Needs the homelab deployed (Alloy's OTLP receiver).
 
 **Where:** on the server, over SSH · **All guides:** [[Homelab guides]]
 
@@ -19,10 +19,10 @@ updated: 2026-11-08
    ```bash
    sudo tee /usr/local/bin/internet-speedtest >/dev/null <<'EOF'
    #!/usr/bin/env bash
-   # internet-speedtest — measure internet speed, log it to a CSV and send it to the OTel Collector
+   # internet-speedtest — measure internet speed, log it to a CSV and send it to Alloy (OTLP)
    set -euo pipefail
 
-   OTLP_URL="http://<tailscale-ip>:4318/v1/metrics"   # the OTel Collector
+   OTLP_URL="http://<tailscale-ip>:4318/v1/metrics"   # Alloy's OTLP receiver
    CSV=/var/log/internet-speedtest.csv
    SPEEDTEST=${SPEEDTEST:-/snap/bin/speedtest}
 
@@ -120,5 +120,5 @@ updated: 2026-11-08
    ```
 
 ## Why it works
-- [[OpenTelemetry]] — the script sends OTLP metrics to the collector.
+- [[OpenTelemetry]] — the script sends OTLP metrics to Alloy ([[Grafana Alloy]]).
 - [[systemd]] — the timer · [[Grafana]] — the dashboard.

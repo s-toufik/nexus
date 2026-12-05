@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Homelab - Add an app
@@ -39,7 +39,7 @@ updated: 2026-11-08
 - Give it its own user: [[Homelab - Connect to the databases#Give an app its own PostgreSQL user]].
 
 ## If it should send telemetry
-- Add `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318` to its `env:`.
+- Add `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318` to its `env:`.
 
 ## Why it works
 - [[Homelab change cookbook]] — the recipe, file by file.

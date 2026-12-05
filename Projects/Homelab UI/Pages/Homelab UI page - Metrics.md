@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-11-11
+updated: 2026-12-05
 ---
 
 # Homelab UI page - Metrics
@@ -44,7 +44,7 @@ updated: 2026-11-11
 `/api/v1/query_range` for the graph, `/api/v1/query` for the table, `/api/v1/targets` and `/api/v1/rules` for the other tabs — Prometheus' HTTP API through the gateway, read-only.
 
 ## What the real homelab showed (2026-11-11)
-**11 targets here, 13 on the control center.** `sum by (job) (up)` lists 13 jobs: the 11 scraped by Prometheus plus `integrations/unix` and `prometheus.scrape.cadvisor`, which [[Grafana Alloy|Alloy]] scrapes itself and pushes by remote write ([[Homelab UI page - Pipeline]]). They have an `up` series but aren't Prometheus targets.
+**11 targets here, 13 on the control center.** `sum by (job) (up)` lists 13 jobs: the 11 scraped by Prometheus plus `integrations/unix` and `prometheus.scrape.cadvisor`, which [[Grafana Alloy|Alloy]] scrapes itself and pushes by remote write ([[Homelab UI page - Pipeline]]). They have an `up` series but aren't Prometheus targets. Since 2026-12-05 there are three such jobs (Alloy also scrapes Kafka, `job="kafka"`), and `otel-collector` and `kafka-exporter` are gone from the targets: two targets fewer here.
 
 ## Try it
 1. 👀 `sum by (job) (up)` → Table → 13 rows of `1`.

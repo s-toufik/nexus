@@ -153,13 +153,13 @@
 			"height": 120
 		},
 		{
-			"id": "otel",
+			"id": "alloy",
 			"type": "text",
-			"text": "### OTel Collector\nOTLP from your apps\n[[OpenTelemetry]]",
+			"text": "### Alloy\nthe one collector\n- OTLP from your apps\n- the server's, every container's and Kafka's metrics\n- every pod's logs\n\n[[Grafana Alloy]] · [[OpenTelemetry]]",
 			"x": 290,
 			"y": 430,
 			"width": 280,
-			"height": 120
+			"height": 485
 		},
 		{
 			"id": "graf",
@@ -168,15 +168,6 @@
 			"x": 1280,
 			"y": 800,
 			"width": 570,
-			"height": 115
-		},
-		{
-			"id": "alloy",
-			"type": "text",
-			"text": "### Alloy\nnode, containers, pod logs\n[[Grafana Alloy]]",
-			"x": 300,
-			"y": 800,
-			"width": 280,
 			"height": 115
 		},
 		{
@@ -424,46 +415,33 @@
 			"id": "e14",
 			"fromNode": "g-apps",
 			"fromSide": "bottom",
-			"toNode": "otel",
+			"toNode": "alloy",
 			"toSide": "top",
 			"label": "OTLP"
 		},
 		{
 			"id": "e15",
-			"fromNode": "otel",
+			"fromNode": "alloy",
 			"fromSide": "right",
 			"toNode": "prom",
-			"toSide": "left"
+			"toSide": "left",
+			"label": "OTLP + remote write"
 		},
 		{
 			"id": "e16",
-			"fromNode": "otel",
+			"fromNode": "alloy",
 			"fromSide": "right",
 			"toNode": "loki",
-			"toSide": "left"
+			"toSide": "left",
+			"label": "OTLP + pod logs"
 		},
 		{
 			"id": "e17",
-			"fromNode": "otel",
+			"fromNode": "alloy",
 			"fromSide": "right",
 			"toNode": "tempo",
-			"toSide": "left"
-		},
-		{
-			"id": "e18",
-			"fromNode": "alloy",
-			"fromSide": "top",
-			"toNode": "prom",
 			"toSide": "left",
-			"label": "remote write"
-		},
-		{
-			"id": "e19",
-			"fromNode": "alloy",
-			"fromSide": "right",
-			"toNode": "loki",
-			"toSide": "left",
-			"label": "pod logs"
+			"label": "traces"
 		},
 		{
 			"id": "e20",
@@ -490,7 +468,7 @@
 			"id": "e23",
 			"fromNode": "rt",
 			"fromSide": "bottom",
-			"toNode": "otel",
+			"toNode": "alloy",
 			"toSide": "top"
 		}
 	]

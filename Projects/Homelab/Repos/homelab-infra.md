@@ -5,7 +5,7 @@ repo: https://github.com/s-toufik/homelab-infra
 language: YAML, Go templates, Bash
 status: active
 tags: [repository, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # homelab-infra
@@ -36,7 +36,7 @@ Cloned on the server; every operation is `make <target>` there, as a user in `k3
 | Script | Teaches you |
 |---|---|
 | `secrets.sh` | Idempotent Secret creation, hidden prompts, stdin, base64 in manifests |
-| `validate.sh` | Pre-flight checks: tool versions, firewall, port clashes, every config checked by its own tool (`caddy validate`, `promtool check config`, `loki -verify-config`, `otelcol validate`, `alloy fmt`), each run as a throwaway pod with the exact image version that will run it |
+| `validate.sh` | Pre-flight checks: tool versions, firewall, port clashes, every config checked by its own tool (`caddy validate`, `promtool check config`, `loki -verify-config`, `alloy fmt`), each run as a throwaway pod with the exact image version that will run it |
 | `verify.sh` | Post-deploy proof: HTTPS, sign-in redirects, data paths, NetworkPolicy fences tested from inside pods |
 | `users.sh` | Driving Keycloak's `kcadm.sh` inside its pod, passwords on stdin |
 | `_common.sh` | Shared helpers: `k` = kubectl in namespace `homelab`, reading `local.yaml`, finding the PostgreSQL primary |

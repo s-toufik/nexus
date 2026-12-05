@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 6
 tags: [homelab, architecture, ai]
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 # Homelab LLM and agent
@@ -51,7 +51,7 @@ The toolbox prefixes each remote tool (`list-databases` → `mongodb_list_databa
 ## The fence
 agent-toolbox runs code the model wrote. Assume that code can be wrong or manipulated (a prompt injection in a web page it read). Its [[NetworkPolicy]]:
 - **in**: only the agents (pods labelled `homelab.io/role: agent`), MCP Inspector, Caddy, tailnet devices, on port 8001;
-- **out**: DNS, the OTel Collector, the three MCP servers, and the internet **except** private ranges (`10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `169.254/16`).
+- **out**: DNS, Alloy's OTLP receivers (the node address `10.250.0.1`, ports 4317/4318: Alloy is on the host network), the three MCP servers, and the internet **except** private ranges (`10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `169.254/16`).
 
 So it can't reach PostgreSQL, MongoDB, Kafka, the LLM, your home network, the cloud metadata address, or the server itself. Its only way to data is through the MCP servers — and their read-only accounts. `make verify` checks the fence from inside the pod.
 

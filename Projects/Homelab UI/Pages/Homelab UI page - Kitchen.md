@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-11-20
+updated: 2026-12-05
 ---
 
 # Homelab UI page - Kitchen
@@ -31,6 +31,8 @@ updated: 2026-11-20
 ## Ingredients and Recipes
 Two sibling pages, reached from the atelier's pantry/recipe-book icons: **Ingredients** (`/kitchen/ingredients`) is the shared catalog, paginated 50 at a time; **Recipes** (`/kitchen/recipes`) is every saved recipe, grouped by course.
 
+The **Source** list beside the search box keeps one source: CIQUAL or Added here asks the catalog for that source only (`GET /v1/ingredients?source=…`, paged the same way); Open Food Facts searches only the store products, from three letters. All sources shows the catalog and, while searching, the store products after it ([[Kitchen Atelier decisions]], 2026-12-05).
+
 Ingredients searches the catalog itself, not just the page in front of you: type 2 characters and it calls [[Kitchen Atelier]]'s `GET /v1/ingredients?q=…` (debounced 250 ms), capped at 200 results, with the pager hidden while a search is active. Recipes searches client-side instead — every recipe is already loaded with no pagination, so filtering by title needs no round trip (sample data):
 
 ![[Homelab UI - kitchen ingredients sample.webp]]
@@ -43,6 +45,9 @@ Below 767px, Ingredients' 6-column table gives way to a stacked card list: the t
 
 > [!bug]- `query` vs `q` — the search did nothing for weeks
 > The backend's route read `query: str | None = Query(default=None)`, but every caller — this page, the ingredient-row autocomplete — sends `?q=…`. FastAPI binds a query parameter to the Python argument's own name unless told otherwise, so `query` stayed `None` on every request and `list_or_search` silently always took its unfiltered `else` branch: a real, plausible page of ingredients, just never the right one. No test called the endpoint, so nothing caught it. Fixed with `Query(default=None, alias="q")` ([[Kitchen Atelier decisions]], 2026-11-19).
+
+> [!bug]- On a wide screen the table stopped at the window's bottom and would not scroll
+> Every page scrolls inside its own `.hl-page` box, which needs a bounded height: each page component gives its host `display: flex; flex: 1 1 auto; min-height: 0`. Ingredients and Recipes had no `:host` rule, so their host grew with the table and the shell's `overflow: hidden` clipped it. Phones were fine, because there the document itself scrolls. Fixed in 2.9.0 ([[Flexbox scroll containers]]).
 
 **Delete** on a Recipes card removes that recipe *and every saved version* — `DELETE /v1/recipes/{id}`, no soft-delete, no undo beyond the native confirm dialog naming the recipe. **Details** on an Ingredients row opens the exact same modal component the editor's green check does (`IngredientDetailModal`, shared between both): every CIQUAL nutrient on file, grouped, with a value CIQUAL never measured simply left out rather than shown as a misleading zero ([[Kitchen Atelier ingredients]]).
 

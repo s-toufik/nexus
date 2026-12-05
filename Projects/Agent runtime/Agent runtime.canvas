@@ -118,7 +118,7 @@
 			"y": 170,
 			"width": 300,
 			"height": 120,
-			"text": "### Telemetry\nOTLP → collector\n[[OpenTelemetry]]"
+			"text": "### Telemetry\nOTLP → Alloy\n[[OpenTelemetry]]"
 		},
 		{
 			"id": "agents",

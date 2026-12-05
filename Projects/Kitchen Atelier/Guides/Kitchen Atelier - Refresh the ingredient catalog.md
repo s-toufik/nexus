@@ -2,12 +2,12 @@
 type: guide
 project: "[[Kitchen Atelier]]"
 tags: [guide, kitchen-atelier]
-updated: 2026-11-19
+updated: 2026-12-05
 ---
 
 # Kitchen Atelier - Refresh the ingredient catalog
 
-> Re-download ANSES's CIQUAL table and write only what changed. Runs weekly on its own in the homelab (Monday 04:00); this is for running it by hand.
+> Re-download ANSES's CIQUAL table and write only what changed, or import Open Food Facts' store products. Both run on their own in the homelab (CIQUAL on Monday 04:00, products every night at 05:30); this is for running them by hand.
 
 **Where:** on your Mac, in `kitchen-atelier`, or on the server · **All guides:** [[Kitchen Atelier guides]]
 
@@ -26,7 +26,20 @@ updated: 2026-11-19
 2. Bump the app's version in homelab-infra's `versions.yaml` → `apps.kitchenAtelier`.
 3. `make apply R=kitchen-atelier` — raw: see [[Homelab change cookbook]].
 
+## 4. Store products, by hand
+1. Locally: `make refresh_products` (daily changes) or `make refresh_products FULL=1` (the full export, about an hour)
+2. Raw: `uv run python -m bootstrap.application.jobs.refresh_products --full`
+3. Check the log: `Product catalog: 100000 products saved so far`, every 100,000, then `… products saved, … no longer listed removed`.
+
+## 5. Store products, a full import on the homelab
+1. Start a run of the CronJob with `--full` added to its command:
+   `kubectl -n homelab create job kitchen-products-full --from=cronjob/kitchen-atelier-refresh-products --dry-run=client -o yaml | sed 's/^\( *\)- kitchen-atelier-refresh-products$/&\n\1- --full/' | kubectl -n homelab apply -f -`
+2. Follow it: `kubectl -n homelab logs -f job/kitchen-products-full` → a progress line every 100,000 products.
+3. Check it finished: `kubectl -n homelab get job kitchen-products-full` → `Complete`, within the 4 hours the CronJob allows.
+4. Remove it: `kubectl -n homelab delete job kitchen-products-full`
+
 ## If it goes wrong
+- A `refresh-products` run ended with `DeadlineExceeded`: the import stopped halfway, and the next nightly run reads only the daily changes since its latest product, so the catalog stays partial. Run section 5 once.
 - `CIQUAL_DATASET_URL` is data.gouv.fr's stable resource link for *"Table Ciqual 2020 en Français au format Excel"* (`bcdb7fec-875c-42aa-ba6e-460adf97aad3`), which redirects to the file on `ciqual.anses.fr` itself. When ANSES's own site is in maintenance (it was, as of 2026-11-18), the redirect resolves fine but the download fails — `HttpIngredientSource` then automatically retries `CIQUAL_FALLBACK_DATASET_URL` (a Zenodo mirror of the same French 2020 table, `zenodo.org/records/4770600`) before giving up. A run that still fails means both are down; retry later.
 - Don't point either URL at the *English* Ciqual export (e.g. Zenodo record `4770202`) — its headers (`alim_nom_eng`, …) don't match [[Kitchen Atelier ingredients|`CiqualRowMapper`'s]] French column markers (`alim_nom_fr`, …), so nothing would map.
 - ANSES has since moved the *current* edition (2025, more foods) to `entrepot.recherche.data.gouv.fr` (DOI `10.57745/RDMHWY`) — not switched to yet since that domain wasn't reachable to check its direct-download URL shape when this was last touched.

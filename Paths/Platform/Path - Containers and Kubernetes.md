@@ -4,7 +4,7 @@ track: Platform
 time: ~10 h
 projects: ["[[Homelab]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-05
 ---
 
 # Path - Containers and Kubernetes
@@ -18,7 +18,7 @@ updated: 2026-11-10
 |---|---|
 | Containers are isolated processes | every pod; k3s' containerd; `crictl` on the server |
 | Desired state and reconciliation | Deployments recreate deleted pods; CloudNativePG keeps PostgreSQL as declared |
-| Stable names in front of moving pods | `postgres-rw`, `keycloak`, `otel-collector` Services |
+| Stable names in front of moving pods | `postgres-rw`, `keycloak`, `alloy` Services |
 | Configuration outside the image | `configFiles` → ConfigMaps (Caddyfile, prometheus.yml); `secretEnv` → Secrets |
 | Health decides traffic and restarts | startup/readiness/liveness probes in every values file |
 | Tasks vs servers | Jobs (realm sync, migrations), CronJobs (backups) |

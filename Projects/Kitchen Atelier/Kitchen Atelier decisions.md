@@ -2,12 +2,23 @@
 type: decisions
 project: "[[Kitchen Atelier]]"
 tags: [kitchen-atelier, decisions]
-updated: 2026-11-19
+updated: 2026-12-05
 ---
 
 # Kitchen Atelier decisions
 
 Newest first.
+
+## 2026-12-05 — Filter ingredients by source in the API
+- **Context:** the Ingredients page wanted a **Source** list (CIQUAL, Added here, Open Food Facts).
+- **Decision:** `GET /v1/ingredients` takes `source=` for the list and the search; the repository adds `source = …` to its query. Store products stay on `GET /v1/products`, so the page asks the catalog for CIQUAL and Added here, and only the stores for Open Food Facts.
+- **Why:** the list is paged on the server. Filtering the 50 rows the page holds would give short pages and hide matches on later ones.
+- **Alternatives:** a filter in the page (wrong with paging); a `/v1/sources` endpoint for the options (three fixed values, the page already names them).
+
+## 2026-12-05 — A full product import gets 4 hours and logs its progress
+- **Context:** the first full Open Food Facts import reads more than 13 GB and takes about an hour. The CronJob's default deadline is 1 hour, and the job logged only its start and its end, so a run looked stuck and could be killed halfway.
+- **Decision:** `refresh-products` sets `activeDeadlineSeconds: 14400`, and `RefreshProductCatalog` logs every 100,000 products saved.
+- **Consequences:** a run killed halfway leaves a partial catalog that the daily runs never complete; run it once with `--full` ([[Kitchen Atelier - Refresh the ingredient catalog]]).
 
 ## 2026-11-19 — Saving a recipe without an ingredient or a step showed `[object Object]`
 - **Context:** `RecipeDraftSchema` requires `ingredients: list[...] = Field(min_length=1)` and `steps: list[...] = Field(min_length=1)` — nothing in the editor stops you from hitting Save before adding either. That request fails Pydantic's own validation before the route handler ever runs, and FastAPI's default 422 body is `{"detail": [{"loc": …, "msg": …, "type": …}, …]}` — an *array* of error objects, not the `{"detail": "<string>"}` shape every other error on this API uses (404, 409, and now the same 422 for any other validation failure).

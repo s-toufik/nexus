@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, security, networking]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # NetworkPolicy
@@ -22,7 +22,7 @@ By default every pod can reach every other pod. If one is compromised, it can re
 
 ## In our projects
 - The chart's `networkPolicy: { ingress, egress }` renders one policy per release ([[kube-charts]]).
-- **agent-toolbox**: in from agent-runtime, MCP Inspector, Caddy, tailnet devices; out to DNS, OTel Collector, the three MCP servers, and the internet *except* private ranges — the fence in [[Homelab LLM and agent]].
+- **agent-toolbox**: in from agent-runtime, MCP Inspector, Caddy, tailnet devices; out to DNS, Alloy's OTLP receivers (an `ipBlock` on the node address: a pod selector doesn't match a host-network pod), the three MCP servers, and the internet *except* private ranges — the fence in [[Homelab LLM and agent]].
 - **kube-api**: in from Caddy and Headlamp only. The **MCP servers**: in from agent-toolbox only, out to their backend.
 - `make verify` tests the fences from inside the pods: the toolbox must *fail* to reach PostgreSQL.
 

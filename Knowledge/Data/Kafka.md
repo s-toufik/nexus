@@ -3,7 +3,7 @@ type: concept
 domain: Data
 level: intermediate
 tags: [concept, data, messaging]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Kafka
@@ -24,7 +24,7 @@ Kafka decouples systems: the producer doesn't know who reads, readers can replay
 ## In our projects
 - One broker in KRaft mode (broker + controller), 3 partitions by default, 7 days or 10 GiB per partition, replication factor 1 ([[Homelab data]]).
 - Listeners: `PLAINTEXT` `kafka:9092` inside, `EXTERNAL` advertised as `<domain>:9094` for tailnet devices, `CONTROLLER` 9093.
-- `make topics`, `topic-create`, `consume`, `groups` (lag); Kafka UI on `:8080`; kafka-exporter for metrics.
+- `make topics`, `topic-create`, `consume`, `groups` (lag); Kafka UI on `:8080`; Alloy collects its topic and consumer-group metrics (`kafka_consumergroup_lag`…).
 - No authentication: tailnet-only.
 
 ## Pitfalls we met

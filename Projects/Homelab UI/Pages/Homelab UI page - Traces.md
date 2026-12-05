@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-11-11
+updated: 2026-12-05
 ---
 
 # Homelab UI page - Traces
@@ -28,7 +28,7 @@ updated: 2026-11-11
 Answer *why was that slow?* — the widest bar under the root is where the time went: the model call, a tool, the database.
 
 ## How it works
-Services send spans with OpenTelemetry to the OTel Collector, which writes them to Tempo ([[Distributed tracing and Tempo]]); the page uses Tempo's search and trace-by-id APIs ([[Homelab observability]]). A trace links spans only when each service passes the `traceparent` header to the next ([[OpenTelemetry]]).
+Services send spans with OpenTelemetry to [[Grafana Alloy|Alloy]], which writes them to Tempo ([[Distributed tracing and Tempo]]); the page uses Tempo's search and trace-by-id APIs ([[Homelab observability]]). A trace links spans only when each service passes the `traceparent` header to the next ([[OpenTelemetry]]).
 
 ## What the real homelab showed (2026-11-11)
 The agent's requests are traces of **one span** each (`agent-runtime-service http.request`, from 0.3 s for a model list to 20–35 s for an answer), and the toolbox's calls (`toolbox-service tools/list`, `tools/call …`) are **separate traces** at the same seconds. So a trace told you a request took 24 s, but not which step.

@@ -2,10 +2,16 @@
 type: decisions
 project: "[[pycraftcore]]"
 tags: [pycraftcore, decisions]
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 # pycraftcore decisions
+
+## 2026-12-05 — The telemetry extra requires OpenTelemetry 1.46
+- **Context:** OpenTelemetry 1.46 made logs stable (`opentelemetry.sdk.logs`) and calls each log processor's `shutdown(timeout_millis=…)`. `RequestIdLogRecordProcessor.shutdown()` took no argument, so a service's shutdown raised `TypeError`: jobs exited with an error and were retried, and the batch processor after it never flushed the last logs.
+- **Decision:** 7.1.1 implements the 1.46 interface (`shutdown(timeout_millis, **kwargs)`, `force_flush(timeout_millis)`), imports from the stable module, and the extra requires `opentelemetry-*>=1.46`. A test shuts the provider down through the SDK and checks the buffered record reaches the exporter.
+- **Why:** supporting both interfaces would mean version checks in the adapter; services lock their dependencies, so one minimum version is enough.
+- **Consequences:** a service on pycraftcore 7.1.1 runs OpenTelemetry 1.46 or later.
 
 ## Building blocks, not a framework
 - **Decision:** independent modules, each a port + adapters; services compose what they need.

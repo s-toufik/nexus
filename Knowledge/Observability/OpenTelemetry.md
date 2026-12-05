@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # OpenTelemetry
@@ -21,12 +21,12 @@ Before OTel, each backend had its own agent and library; switching meant re-inst
 - **Collector** pipelines: **receivers** (otlp) → **processors** (`memory_limiter`, `batch`, `resource`, filtering, sampling) → **exporters** (Tempo, Prometheus, Loki, vendors).
 
 ## In our projects
-`observability/otel-collector/config.yml`: one OTLP receiver; processors `memory_limiter` (400 MiB), `resource` (`deployment.environment=homelab`), `batch`; three pipelines exporting traces to Tempo, metrics to Prometheus' OTLP endpoint, logs to Loki's ([[Homelab observability]]). Apps need only the two env variables. Checked by `otelcol validate` in `make validate`.
+[[Grafana Alloy]] is the collector, with the OTel Collector's components inside it (`observability/alloy/config.alloy`): OTLP receivers on `alloy:4317/4318`; processors `memory_limiter` (80% of Alloy's 1 GiB), `transform` (`deployment.environment=homelab`), `batch`; exporters sending traces to Tempo, metrics to Prometheus' OTLP endpoint, logs to Loki's ([[Homelab observability]]). Apps need only the two env variables (or `OTEL_HOST`/`OTEL_PORT` for our Python services).
 
 ## Check yourself
 1. Why put `memory_limiter` first in every pipeline?
 > [!success]- Answer
-> So the collector refuses data before it runs out of memory: when it's above its limit (400 MiB here), it drops or refuses new data at the door, before batching or exporting builds up more. Later in the pipeline it would be too late.
+> So the collector refuses data before it runs out of memory: when it's above its limit (80% of Alloy's memory here), it refuses new data at the door, before batching or exporting builds up more. Later in the pipeline it would be too late.
 2. What changes in your app if you move from Tempo to another tracing backend?
 > [!success]- Answer
 > Nothing in the app: it still sends OTLP to the collector. Only the collector's exporter changes in its config.

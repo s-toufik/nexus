@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability, logs]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Loki and LogQL
@@ -22,8 +22,8 @@ Full-text log indexes (Elasticsearch) are powerful but heavy. Loki's "labels lik
 - Same cardinality rule as Prometheus: few labels, many lines.
 
 ## In our projects
-- Alloy ships every pod's stdout with labels `namespace`, `pod`, `container`, `service_name` (from `app.kubernetes.io/name`, or the CNPG cluster name); apps can send OTLP logs through the collector ([[Homelab observability]]).
-- 30 days; homelab-ui's Logs page queries `/api/loki/…`; Grafana links `trace_id` in a line to Tempo.
+- Alloy ships every pod's stdout with labels `namespace`, `pod`, `container`, `service_name` (from `app.kubernetes.io/name`, or the CNPG cluster name); apps can send OTLP logs through Alloy too ([[Homelab observability]]).
+- 30 days, deleted by Loki's compactor (`retention_enabled`); homelab-ui's Logs page queries `/api/loki/…`; Grafana links `trace_id` in a line to Tempo.
 
 ## Check yourself
 1. Why is `{service_name="agent-runtime"} |= "timeout"` cheap but `{namespace="homelab"} |~ ".*"` over 30 days expensive?

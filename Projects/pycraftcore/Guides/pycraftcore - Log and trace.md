@@ -46,5 +46,7 @@ tracer = telemetry.tracer("my-service")
 
 Spans and log records carry the request id as an attribute, so logs and traces line up in Grafana.
 
+Call `telemetry.shutdown()` before the process exits (a job's last line): it flushes the buffered spans and logs. Needs OpenTelemetry 1.46 or later ([[pycraftcore decisions]]).
+
 ## Why it works
 - [[OpenTelemetry]] · [[Homelab observability]] · [[asyncio]] (context variables)

@@ -18,7 +18,7 @@ What things are and how they work, in your words. One note per idea, from the *C
 | **Architecture** | [[Hexagonal architecture]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Repository pattern]] · [[Retry and backoff]] · [[Circuit breaker]] |
 | **Testing** | [[Unit tests and test doubles]] · [[Architecture tests]] · [[Benchmarking web services]] |
 | **Web** | [[HTTP]] · [[REST APIs and OpenAPI]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] |
-| **Frontend** | [[Angular]] · [[Signals]] · [[Single-page application]] |
+| **Frontend** | [[Angular]] · [[Signals]] · [[Single-page application]] · [[Flexbox scroll containers]] |
 | **Python** | [[uv and pyproject]] · [[Python packaging]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] |
 | **AI** | [[LLM fundamentals]] · [[Running LLMs locally]] · [[llama-swap]] · [[OpenAI-compatible API]] · [[Model Context Protocol]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] |
 | **Linux** | [[Linux processes and permissions]] · [[Containers]] · [[systemd]] |

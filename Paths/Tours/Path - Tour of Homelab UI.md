@@ -4,7 +4,7 @@ track: Tours
 time: ~6.5 h
 projects: ["[[Homelab UI]]"]
 tags: [path, tour]
-updated: 2026-11-11
+updated: 2026-12-05
 ---
 
 # Path - Tour of Homelab UI
@@ -97,9 +97,9 @@ plus firing alerts and backups older than 26 h. *All good* = Prometheus answered
 1. A container restarted ten minutes ago, now fine. Which page shows it, and which doesn't?
 > [!success]- Answer
 > The control center's Kubernetes card (*restarts, last hour*) and the Kubernetes page (restarts, events) show it. The attention banner doesn't: it only checks pods not ready *now*.
-2. Why does the Metrics page say 11 targets when the control center says 13?
+2. Why does the Metrics page count fewer targets than the control center counts `up` series?
 > [!success]- Answer
-> The control center counts `up` series; Alloy scrapes two jobs itself and pushes them by remote write, so they have `up` series but aren't Prometheus targets ([[Homelab UI page - Metrics]]).
+> The control center counts `up` series; Alloy scrapes three jobs itself (the server, cAdvisor, Kafka) and pushes them by remote write, so they have `up` series but aren't Prometheus targets ([[Homelab UI page - Metrics]]).
 3. You ask the assistant on the Logs page *"why this error?"*. What does the agent receive?
 > [!success]- Answer
 > Only your words, the model name, the conversation id and auto-approve. Not the page. Paste the line or name the service and time ([[Homelab UI page - Assistant]]).

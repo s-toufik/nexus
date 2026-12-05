@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 8
 tags: [homelab, architecture, troubleshooting]
-updated: 2026-11-12
+updated: 2026-12-05
 ---
 
 # Homelab failure modes
@@ -60,7 +60,9 @@ Go from the outside in, and let Kubernetes tell you:
 ### Observability
 - **A model never unloads**: Prometheus scraping it counts as activity → llm-sd lists it only during its first `ttl`.
 - **Prometheus target down**: `metrics.port` doesn't match the real metrics port.
-- **Logs twice**: an app sending OTLP logs *and* printing to stdout; annotate it `homelab.io/logs: otlp`.
+- **Logs twice**: an app sending OTLP logs *and* printing to stdout; annotate it `homelab.io/logs: otlp` (the chart copies `podAnnotations` to the release's Jobs and CronJobs).
+- **Traces never arrive from an app with a NetworkPolicy**: its egress names Alloy with a pod selector; Alloy is on the host network, so the rule needs `ipBlock 10.250.0.1/32` on 4317/4318.
+- **Alloy restarting after a reboot**: Kafka wasn't up yet, the Kafka exporter is unhealthy and the liveness probe restarts Alloy until Kafka answers. Stops by itself.
 
 ### Agent and tools
 - **`403 host not allowed` / `Invalid Host header`**: DNS-rebinding protection in MCP servers. Use an accepted host or add it to the allow-list.

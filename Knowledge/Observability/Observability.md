@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: beginner
 tags: [concept, observability]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Observability
@@ -25,7 +25,7 @@ You can't fix what you can't see, and you can't predict every question in advanc
 - **SLI / SLO**: a measured indicator and a target ("99 % of requests under 300 ms").
 
 ## In our projects
-Prometheus (metrics), Loki (logs), Tempo (traces), fed by the OTel Collector and Alloy, shown in Grafana — the whole pipeline in [[Homelab observability]]. Notes: [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]].
+Prometheus (metrics), Loki (logs), Tempo (traces), fed by Alloy (the apps' OTLP, the server, every container, Kafka, every pod's logs), shown in Grafana — the whole pipeline in [[Homelab observability]]. Notes: [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]].
 
 ## Check yourself
 1. Give one question each signal answers best.

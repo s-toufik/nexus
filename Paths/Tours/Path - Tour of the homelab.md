@@ -4,7 +4,7 @@ track: Tours
 time: ~6 h
 projects: ["[[Homelab]]"]
 tags: [path, tour]
-updated: 2026-11-10
+updated: 2026-12-05
 ---
 
 # Path - Tour of the homelab
@@ -45,7 +45,7 @@ A request from your phone travels down this stack from the network to an app; a 
 | platform | cnpg, reloader | the PostgreSQL operator; restarts on Secret change |
 | repository | postgres, db-migrate, postgrest, mongodb, backups | data and its API |
 | message-broker | kafka, kafka-ui | events |
-| observability | prometheus, loki, tempo, otel-collector, alloy, exporters, grafana | the three signals |
+| observability | prometheus, loki, tempo, alloy, mongodb-exporter, grafana | the three signals |
 | gateway | caddy, keycloak, oauth2-proxy, kube-api, headlamp | the front door |
 | llm | llm, llm-sd, mcp-inspector, grafana-mcp, mongodb-mcp, postgres-mcp | models and MCP servers |
 | apps | homelab-ui, agent-runtime, agent-toolbox | your own software |
@@ -205,16 +205,20 @@ handle_path /api/tasker/* {
 - **MCP server** — a service publishing tools for AI agents ([[Model Context Protocol]]).
 
 **How it works**
-Apps send OTLP to the OTel Collector → Prometheus, Loki, Tempo; Alloy collects the machine's metrics and every pod's logs; Grafana shows them linked by trace id. Alongside, `llm` serves local models, `agent-runtime` thinks, `agent-toolbox` acts — fenced by a NetworkPolicy, with read-only MCP servers for Grafana, MongoDB and PostgreSQL.
+Apps send OTLP to Alloy → Prometheus, Loki, Tempo; Alloy also collects the machine's, every container's and Kafka's metrics and every pod's logs; Grafana shows them linked by trace id. Alongside, `llm` serves local models, `agent-runtime` thinks, `agent-toolbox` acts — fenced by a NetworkPolicy, with read-only MCP servers for Grafana, MongoDB and PostgreSQL.
 
-**Example from our projects** — the OTel Collector's three pipelines (`observability/otel-collector/config.yml`, condensed to one line each):
-```yaml
-pipelines:
-  traces:  { receivers: [otlp], processors: [memory_limiter, resource, batch], exporters: [otlp/tempo] }
-  metrics: { receivers: [otlp], processors: [memory_limiter, resource, batch], exporters: [otlphttp/prometheus] }
-  logs:    { receivers: [otlp], processors: [memory_limiter, resource, batch], exporters: [otlphttp/loki] }
+**Example from our projects** — Alloy's OTLP pipeline (`observability/alloy/config.alloy`, condensed):
+```alloy
+otelcol.receiver.otlp "cluster"            { grpc { endpoint = "10.250.0.1:4317" }  http { endpoint = "10.250.0.1:4318" } … }
+otelcol.processor.memory_limiter "default" { limit_percentage = 80 … }
+otelcol.processor.transform "environment"  { /* deployment.environment = "homelab" if missing */ }
+otelcol.processor.batch "default" {
+  output { traces = [otelcol.exporter.otlp.tempo.input]
+           metrics = [otelcol.exporter.otlphttp.prometheus.input]
+           logs = [otelcol.exporter.otlphttp.loki.input] }
+}
 ```
-One receiver, the same processors (protect memory, tag `deployment.environment=homelab`, batch), one store per signal. A new app only sets `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318`.
+One receiver, the same processors (protect memory, tag `deployment.environment=homelab`, batch), one store per signal. A new app only sets `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318`.
 
 **Common mistake** — high-cardinality metric labels (a user id): every value is a new time series, and Prometheus runs out of memory.
 
@@ -238,7 +242,7 @@ The guides are one per job ([[Homelab guides]]); `make validate` checks before a
 | Least privilege, defence in depth | [[Least privilege and defence in depth]] | NetworkPolicies, pod security, database roles, RLS | [[Path - Security and failure]] |
 | Security in the data layer | [[Row-level security]] | Tasker's tables | [[Path - Data]] |
 | Operators for stateful software | [[Operator]] | CloudNativePG | [[Path - Data]] |
-| Three signals, linked | [[Observability]] | OTel Collector, Alloy, Prometheus, Loki, Tempo, Grafana | [[Path - Seeing inside]] |
+| Three signals, linked | [[Observability]] | Alloy, Prometheus, Loki, Tempo, Grafana | [[Path - Seeing inside]] |
 | Private by network | [[Tailscale]], [[Firewall and nftables]] | hostPorts on the Tailscale IP, the LAN guard | [[Path - Networks you can reason about]] |
 | A self-healing machine | [[systemd]] | watchdogs, timers | [[Path - Linux, Git and the server]] |
 

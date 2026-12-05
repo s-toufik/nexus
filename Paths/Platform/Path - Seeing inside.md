@@ -4,7 +4,7 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-05
 ---
 
 # Path - Seeing inside
@@ -17,8 +17,8 @@ updated: 2026-11-10
 | Principle | Where it lives in our projects |
 |---|---|
 | Three signals | Prometheus (metrics), Loki (logs), Tempo (traces) |
-| One protocol for apps | OTLP to the OTel Collector; `OTEL_*` env in agent-runtime, agent-toolbox |
-| An agent for what apps don't send | Alloy: host metrics, cAdvisor, pod logs |
+| One protocol for apps | OTLP to Alloy; `OTEL_*` env in agent-runtime, agent-toolbox |
+| An agent for what apps don't send | Alloy: host metrics, cAdvisor, Kafka metrics, pod logs |
 | Discovery, not target lists | Prometheus' `kubernetes_sd_configs` + `prometheus.io/*` annotations |
 | Correlation | `trace_id` in logs, exemplars, the request id in every log line |
 | Dashboards as code | `observability/grafana/dashboards/*.json` |
@@ -40,10 +40,10 @@ updated: 2026-11-10
 
 **How it works**
 ```text
-apps ── OTLP ──► otel-collector ─┬─ traces ─► Tempo ── span metrics ─► Prometheus
-                                 ├─ metrics ► Prometheus
-                                 └─ logs ───► Loki
-Alloy ── host + cAdvisor metrics ─► Prometheus;  every pod's stdout ─► Loki
+apps ── OTLP ──► Alloy ─┬─ traces ─► Tempo ── span metrics ─► Prometheus
+                        ├─ metrics ► Prometheus
+                        └─ logs ───► Loki
+Alloy ── host + cAdvisor + Kafka metrics ─► Prometheus;  every pod's stdout ─► Loki
 Grafana / homelab-ui ─► all three, linked
 ```
 

@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Homelab - Troubleshooting
@@ -81,7 +81,7 @@ updated: 2026-11-08
 
 ## A connection to or from agent-toolbox or the MCP Inspector times out
 1. Their NetworkPolicy allows only what they need: `kubectl -n homelab get networkpolicy <release> -o yaml`.
-2. Expected: agent-toolbox ← agent-runtime, MCP Inspector, Caddy, tailnet devices; agent-toolbox → DNS, OTel Collector, internet. MCP Inspector ← Caddy; → DNS, agent-toolbox, internet.
+2. Expected: agent-toolbox ← agent-runtime, MCP Inspector, Caddy, tailnet devices; agent-toolbox → DNS, Alloy (OTLP), internet. MCP Inspector ← Caddy; → DNS, agent-toolbox, internet.
 3. A new caller or target: add it in `apps/agent-toolbox/values.yaml.gotmpl` or `llm/mcp-inspector/values.yaml.gotmpl`, then `make apply R=<release>`.
 
 ## A Prometheus target is down (`make verify`, `make targets`)

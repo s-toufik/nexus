@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 3
 tags: [homelab, architecture, networking, security]
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 # Homelab gateway and sign-in
@@ -56,7 +56,7 @@ And one habit: every `/api/<tool>/*` route lists **the exact paths allowed** (`@
 - `:443` — homelab-ui, and its `/api/*` routes to every tool's API.
 - `:8443` — Keycloak (sign-in, account pages); `/admin` is blocked: accounts are managed from the terminal (`make user-*`).
 - `:3000` Grafana — the only tool that signs in **with Keycloak itself** (its own OIDC client), so its users and roles map to Keycloak's.
-- `:9090 :8080 :12345 :3100 :3200 :9308 :6274` — Prometheus, Kafka UI, Alloy, Loki, Tempo, kafka-exporter, MCP Inspector, each behind `signed_in_page`.
+- `:9090 :8080 :12345 :3100 :3200 :6274` — Prometheus, Kafka UI, Alloy, Loki, Tempo, MCP Inspector, each behind `signed_in_page`.
 - `:4466` Headlamp — signed in **and** `admin_only`.
 - `:8090` the LLM — signed in, *or* `Authorization: Bearer <llm-gateway key>` for programs.
 - `:8100` the agent's API docs over HTTPS.

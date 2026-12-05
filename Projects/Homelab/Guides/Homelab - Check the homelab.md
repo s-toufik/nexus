@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-05
 ---
 
 # Homelab - Check the homelab
@@ -12,7 +12,7 @@ updated: 2026-11-08
 **Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
 
 - Pods: `make status` (or `make ps`) — raw: `kubectl -n homelab get pods -o wide`
-- Everything, every line ✓: `make verify` — raw: `./scripts/verify.sh`
+- Everything, every line ✓: `make verify` — raw: `./scripts/verify.sh`. Includes: each endpoint scraped once, Kafka's metrics arriving, OTLP accepted from pods and from the tailnet, every volume bound, and each store's retention running (Prometheus' oldest sample, Loki's last compactor run, Tempo's retention errors).
 - Releases and versions: `make releases` — raw: `helm list -A`
 - Logs: `make logs R=<release>` — raw: `kubectl -n homelab logs -f --tail=200 -l app.kubernetes.io/instance=<release> --all-containers --prefix` (PostgreSQL: `-l cnpg.io/cluster=postgres`)
 - Why a pod doesn't start: `make events` — raw: `kubectl -n homelab get events --sort-by=.lastTimestamp | tail -n 40`
