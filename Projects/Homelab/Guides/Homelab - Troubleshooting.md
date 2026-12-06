@@ -79,6 +79,9 @@ updated: 2026-12-05
 ## agent-toolbox or the MCP Inspector answers `403` / `Invalid Host header`
 - The address isn't one it accepts: use `http://<HOMELAB_DOMAIN>:8001/mcp` or `http://<tailscale-ip>:8001/mcp`, or add the name to `TOOLBOX_EXTRA_ALLOWED_HOSTS` (agent-toolbox's `devops/helm/values.yml`, then a release).
 
+## Grafana's MCP tools answer `401` / `searchUnauthorized`
+- Grafana no longer knows the token in the Secret `grafana-mcp`: its service account lived in Grafana's volume. Follow [[Homelab - Run the LLM and agent#Give grafana-mcp a new token]].
+
 ## A connection to or from agent-toolbox or the MCP Inspector times out
 1. Their NetworkPolicy allows only what they need: `kubectl -n homelab get networkpolicy <release> -o yaml`.
 2. Expected: agent-toolbox ← agent-runtime, MCP Inspector, Caddy, tailnet devices; agent-toolbox → DNS, Alloy (OTLP), internet. MCP Inspector ← Caddy; → DNS, agent-toolbox, internet.

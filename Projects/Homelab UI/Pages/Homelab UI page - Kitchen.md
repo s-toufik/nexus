@@ -31,9 +31,9 @@ updated: 2026-12-06
 ## Ingredients and Recipes
 Two sibling pages, reached from the atelier's pantry/recipe-book icons: **Ingredients** (`/kitchen/ingredients`) is the shared catalog, paginated 50 at a time; **Recipes** (`/kitchen/recipes`) is every saved recipe, grouped by course.
 
-The **Source** list beside the search box keeps one source: CIQUAL or Added here asks the catalog for that source only (`GET /v1/ingredients?source=…`, paged the same way); Open Food Facts searches only the store products, from three letters. All sources shows the catalog and, while searching, the store products after it ([[Kitchen Atelier decisions]], 2026-12-05).
+Every view is paged, 50 rows at a time: the page never loads a whole source. **All sources** lists CIQUAL and **Custom** by name, then the Open Food Facts store products, most scanned first. The **Source** list keeps one of them; Open Food Facts lists its products before you type ([[Kitchen Atelier decisions]], 2026-12-06).
 
-Ingredients searches the catalog itself, not just the page in front of you: type 2 characters and it calls [[Kitchen Atelier]]'s `GET /v1/ingredients?q=…` (debounced 250 ms), capped at 200 results, with the pager hidden while a search is active. Recipes searches client-side instead — every recipe is already loaded with no pagination, so filtering by title needs no round trip (sample data):
+Ingredients searches the catalog itself, not just the page in front of you: type 2 characters and it calls [[Kitchen Atelier]]'s `GET /v1/ingredients?q=…&source=…&offset=…` (debounced 250 ms), and the pager pages through the matches (store products from 3 letters). An answer that arrives after a newer request is dropped, so a slow search never overwrites a faster one. Recipes searches client-side instead — every recipe is already loaded with no pagination, so filtering by title needs no round trip (sample data):
 
 ![[Homelab UI - kitchen ingredients sample.webp]]
 
@@ -47,7 +47,7 @@ Below 767px, Ingredients' 6-column table gives way to a stacked card list: the t
 > The backend's route read `query: str | None = Query(default=None)`, but every caller — this page, the ingredient-row autocomplete — sends `?q=…`. FastAPI binds a query parameter to the Python argument's own name unless told otherwise, so `query` stayed `None` on every request and `list_or_search` silently always took its unfiltered `else` branch: a real, plausible page of ingredients, just never the right one. No test called the endpoint, so nothing caught it. Fixed with `Query(default=None, alias="q")` ([[Kitchen Atelier decisions]], 2026-11-19).
 
 > [!bug]- Store products never appeared, with no error
-> The gateway's `/api/kitchen/*` route allows a list of paths, and `/v1/products` wasn't on it, so every store search got a 404. The page counted that as "store products unavailable" but, with **All sources**, showed only `No ingredients match "…"`. Fixed in the Caddyfile, and since 2.9.1 the message says the stores are unavailable ([[Homelab gateway and sign-in]], 2026-12-06).
+> The gateway's `/api/kitchen/*` route allows a list of paths, and `/v1/products` wasn't on it, so every store search got a 404. The page counted that as "store products unavailable" but, with **All sources**, showed only `No ingredients match "…"`. Fixed in the Caddyfile ([[Homelab gateway and sign-in]], 2026-12-06). Since 2.10.0 the page reads store products through `/v1/ingredients`, with everything else.
 
 > [!bug]- On a wide screen the table stopped at the window's bottom and would not scroll
 > Every page scrolls inside its own `.hl-page` box, which needs a bounded height: each page component gives its host `display: flex; flex: 1 1 auto; min-height: 0`. Ingredients and Recipes had no `:host` rule, so their host grew with the table and the shell's `overflow: hidden` clipped it. Phones were fine, because there the document itself scrolls. Fixed in 2.9.0 ([[Flexbox scroll containers]]).

@@ -2,15 +2,22 @@
 type: decisions
 project: "[[Kitchen Atelier]]"
 tags: [kitchen-atelier, decisions]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Kitchen Atelier decisions
 
 Newest first.
 
+## 2026-12-06 — One paged browse for every ingredient source
+- **Context:** the Ingredients page must never load everything: 50 rows a page for every source and every search. Store products only appeared after three letters, and a catalog search returned up to 200 rows at once.
+- **Decision:** `GET /v1/ingredients` takes `q`, `limit`, `offset` and a repeated `source`. One `BrowseIngredients` use case pages through the catalog sources by name, then into `kitchen.products`, most scanned first; with no query, store products are browsed too. Without `source`, the API keeps to the catalog (CIQUAL and custom), as the recipe autocomplete expects. Migration `012` indexes `kitchen.products (popularity DESC, name)`.
+- **Why:** one endpoint, one pager, one order. The page doesn't have to merge two lists or guess where one ends.
+- **Alternatives:** keep `/v1/products` for the page and merge in the browser (two pagers, uneven pages); one SQL `UNION ALL` over both tables (different columns, and the catalog's name order and the stores' popularity order can't share an index).
+- **Consequences:** a page that crosses from the catalog to the stores costs one `count(*)` on the catalog. Deep offsets in the 848,959 products get slower; nobody pages that far, and a search narrows it.
+
 ## 2026-12-05 — Filter ingredients by source in the API
-- **Context:** the Ingredients page wanted a **Source** list (CIQUAL, Added here, Open Food Facts).
+- **Context:** the Ingredients page wanted a **Source** list (CIQUAL, Added here — now **Custom** — and Open Food Facts).
 - **Decision:** `GET /v1/ingredients` takes `source=` for the list and the search; the repository adds `source = …` to its query. Store products stay on `GET /v1/products`, so the page asks the catalog for CIQUAL and Added here, and only the stores for Open Food Facts.
 - **Why:** the list is paged on the server. Filtering the 50 rows the page holds would give short pages and hide matches on later ones.
 - **Alternatives:** a filter in the page (wrong with paging); a `/v1/sources` endpoint for the options (three fixed values, the page already names them).

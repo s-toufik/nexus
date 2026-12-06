@@ -99,6 +99,14 @@ updated: 2026-11-15
 1. `mcp.grafana.categories` in `environments/default.yaml` (comma-separated: `search`, `datasource`, `dashboard`, `prometheus`, `loki`, `alerting`, `navigation`, …).
 2. `make apply R=grafana-mcp` — raw: `helmfile -l name=grafana-mcp apply`. Within a minute the toolbox and the agent follow.
 
+## Give grafana-mcp a new token
+When Grafana's MCP tools answer `401`, e.g. after Grafana lost its volume.
+
+1. In Grafana (`https://<HOMELAB_DOMAIN>:3000`, as admin): **Administration → Users and access → Service accounts**. Open `mcp`, or **Add service account** `mcp` with role **Viewer** if it's gone → **Add service account token** → copy it.
+2. `make secret-set SECRET=grafana-mcp KEY=token` — raw: `./scripts/secrets.sh set grafana-mcp token`. Paste the token twice.
+3. `make restart R=grafana-mcp` — raw: `kubectl -n homelab rollout restart deploy/grafana-mcp`. The pod starts with the new token.
+4. Ask the observation agent for the dashboards: it lists them, with no `[GET /search][401]`.
+
 ## Rotate the MCP passwords
 - `make secret-rotate SECRET=pg-role-mcp KEY=password` (PostgreSQL applies it itself).
 - `make secret-rotate SECRET=pg-role-agent-runtime KEY=password` (PostgreSQL applies it, and every agent restarts with it).

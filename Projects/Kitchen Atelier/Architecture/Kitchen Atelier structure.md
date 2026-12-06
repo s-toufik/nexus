@@ -47,7 +47,7 @@ European only, in `domain/recipe/unit.py`: `g, kg, ml, cl, L, càs` (tablespoon,
 | `POST /v1/recipes/{id}/versions` | save the next version (409 if stale) |
 | `GET /v1/recipes/{id}/versions/{n}` | one version, read-only |
 | `DELETE /v1/recipes/{id}` | remove the recipe and every version (404 if already gone) |
-| `GET /v1/ingredients?q=…` | catalog autocomplete |
+| `GET /v1/ingredients?q=…&source=…&offset=…` | catalog autocomplete; the Ingredients page, 50 rows a page |
 
 [[Homelab UI page - Kitchen]]'s `RecipeEditorStore` maps these snake_case JSON shapes to camelCase domain types through dedicated mapper functions, and switches its displayed data between "the live draft" and "a historical version" depending what's selected.
 

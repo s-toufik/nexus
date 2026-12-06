@@ -23,8 +23,8 @@ updated: 2026-12-05
 - `POST /v1/recipes`, `GET /v1/recipes` — create and list recipes.
 - `GET /v1/recipes/{id}/versions`, `POST /v1/recipes/{id}/versions`, `GET /v1/recipes/{id}/versions/{n}` — every save appends an immutable version; nothing is edited in place.
 - `DELETE /v1/recipes/{id}` — removes the recipe and every one of its versions; no soft-delete, no undo ([[Kitchen Atelier decisions]]).
-- `GET /v1/ingredients?q=…` — autocomplete against the CIQUAL-backed catalog, with per-100g macros; `source=ciqual` or `source=custom` keeps one source.
-- `GET /v1/products?q=…` — store products sold in France, from Open Food Facts, with their brand.
+- `GET /v1/ingredients?q=…&source=…&limit=…&offset=…` — pages through the picked sources with per-100g macros: CIQUAL and custom by name, then store products, most scanned first. `source` repeats; without it, the catalog only (the recipe autocomplete).
+- `GET /v1/products?q=…` — store products sold in France, from Open Food Facts, with their brand (the recipe autocomplete's **In stores**).
 - A weekly CronJob re-downloads ANSES's CIQUAL bulk export and diffs it into the catalog; an unchanged week is a no-op.
 - A nightly CronJob imports Open Food Facts' daily changes; the first run reads the full export (more than 13 GB, about an hour, 4 hours allowed).
 
@@ -47,7 +47,8 @@ Then [[Kitchen Atelier decisions]] and [[Kitchen Atelier guides]].
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Dependency injection]] · [[MongoDB]] · [[Row-level security|PostgreSQL roles and schemas]] · [[ASGI]] · [[asyncio]] · [[Data validation with pydantic and msgspec]] · [[Model Context Protocol]] · [[pycraftcore]]
 
-## Where it stands (2026-12-05)
+## Where it stands (2026-12-06)
+- **0.5.0, released:** one paged browse for every source, store products included and listed without a query; migration `012` indexes them by popularity ([[Kitchen Atelier decisions]]).
 - **0.4.0, released:** `source=` on `GET /v1/ingredients`, behind the Ingredients page's **Source** list ([[Kitchen Atelier decisions]]).
 - **0.3.7, released:** pycraftcore 7.1.1, so the jobs exit cleanly instead of being retried; the products refresh logs its progress and gets 4 hours.
 - **Store products** from Open Food Facts (`kitchen.products`, nightly `refresh-products`) since 0.3.4.

@@ -51,7 +51,8 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[CSRF]] · [[Cookies and sessions]] · [[Prometheus and PromQL]] · [[Loki and LogQL]] · [[Model Context Protocol]]
 
-## Where it stands (2026-12-05)
+## Where it stands (2026-12-06)
+- **Released:** v2.10.0 — every Ingredients view is paged, 50 rows at a time; Open Food Facts lists products before you type, and "Added here" reads **Custom** ([[Homelab UI page - Kitchen]]).
 - **Released:** v2.9.0 — the Ingredients page filters by source, and the Ingredients and Recipes pages scroll on wide screens again ([[Homelab UI page - Kitchen]]). v2.8.2 dropped the retired OTel Collector and kafka-exporter from Status and the Map.
 
 ### Earlier (2026-11-20)
