@@ -50,7 +50,7 @@ Read `gateway/caddy/Caddyfile` with these in mind:
 | `no_cross_site_writes` | Any write (POST, PUT, DELETE…) must carry `X-Homelab-Request: 1` — a page on another site can't add custom headers without CORS approval ([[CSRF]]) |
 | `read_only` | Only GET and HEAD |
 
-And one habit: every `/api/<tool>/*` route lists **the exact paths allowed** (`@blocked not path …` → 404). homelab-ui needs `/api/v1/query` from Prometheus, not its admin endpoints; so only that is reachable.
+And one habit: every `/api/<tool>/*` route lists **the exact paths allowed** (`@blocked not path …` → 404). homelab-ui needs `/api/v1/query` from Prometheus, not its admin endpoints; so only that is reachable. The flip side: a new API endpoint stays a 404 from the browser until its route lists it (kitchen-atelier's `/v1/products`, 2026-12-06).
 
 ## The ports
 - `:443` — homelab-ui, and its `/api/*` routes to every tool's API.

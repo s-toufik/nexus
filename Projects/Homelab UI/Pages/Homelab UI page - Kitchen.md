@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Homelab UI page - Kitchen
@@ -45,6 +45,9 @@ Below 767px, Ingredients' 6-column table gives way to a stacked card list: the t
 
 > [!bug]- `query` vs `q` — the search did nothing for weeks
 > The backend's route read `query: str | None = Query(default=None)`, but every caller — this page, the ingredient-row autocomplete — sends `?q=…`. FastAPI binds a query parameter to the Python argument's own name unless told otherwise, so `query` stayed `None` on every request and `list_or_search` silently always took its unfiltered `else` branch: a real, plausible page of ingredients, just never the right one. No test called the endpoint, so nothing caught it. Fixed with `Query(default=None, alias="q")` ([[Kitchen Atelier decisions]], 2026-11-19).
+
+> [!bug]- Store products never appeared, with no error
+> The gateway's `/api/kitchen/*` route allows a list of paths, and `/v1/products` wasn't on it, so every store search got a 404. The page counted that as "store products unavailable" but, with **All sources**, showed only `No ingredients match "…"`. Fixed in the Caddyfile, and since 2.9.1 the message says the stores are unavailable ([[Homelab gateway and sign-in]], 2026-12-06).
 
 > [!bug]- On a wide screen the table stopped at the window's bottom and would not scroll
 > Every page scrolls inside its own `.hl-page` box, which needs a bounded height: each page component gives its host `display: flex; flex: 1 1 auto; min-height: 0`. Ingredients and Recipes had no `:host` rule, so their host grew with the table and the shell's `overflow: hidden` clipped it. Phones were fine, because there the document itself scrolls. Fixed in 2.9.0 ([[Flexbox scroll containers]]).
