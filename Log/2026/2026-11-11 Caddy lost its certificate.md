@@ -22,4 +22,4 @@ tags: [log, incident]
 - On a Unix socket, `connection refused` means the file is there but nobody listens; `no such file or directory` means there's no file.
 
 ## Next
-- [ ] On sirius: add `RuntimeDirectoryPreserve=restart` to the drop-in, `sudo systemctl daemon-reload`, `make apply R=caddy`, `make validate`.
+- [x] On the server: add `RuntimeDirectoryPreserve=restart` to the drop-in, `sudo systemctl daemon-reload`, `make apply R=caddy`, `make validate`.

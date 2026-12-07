@@ -2,7 +2,7 @@
 type: index
 project: "[[Agent runtime]]"
 tags: [index, guide, agent-runtime]
-updated: 2026-11-15
+updated: 2026-12-06
 ---
 
 # Agent runtime guides
@@ -18,7 +18,7 @@ updated: 2026-11-15
 - [[Agent runtime - Add an agent]] — a folder, its prompts, the supervisor's peers.
 - [[Agent runtime - Change the agent]] — where to edit for each kind of change.
 - [[Agent runtime - Test and check]]
-- [[Agent runtime - Evaluate the agent]] — the outside evaluation.
+- Evaluating it from outside is its own project: [[Agent evaluation]].
 
 ## Ship it
 - [[Agent runtime - Release a version]] · on the homelab: [[Homelab - Release an app]], [[Homelab - Run the LLM and agent]]

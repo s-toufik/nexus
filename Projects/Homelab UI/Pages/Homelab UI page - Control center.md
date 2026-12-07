@@ -7,7 +7,10 @@ updated: 2026-12-05
 
 # Homelab UI page - Control center
 
-> **Route** `/` · **for** everyone · **reads** Prometheus (`/api/prometheus`), the Kubernetes summary and the apps' health · **code** `src/app/features/control-center/`
+> [!warning]- This page no longer exists
+> The Draft 5 shell ([[Homelab UI decisions]], 2026-11-16) gave `/` to [[Homelab UI page - Center|Center]]: there is no `control-center` route or page component left in the app (`app.routes.ts`, checked 2026-12-06) — only its store, `ControlCenterStore`, which now feeds the three gauges on [[Homelab UI page - Today|Today]] and the node section of [[Homelab UI page - Map|Map]]. The richer cards below it (sparklines, Data, LLM, Kubernetes, Busiest containers) have no confirmed replacement in the current UI; check [[Homelab UI page - Status|Status]], [[Homelab UI page - Dashboards|Dashboards]] and [[Homelab UI page - Map|Map]] before relying on anything past the gauges. This note is kept for its PromQL queries and its 2026-11-11 findings, not as a description of today's app.
+
+> **Route** `/` (retired) · **for** everyone · **reads** Prometheus (`/api/prometheus`), the Kubernetes summary and the apps' health · **code** `src/app/features/control-center/`
 > The first page: *is anything wrong right now, and where do I look?* Every card opens the page behind it.
 
 ![[Homelab UI - Control center.webp]]

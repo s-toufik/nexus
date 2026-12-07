@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier]
 tags: [project, homelab, kubernetes]
-updated: 2026-11-18
+updated: 2026-12-06
 ---
 
 # Homelab
@@ -61,10 +61,11 @@ Then [[Homelab decisions]] — why it's built this way and what was turned down 
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]], [[AI agents and sandboxing]]
 - **Linux:** [[systemd]]
 
-## Where it stands (2026-11-08)
-- **Next deploy (2026-11-15):** agent-runtime becomes one release per agent (`agent-supervisor`, `agent-observation`, …), the toolbox serves tools by scope; steps in [[Homelab - Run the LLM and agent]].
-- **Done:** all three phases are deployed on the server: core (charts, PostgreSQL, Keycloak, oauth2-proxy, Caddy, homelab-ui), data and agent (MongoDB, Kafka, PostgREST, migrations, agent-runtime, agent-toolbox), observability, LLM and backups. homelab-ui rebuilt every tool UI natively; Headlamp is there for admins.
-- **In flight:** the Grafana, MongoDB and PostgreSQL MCP servers for the agent's toolbox (written, being rolled out), `make restart`, the pod DNS fix.
+## Where it stands (2026-12-06)
+- **Done:** all three phases are deployed: core (charts, PostgreSQL, Keycloak, oauth2-proxy, Caddy, homelab-ui), data and agent (MongoDB, Kafka, PostgREST, migrations, agent-runtime, agent-toolbox, [[Kitchen Atelier]]), observability, LLM and backups. homelab-ui rebuilt every tool UI natively; Headlamp is there for admins.
+- **Observability moved onto [[Grafana Alloy|Alloy]]** (2026-12-05): it replaces the OTel Collector and the standalone Kafka exporter for OTLP ingestion. The Grafana, MongoDB and PostgreSQL MCP servers for the agent's toolbox are rolled out; the Grafana one needed a fresh token after a reset (2026-12-06).
+- **Kitchen is live:** `kitchen.products` (PostgreSQL) holds the Open Food Facts catalog alongside CIQUAL, indexed by popularity for paged browsing; Caddy's gateway allow-list was fixed so the store-product search actually reaches [[Kitchen Atelier]].
+- **Versions on the server** (`versions.yaml`, 2026-12-06): kitchen-atelier 0.5.0, homelab-ui 2.10.0, agent-runtime 2.4.6, agent-toolbox 1.3.4.
 - **Next:** see the latest note in [[Log]].
 
 ## Guides

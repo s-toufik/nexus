@@ -2,7 +2,7 @@
 type: project
 status: active
 started: 2026-09
-repos: [agent-runtime, agent-evaluation]
+repos: [agent-runtime]
 tags: [project, agent-runtime, ai]
 updated: 2026-11-25
 ---
@@ -43,23 +43,26 @@ The harness around the model, and what it holds: models, memory, protocols. How 
 | Models | LangChain chat models, one adapter per role, any OpenAI-compatible server | [[OpenAI-compatible API]] |
 | Tools | MCP through pycraftcore's `McpClient` port, one `SdkMcpClient` per server: the toolbox (the agent's scope, with a bearer token) and any `external_mcp_*` server; other agents through `delegate_tasks` (A2A client), listed in the plan and act prompts | [[Model Context Protocol]], [[Agent2Agent protocol]], [[Tool descriptions]] |
 | Foundation | [[pycraftcore]]: configuration, logging, telemetry, web toolkit, MCP ports and their SDK adapter | |
-| Evaluation | `agent_evaluation`, a separate program testing the running agent | [[Agent runtime evaluation]] |
+| Evaluation | A separate program testing the running agent, its own project | [[Agent evaluation]] |
 
 ## Read it in this order
 1. [[Agent runtime layers]] — hexagonal layers, what each holds, how they're wired.
 2. [[Agent runtime turn]] — one message through the code, the routing table, LangGraph.
 3. [[Agent runtime plans and outcomes]] — what a user sees and why: plans, approval, budgets, outcomes.
-4. [[Agent runtime evaluation]] — testing a live agent with code checks and a judge model.
-5. [[Agent runtime agents]] — one runtime, many agents: folders, prompts, turn shapes, delegation.
+4. [[Agent runtime agents]] — one runtime, many agents: folders, prompts, turn shapes, delegation.
+
+Testing a live agent with code checks and a judge model is its own project: [[Agent evaluation]].
 
 Then [[Agent runtime decisions]] and [[Agent runtime guides]].
 
 ## Knowledge it uses
 [[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[MongoDB]] · [[Git flow]]
 
-## Where it stands (2026-11-25)
-- **On `develop` (2.4.2):** seven agents from `agents/`, one pod each. The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`; its plan and act prompts list the agents it found, with their skills. Delegated work streams its progress, and is cancelled when the asking turn is.
-- MCP goes through pycraftcore's ports, and the toolbox is called with a bearer token (`TOOLBOX_TOKEN`). Needs pycraftcore 7.1.0 and an agent-toolbox 1.3 with scopes and tokens.
-- Latest entry: [[2026-11-25 MCP through pycraftcore, agent roster]].
+## Where it stands (2026-12-06)
+- **On `develop` (2.4.6):** seven agents from `agents/`, one pod each. The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`; its plan and act prompts list the agents it found, with their skills. A delegated task is released with `CancelTask` once it stops being followed, not only on a clean finish.
+- **Telemetry goes to [[Grafana Alloy|Alloy]]** (`OTEL_HOST: alloy`), on pycraftcore 7.1.1 and OpenTelemetry 1.46 since 2.4.5/2.4.6.
+- **`STORAGE_FALLBACK`** (2.4.3) lets several replicas share MongoDB/PostgreSQL safely instead of each falling back to its own SQLite file — see [[Agent runtime decisions]] and [[Agent runtime turn]].
+- MCP goes through pycraftcore's ports, and the toolbox is called with a bearer token (`TOOLBOX_TOKEN`). Needs pycraftcore 7.1.1 and an agent-toolbox 1.3 with scopes and tokens.
+- Latest entry: see the [[Log]].
 - **Released:** v1.0.0 on the homelab.
-- **Repositories:** [[agent-runtime]] (the agents) and [[agent-evaluation]] (the evaluation, out of the runtime since 2026-11-15).
+- **Repository:** [[agent-runtime]]. Evaluating it from outside is its own project, [[Agent evaluation]] (out of the runtime since 2026-11-15).

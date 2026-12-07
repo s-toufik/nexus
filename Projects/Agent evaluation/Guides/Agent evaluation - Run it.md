@@ -1,15 +1,15 @@
 ---
 type: guide
-project: "[[Agent runtime]]"
-tags: [guide, agent-runtime]
-updated: 2026-11-15
+project: "[[Agent evaluation]]"
+tags: [guide, agent-evaluation]
+updated: 2026-12-06
 ---
 
-# Agent runtime - Evaluate the agent
+# Agent evaluation - Run it
 
 > Test a running agent from the outside: send realistic conversations, check the replies in code or with a judge model, read the reports.
 
-**Where:** on your Mac, in `agent-evaluation` ([[agent-evaluation]]; `make install` once), with the toolbox and the agent running · **All guides:** [[Agent runtime guides]]
+**Where:** on your Mac, in `agent-evaluation` ([[agent-evaluation]]; `make install` once), with [[Agent toolbox|the toolbox]] and [[Agent runtime|the agent]] running · **All guides:** [[Agent evaluation guides]]
 
 ## Run it
 
@@ -18,7 +18,7 @@ updated: 2026-11-15
    ```json
    "agent": { "base_url": "http://<agent-host>:<port>", "endpoint": "/v1/api2a", "model_name": "<a name GET /v1/models lists>" }
    ```
-3. **Say what the agent can reach**, in `capabilities` (see [[Agent runtime - Evaluate the agent#Capabilities]]).
+3. **Say what the agent can reach**, in `capabilities` (see [[Agent evaluation - Run it#Capabilities]]).
 4. **Check what will run**, without calling anything:
    ```bash
    make evaluate DRY_RUN=1
@@ -178,5 +178,5 @@ Add it to `capabilities` in `control_panel.json` with `available` and its tool p
 Add the value to `domain/kind.py`, create `cases/case_<kind>.py` with `KIND` and `CASES`, add the module to `MODULES` in `cases/__init__.py`, and give it an entry under `kinds` in the panel. `tests/test_catalog.py` checks that every kind has its file and its cases.
 
 ## Why it works
-- [[Agent runtime evaluation]] — why an outside evaluation, and how a run is decided.
+- [[Agent evaluation design]] — why an outside evaluation, and how a run is decided.
 - [[LLM evaluation]] · [[Guardrails and prompt injection]]

@@ -16,10 +16,10 @@ tags: [home]
 - [[Conventions]] — how the nexus is kept: where a note goes.
 
 ## Projects
-- [[Homelab]] and [[Homelab UI]] — the home server on Kubernetes, and its front door.
-- [[Agent runtime]] and [[Agent toolbox]] — the AI agent and its tools.
+- [[Homelab]], [[Homelab UI]] and [[Kitchen Atelier]] — the home server on Kubernetes, its front door, and the recipe API behind Kitchen.
+- [[Agent runtime]], [[Agent toolbox]] and [[Agent evaluation]] — the AI agent, its tools, and testing it from outside.
 - [[pycraftcore]] and [[Archetype]] — the foundation and the templates everything is built from.
-- [[Web framework benchmark]] · [[Pricelab]] · [[GitHub showcase]]
+- [[Web framework benchmark]] · [[Pricelab]]
 - How they fit: [[Projects]].
 
 ## Learning

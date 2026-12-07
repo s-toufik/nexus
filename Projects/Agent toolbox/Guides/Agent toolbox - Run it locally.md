@@ -39,7 +39,7 @@ One format for every line the service writes; the third column is the request id
 2026-09-27 10:47:47.785 | INFO     | my-conversation | invoke_tool_usecase:invoke:23 - tool 'file_reader' invoked
 ```
 
-With `OTEL_HOST` set, the same lines also go to the OpenTelemetry collector. Granian's own start and stop lines (`[INFO] Starting granian…`) keep Granian's format; access-log lines carry no request id.
+With `OTEL_HOST` set, the same lines also go over OTLP to that host (Alloy in the homelab). Granian's own start and stop lines (`[INFO] Starting granian…`) keep Granian's format; access-log lines carry no request id.
 
 ---
 

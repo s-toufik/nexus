@@ -1,21 +1,21 @@
 ---
 type: architecture
-project: "[[Agent runtime]]"
-order: 4
-tags: [agent-runtime, architecture, ai, testing]
-updated: 2026-11-15
+project: "[[Agent evaluation]]"
+order: 1
+tags: [agent-evaluation, architecture, ai, testing]
+updated: 2026-12-06
 ---
 
-# Agent runtime evaluation
+# Agent evaluation design
 
-> Unit tests prove the code follows its rules; they can't prove the *model* behaves. `agent_evaluation`, in its own repository ([[agent-evaluation]]), is a separate program that talks to a **running** agent over its public API, sends realistic conversations several times, checks the replies in code where it can and with a **judge model** where it must, and writes reports per kind of behaviour.
+> Unit tests prove the code follows its rules; they can't prove the *model* behaves. [[Agent evaluation]] is a separate program, in its own repository, that talks to a **running** [[Agent runtime|agent]] over its public API, sends realistic conversations several times, checks the replies in code where it can and with a **judge model** where it must, and writes reports per kind of behaviour.
 
-Previous: [[Agent runtime plans and outcomes]] · Back: [[Agent runtime]]
+Back: [[Agent evaluation]]
 
-**Do it:** [[Agent runtime - Evaluate the agent]]
+**Do it:** [[Agent evaluation - Run it]]
 
 ## Why from the outside
-It never imports the agent or reads its config (since the move, it can't: it's another repository, and its judge has its own `ChatOpenAI` client): it evaluates exactly what is deployed, through the same HTTP contract homelab-ui uses (`message`, `model_name`, `request_id`, `auto_approve`; events `status`, `token`, `final`, `error`, `complete`). If that contract changes, one adapter changes.
+It never imports the agent or reads its config: it's another repository, and its judge has its own `ChatOpenAI` client. It evaluates exactly what is deployed, through the same HTTP contract homelab-ui uses (`message`, `model_name`, `request_id`, `auto_approve`; events `status`, `token`, `final`, `error`, `complete`). If that contract changes, one adapter changes.
 
 ## What it checks
 **Kinds:** tool selection, security, guardrail, task completion, memory, relevance, planning, routing, quality.

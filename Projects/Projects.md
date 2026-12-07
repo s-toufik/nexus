@@ -1,7 +1,7 @@
 ---
 type: index
 tags: [index]
-updated: 2026-11-08
+updated: 2026-12-06
 ---
 
 # Projects
@@ -20,6 +20,7 @@ What we build, and why. One folder per project: its note (start there), a canvas
 |---|---|---|
 | [[Agent runtime]] | The AI agent: understand, plan, act, review; streamed over SSE; evaluated from outside | [[Agent runtime guides]] |
 | [[Agent toolbox]] | Its hands: an MCP server with data, file and Python-sandbox tools, plus Grafana's, MongoDB's and PostgreSQL's | [[Agent toolbox guides]] |
+| [[Agent evaluation]] | Tests the running agent from outside: code checks and a judge model over real conversations | [[Agent evaluation guides]] |
 
 ## Foundations and templates
 | Project | What it is | Guides |
@@ -32,7 +33,6 @@ What we build, and why. One folder per project: its note (start there), a canvas
 |---|---|---|
 | [[Web framework benchmark]] | FastAPI vs Litestar vs BlackSheep on the same realistic shop (done) | [[Web framework benchmark guides]] |
 | [[Pricelab]] | A pricing platform: C++ and Rust cores, at their first commit | [[Pricelab - Build and test the cores]] |
-| [[GitHub showcase]] | The GitHub profile, its cards redrawn daily from the homelab and the nexus | [[GitHub showcase - Update the profile]] |
 
 ## How they fit
 ```text
@@ -44,7 +44,7 @@ What we build, and why. One folder per project: its note (start there), a canvas
                 └───────────────┴──── all run on ──► Homelab (k3s, helmfile, kube-charts)
   pycraftcore ◄── used by Agent runtime, Agent toolbox, Kitchen Atelier, Web framework benchmark
   Archetype   ──► the layout they grew from; generated Pricelab's cores
-  GitHub showcase ◄── reads the homelab's helmfile and this vault every day
+  Agent evaluation ──► tests Agent runtime from outside, over its own API
 ```
 
 New project: `Projects/<Project>/` with a note from the *Project* template, then a row here.

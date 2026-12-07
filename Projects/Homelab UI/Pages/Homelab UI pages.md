@@ -2,7 +2,7 @@
 type: index
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page, index]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Homelab UI pages
@@ -11,7 +11,7 @@ updated: 2026-12-05
 > The pictures are the real homelab with its domain, addresses and personal data masked (`<HOMELAB_DOMAIN>`, `<server>`, `<pod-ip>`, `you@example.com`). Two are sample data, and say so.
 
 > [!warning]- The menu picture below predates Draft 5 and the 2026-11-18 chrome rework
-> The *Draft 5* shell ([[Homelab UI decisions]], 2026-11-16) replaced the Settings/Sign-out menu and the Platform/AI/Automation/Observability/Streaming sections pictured below with Center/Today/Assistant/Agents/Map, ⌘K search, and Observe/Operate/Automate/Life sections; the 2026-11-18 rework then moved search into the sidebar and turned the top toolbar into a floating assistant button. Only [[Homelab UI page - Kitchen]]'s own picture reflects current reality — the rest of this gallery (including the menu below) is pending a full refresh.
+> The *Draft 5* shell ([[Homelab UI decisions]], 2026-11-16) replaced the Settings/Sign-out menu and the Platform/AI/Automation/Observability/Streaming sections pictured below with Center/Today/Assistant/Agents/Map, ⌘K search, and Observe/Operate/Automate/Life sections; the 2026-11-18 rework then moved search into the sidebar and turned the top toolbar into a floating assistant button. [[Homelab UI page - Kitchen|Kitchen]], [[Homelab UI page - Center|Center]], [[Homelab UI page - Today|Today]], [[Homelab UI page - Agents|Agents]], [[Homelab UI page - Map|Map]], [[Homelab UI page - People|People]], [[Homelab UI page - Issues|Issues]] and [[Homelab UI page - Appearance|Appearance]] now have current pictures and notes (2026-12-06); the rest of this gallery — Assistant, Account, Status, Dashboards, Metrics, Logs, Traces, Pipeline, Kafka, Models, Tools, Tool UIs, Kubernetes, Tasker — still shows the pre-rework sidebar, and the menu below is gone outright: there's no Settings modal or Sign-out item left in the shell, both folded into [[Homelab UI page - Appearance|Appearance]] and [[Homelab UI page - Account|Account]]. **[[Homelab UI page - Control center|Control center]] itself no longer exists** — `/` now loads Center, not a dashboard of cards; see that note's own warning.
 
 ## The menu
 ![[Homelab UI - Menu.webp]]
@@ -32,8 +32,10 @@ The [[Homelab UI page - Control center|control center]] is `/`, and the [[Homela
 ## Which page answers which question
 | You want to know… | Go to | Then, to dig |
 |---|---|---|
-| Is everything OK right now? | [[Homelab UI page - Control center\|Control center]] | the card's page |
+| What's today, and what needs me? | [[Homelab UI page - Today\|Today]] | the card's page |
+| Get anywhere fast | [[Homelab UI page - Center\|Center]] | ⌘K also finds a page or conversation |
 | Is service X up? How do I connect to it? Where's its config? | [[Homelab UI page - Status\|Status]] | Kubernetes |
+| The cluster's own shape: who talks to whom, is it healthy? | [[Homelab UI page - Map\|Map]] (admins) | Status, Kubernetes |
 | Why did pod X restart? What does it run? | [[Homelab UI page - Kubernetes\|Kubernetes]] → Events, Logs | Logs |
 | How has CPU, memory, disk evolved? | [[Homelab UI page - Dashboards\|Dashboards]] | Metrics |
 | A precise number over time | [[Homelab UI page - Metrics\|Metrics]] (PromQL) | Dashboards |
@@ -44,8 +46,12 @@ The [[Homelab UI page - Control center|control center]] is `/`, and the [[Homela
 | Which model is in memory? Is the model OK? | [[Homelab UI page - Models\|Models]] | Logs (`llm`) |
 | What can the agent do? Does this tool work? | [[Homelab UI page - Tools\|Tools]] | Agent |
 | Do it for me / explain this | [[Homelab UI page - Agent\|Agent]], [[Homelab UI page - Assistant\|Assistant]] | Tools, Traces |
+| Who's working, who's asking whom? | [[Homelab UI page - Agents\|Agents]] | Assistant |
 | Repeat a check without me | [[Homelab UI page - Tasker\|Tasker]] | |
 | My password, my sessions | [[Homelab UI page - Account\|Account]] | |
+| Who has access to what? Add or remove a person | [[Homelab UI page - People\|People]] (admins) | |
+| Report something broken | [[Homelab UI page - Issues\|Issues]] | |
+| Change the theme, the Center style, the agent cast | [[Homelab UI page - Appearance\|Appearance]] | |
 | The tool's own full interface | [[Homelab UI page - Tool UIs\|Tool UIs]] | |
 | What's for dinner? Scale a recipe, check its macros? | [[Homelab UI page - Kitchen\|Kitchen]] | [[Kitchen Atelier]] |
 | Find an ingredient, or an old recipe by name? | [[Homelab UI page - Kitchen\|Kitchen]] → Ingredients or Recipes | |
@@ -65,7 +71,7 @@ Taking these pictures from the live homelab turned up real findings — each is 
 8. **The assistant doesn't see the page** it sits on → [[Homelab UI page - Assistant]].
 
 ## A first tour, 30 minutes
-1. [[Homelab UI page - Control center]] — read every card; open one link.
+1. [[Homelab UI page - Center]] and [[Homelab UI page - Today]] — fly to a constellation, then read the briefing.
 2. [[Homelab UI page - Status]] — copy Kafka's address.
 3. [[Homelab UI page - Logs]] — `service_name` = `caddy`, last hour.
 4. [[Homelab UI page - Metrics]] — `sum by (job) (up)`.

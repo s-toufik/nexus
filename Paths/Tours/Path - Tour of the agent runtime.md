@@ -171,7 +171,7 @@ return create_app(
 **Definitions**
 - **Connector / operation** — pycraftcore configuration: where something is / what you do with it ([[pycraftcore configuration]]).
 - **Model role** — a step that calls a model (`agent_context`, `agent_plan`, `agent_act`, `agent_reflection`, `agent_guard`, `agent_summary`), each pinnable to one model.
-- **Evaluation** — testing the running agent from outside with realistic cases ([[Agent runtime evaluation]]).
+- **Evaluation** — testing the running agent from outside with realistic cases, its own project: [[Agent evaluation design]].
 
 **How it works**
 Env variables fill `config/<APP_ENV>/`; `operation/llm.yml` lists models users can pick; `operation/agent.yml` pins roles; `connector/mcp.yml` lists MCP servers. A tag `vX.Y.Z` publishes image + chart; homelab-infra deploys the version it names. `make evaluate` grades the deployed agent.

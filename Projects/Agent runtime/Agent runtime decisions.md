@@ -2,12 +2,17 @@
 type: decisions
 project: "[[Agent runtime]]"
 tags: [agent-runtime, decisions]
-updated: 2026-11-25
+updated: 2026-12-06
 ---
 
 # Agent runtime decisions
 
 Newest first.
+
+## Storage fallback is a switch, not always-on (2026-12-05)
+- **Decision:** `STORAGE_FALLBACK` (default `true`) decides what a missing or unreachable MongoDB/PostgreSQL does: `true` falls back to a local SQLite file with a warning; `false` raises `StorageUnavailableException` and refuses to boot. The Helm values set it `false`.
+- **Why:** a single replica should keep working from a local file when its database is down — the original point of the SQLite fallback. But several replicas behind one Service must never each fall back silently: that would split conversations and A2A tasks across files only one replica can see. Refusing to boot is safer than serving from a private file nobody else's replica, or `CancelTask`/`SubscribeToTask` from another replica, can reach.
+- **Consequences:** `VersionedTaskStore` and `TaskEventStream` (with delegating wrappers chosen at boot, same pattern as the task store) let any replica answer `GetTask`, `ListTasks`, `CancelTask` and `SubscribeToTask` for a task another replica is running. `RunningTurn` replaces the old "cancel on client disconnect" path so a turn cleans up — its peers' delegated tasks included — exactly once, however many times the web server's own cancellation reaches the controller.
 
 ## The supervisor sees its agents in its prompts
 - **Decision:** the plan and act steps get the agents last found (`PeerDirectory`, filled from their A2A cards every minute) and fill `{agents}` (`prompts/agent_roster.py`): each agent's name, description and skills, and nothing for an agent without peers. The supervisor's `plan.md` and `act.md` use it. `delegate_tasks`'s description no longer holds the list; its schema still limits `agent` to the names found.
@@ -121,10 +126,6 @@ Newest first.
 - **Decision:** `bootstrap/di/` has one wiring class per kind (`ToolsDI`, `ModelsDI`, `StorageDI`, `WorkflowDI`, `A2aDI`), each taking its dependencies in its constructor; `AgentDI` only composes them and builds the use cases.
 - **Why:** one 370-line class mixed tools, models, storage and the graph; each part can now be read and tested alone, and its dependencies are visible in its constructor.
 - **Alternatives:** mixins sharing `self` (shorter, but each needs attributes it doesn't declare); one class per adapter (too fine for wiring).
-
-## Evaluation as a separate program over HTTP
-- **Decision:** `agent_evaluation` tests a running agent from outside, with code checks first and a judge model second, several runs per case.
-- **Why:** evaluates what's deployed, including the model's behaviour; repeated runs expose flakiness.
 
 ## Conversations in MongoDB, SQLite fallback
 - **Decision:** LangGraph checkpointer on MongoDB; SQLite when MongoDB is unreachable.

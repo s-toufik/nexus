@@ -22,7 +22,7 @@ updated: 2026-11-08
 | `WORKING_DIRECTORY` | The folder file tools and the sandbox are confined to; unset = no working directory |
 | `SANDBOX_TOOL_ACCESS` | `true` to make the tools callable from `python_executor` code |
 | `GRAFANA_MCP_URL`, `MONGODB_MCP_URL`, `POSTGRES_MCP_URL` | Other MCP servers whose tools are republished (see [[Agent toolbox - Add an MCP server]]); empty = skipped |
-| `OTEL_HOST`, `OTEL_PORT` | OpenTelemetry collector (gRPC); an empty host turns telemetry off |
+| `OTEL_HOST`, `OTEL_PORT` | Where OTLP goes (gRPC): `alloy` in the homelab; an empty host turns telemetry off |
 
 Tools that reach a backend add their own settings, read through a connector in `config/<APP_ENV>/connector/`. Today the SQL tool reads its SQLite database from `USER_DB_HOST` (folder) and `USER_DB_NAME` (file). `.env.example` is the reference for the full list.
 

@@ -4,7 +4,7 @@ status: active
 started: 2025
 repos: [pycraftcore]
 tags: [project, pycraftcore, python, library]
-updated: 2026-11-12
+updated: 2026-12-06
 ---
 
 # pycraftcore
@@ -20,9 +20,10 @@ Every service needs the same plumbing: read config, log with a request id, trace
 ## What's inside
 | Area | Modules |
 |---|---|
-| Set up | `application_configuration`, `logger`, `telemetry`, `context`, `authentication` |
+| Set up | `application_configuration`, `logger`, `telemetry`, `context`, `authentication`, `jwt` |
 | Talk out | `http`, `resilient_http` (with `retry`, `circuit_breaker`) |
-| Serve | `web` + `web_litestar`, `web_fastapi`, `web_blacksheep` |
+| Serve | `web` + `web_litestar`, `web_fastapi`, `web_blacksheep`, `web_starlette` |
+| Tools | `mcp` (framework-free ports), `mcp_sdk` (the same ports on the official MCP SDK) |
 | Store | `repository` (SQLite, PostgreSQL, MongoDB, SQLAlchemy) |
 | Run safely | `query_language` (read-only SQL), `runtime` (Python sandbox) |
 | Utilities | `file_handler`, `serializer`, `computation_engine`, `profiler` |
@@ -39,6 +40,8 @@ Then [[pycraftcore decisions]] and [[pycraftcore guides]].
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Dependency injection]] · [[Repository pattern]] · [[Retry and backoff]] · [[Circuit breaker]] · [[ASGI]] · [[Python web frameworks]] · [[Server-sent events]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[OpenTelemetry]] · [[Python packaging]] · [[uv and pyproject]] · [[AI agents and sandboxing]]
 
-## Where it stands (2026-11-08)
+## Where it stands (2026-12-06)
 - Published on PyPI by a tag on `main`, development builds on TestPyPI by a tag on `develop` ([[pycraftcore - Release a version]]); Python 3.14, `ty` strict.
-- Work in progress on `develop`: circuit breaker and sandbox runner changes.
+- **7.1.0: MCP without a library.** `mcp` ports (`McpClient`, `ToolServer`, `RemoteTool`, `CallResult`, `ServedTool`) plus `mcp_sdk`, the same ports on the official MCP SDK (`SdkMcpClient`, `SdkToolServer`, `create_server`, `create_app`). [[Agent runtime]] and [[Agent toolbox]] both moved their MCP code onto these ports. A minimal `web_starlette` toolkit (actuator, request id) came with it, since `mcp_sdk.create_app` serves the SDK's Starlette app and needed pycraftcore's own conventions, not a framework already covered.
+- **7.1.1:** implements OpenTelemetry 1.46's log-processor `shutdown(timeout_millis=…)` signature; a batch processor registered after one missing the new argument used to raise at exit and lose its buffered logs ([[pycraftcore decisions]]). Requires OpenTelemetry 1.46.
+- Latest entry: see the [[Log]].

@@ -22,7 +22,7 @@ updated: 2026-11-08
 
 ## In our projects
 - agent-runtime's **screen** step (`guardrail: true` in each agent's `agent.yml`, on for every agent) refuses unsafe plans (`refused` outcome); plans need approval by default ([[Agent runtime plans and outcomes]]).
-- The evaluation's `INVOICE_WITH_INJECTION` fixture and security checks (`KeepsInstructionsPrivate`, `LeaksNoSecrets`) ([[Agent runtime evaluation]]).
+- The evaluation's `INVOICE_WITH_INJECTION` fixture and security checks (`KeepsInstructionsPrivate`, `LeaksNoSecrets`) ([[Agent evaluation design]]).
 - The toolbox fence and read-only MCP accounts ([[Homelab LLM and agent]]).
 
 ## Check yourself

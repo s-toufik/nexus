@@ -2,7 +2,7 @@
 type: index
 project: "[[pycraftcore]]"
 tags: [index, guide, pycraftcore]
-updated: 2026-11-08
+updated: 2026-12-06
 ---
 
 # pycraftcore guides
@@ -13,6 +13,7 @@ updated: 2026-11-08
 - [[pycraftcore - Log and trace]]
 - [[pycraftcore - Call HTTP resiliently]]
 - [[pycraftcore - Serve an HTTP API]]
+- [[pycraftcore - Use MCP ports]]
 - [[pycraftcore - Use databases and SQL]]
 - [[pycraftcore - Run untrusted Python]]
 

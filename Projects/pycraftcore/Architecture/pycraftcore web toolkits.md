@@ -3,12 +3,14 @@ type: architecture
 project: "[[pycraftcore]]"
 order: 3
 tags: [pycraftcore, architecture, web]
-updated: 2026-11-08
+updated: 2026-12-06
 ---
 
 # pycraftcore web toolkits
 
 > Three frameworks, one contract. `web_litestar`, `web_fastapi` and `web_blacksheep` each expose the same four functions — `create_app`, `actuator_router`, `event_stream`, `detail_handler` — in the framework's own types. You write routes the framework's way; pycraftcore does what every service would otherwise repeat.
+>
+> A fourth, minimal toolkit, `web_starlette` (7.1.0), gives only `create_app` and `actuator_router` — just enough for `mcp_sdk.create_app` to serve the MCP SDK's own Starlette app with the same conventions, no full route-building contract.
 
 Previous: [[pycraftcore configuration]] · Next: [[pycraftcore resilience]]
 

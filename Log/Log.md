@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-06 Toolbox and profile catch up]]
 - [[2026-12-06 Store products reach the page]]
 - [[2026-12-05 Clean exits and ingredient sources]]
 - [[2026-12-05 Alloy takes over OTLP and Kafka metrics]]

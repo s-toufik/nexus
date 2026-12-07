@@ -7,7 +7,7 @@
 			"y": -300,
 			"width": 300,
 			"height": 320,
-			"text": "## Read in order\n1. [[Agent runtime layers]]\n2. [[Agent runtime turn]]\n3. [[Agent runtime plans and outcomes]]\n4. [[Agent runtime evaluation]]\n5. [[Agent runtime agents]]\n\n[[Agent runtime decisions]] · [[Agent runtime guides]]",
+			"text": "## Read in order\n1. [[Agent runtime layers]]\n2. [[Agent runtime turn]]\n3. [[Agent runtime plans and outcomes]]\n4. [[Agent runtime agents]]\n\nTesting it from outside is its own project: [[Agent evaluation]].\n\n[[Agent runtime decisions]] · [[Agent runtime guides]]",
 			"color": "6"
 		},
 		{

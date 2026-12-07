@@ -42,7 +42,7 @@ make evaluate → preflight (agent answers, model served) → for each kind, cas
   send each message (new conversation per run) → collect events → checks (code, then judge) → reports
 ```
 
-**Example from our projects** — how results are decided ([[Agent runtime evaluation]]):
+**Example from our projects** — how results are decided ([[Agent evaluation design]]):
 | Level | Passes when |
 |---|---|
 | run | every check of every message passes (ERROR if no usable answer — retried) |

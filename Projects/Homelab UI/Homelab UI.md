@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [homelab-ui]
 tags: [project, homelab-ui, frontend]
-updated: 2026-11-20
+updated: 2026-12-06
 ---
 
 # Homelab UI
@@ -20,16 +20,17 @@ updated: 2026-11-20
 - **A real frontend to learn from.** Signals, dependency injection, lazy routes, streaming, a canvas editor, a strict layering rule — the skills of a modern frontend engineer.
 
 ## What it does
-- **Today** (`/`): a short briefing — the date, a greeting, one or two sentences of what matters — then only what has something: waiting plans and alerts, the homelab in four numbers (admins), recent conversations.
-- **Center** (`/`): the first page, a globe of constellations where every page is a star; drag, zoom, fly to a group, click a star to open it.
+- **Center** (`/`): the first page, a globe of constellations where every page is a star; drag, zoom, fly to a group, click a star to open it — or pick one of four 3D styles instead of the sky, on Appearance.
+- **Today** (`/today`): a short briefing — the date, a greeting, one or two sentences of what matters — then only what has something: waiting plans, the homelab in three numbers (admins), recent conversations.
 - **Agents** (`/agents`): a live map of the Assistant and its agents as animated scenes, with lines when it asks one.
 - **Assistant** (`/assistant`): conversations listed beside the open one, each tied to an agent, deletable one by one or all at once; plans wait in a card (Approve and run · Change it · Dismiss); a details column on wide screens. The drawer opens the assistant beside tool pages. Conversations are kept per account in the browser; agent-runtime's memory expires after 7 days.
 - **Map** (`/map`, admins): the cluster laid out like homelab-infra, live pod states, click a service to follow what it talks to.
-- **People** (`/people`, admins): a list beside the person's pages as switches; add a person with a temporary password.
+- **People** (`/people`, admins): every account beside the pages it can reach, as switches; add a person with a temporary password, reset one, or remove an account.
+- **Issues** (`/issues`): report something broken with a few words and an optional screenshot; admins see every report, grouped Open/Fixed/Skipped.
 - **⌘K** finds any page or conversation, or asks an assistant. A sidebar that folds to icons on iPad and computer (`[`); on the phone a slim top bar and a menu sliding from the left with the recent conversations.
-- **Tool pages:** Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes (admins), Tasker.
-- **Kitchen** (`/kitchen`): a recipe and nutrition card — ingredients with live macros, method steps, tasting notes, versioned saves — talking to its own backend, [[Kitchen Atelier]]. The first page in a new **Life** category, alongside Platform/AI/Automation/Observability/Streaming.
-- **Themes:** Everyday (Navy, Light, Contrast, Blossom, Lilac, Forest) and Storybook, which change the whole appearance (Wizarding, Dragon Rider, Demigod, Regency), or Match my device, saved on the account. Side panels peek on hover, stay on click and resize.
+- **Tool pages:** Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes (admins), Tasker — grouped **Observe** / **Operate** / **Automate**.
+- **Kitchen** (`/kitchen`): a recipe and nutrition card — ingredients with live macros, method steps, tasting notes, versioned saves — talking to its own backend, [[Kitchen Atelier]]. The first page in **Life**, the fourth section alongside Observe/Operate/Automate.
+- **Appearance** (`/appearance`): theme (Everyday: Navy, Light, Contrast, Blossom, Lilac, Forest; Storybook: Wizarding, Dragon Rider, Demigod, Regency; or Match my device), Center style, and which cast of characters the agents use — three independent choices, saved on the account. Side panels peek on hover, stay on click and resize.
 
 ## How it's built
 | Part | Where | Role |

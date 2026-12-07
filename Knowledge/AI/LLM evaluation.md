@@ -18,7 +18,7 @@ updated: 2026-11-08
 - **Regression:** re-run after every prompt, model or code change.
 
 ## In our projects
-[[Agent runtime evaluation]]: kinds (tool selection, security, guardrail, completion, memory, relevance, planning, routing, quality), capability-based cases, judged checks, per-kind and overall reports ([[Agent runtime - Evaluate the agent]]).
+[[Agent evaluation design]]: kinds (tool selection, security, guardrail, completion, memory, relevance, planning, routing, quality), capability-based cases, judged checks, per-kind and overall reports ([[Agent evaluation - Run it]]).
 
 ## Check yourself
 1. Why prefer a code check to the judge when both could work?

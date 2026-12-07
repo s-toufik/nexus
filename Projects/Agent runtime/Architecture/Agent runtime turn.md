@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 2
 tags: [agent-runtime, architecture, ai]
-updated: 2026-11-15
+updated: 2026-12-06
 ---
 
 # Agent runtime turn
@@ -65,7 +65,9 @@ With the guardrail (`guardrail: true` in the agent's `agent.yml`), plan → scre
 `tests/agent_runtime/scenarios/` runs whole turns on **LangGraph** and on a **plain in-memory loop** over the same steps and policy, and requires identical answers, events and stored conversations. **Scripted models** (fakes returning prepared outputs) make every route reachable, including rare ones — no real model is ever called in tests ([[Unit tests and test doubles]]).
 
 ## Edge cases
-- **The client leaves mid-turn:** the turn is cancelled (`turn cancelled after …`); a pending plan stays as it was.
+- **The client leaves mid-turn:** the turn runs in the background as a `RunningTurn` (since 2.4.6); the web server cancels the closing response again and again while it tears down, but the controller stops the turn exactly once, so it cleans up — its peers' delegated tasks included — however many cancels arrive. A pending plan stays as it was.
+- **A delegated peer task stops being followed before it ends:** `PeerTask` sends `CancelTask` for that task — whether the stop reaches it as a closed web stream or a `CancelTask` on its own A2A task — and waits up to 5 s for the peer's first reply (which names the task) before cancelling. The log names the outcome per task: cancelled, kept (cancel failed, with the reason) or "named no task within 5s".
+- **Several replicas behind one Service:** any replica answers `GetTask`/`ListTasks`/`CancelTask`/`SubscribeToTask` for A2A, since the task store, its versions and its event stream are shared (MongoDB/PostgreSQL); a cancel that lands on a replica not running the task just marks it cancelled there, and the replica running it stops at its next update. This needs `STORAGE_FALLBACK=false` (the Helm values set it), so a replica that can't reach the database stops at boot instead of keeping its own conversations and tasks in a local SQLite file nobody else can see.
 - **Long model calls:** a `: heartbeat` comment every 15 s keeps proxies from closing the stream ([[Server-sent events]]).
 - **Too many streams:** above `MAX_CONCURRENT_STREAMS` the API answers 503.
 - **Model server down or slow:** `error` with one short sentence; retries only for 5xx/429/connection failures, never for a silent model ([[Retry and backoff]]).

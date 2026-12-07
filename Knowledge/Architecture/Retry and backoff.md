@@ -24,7 +24,7 @@ Networks blip; a single retry hides most transient failures. But naive retries t
 ## In our projects
 - pycraftcore `retry` (tenacity) and `resilient_http`: `retry_count=3, retry_delay=1, max_retry_delay=20, should_retry=is_retryable` ([[pycraftcore resilience]]).
 - agent-runtime retries model calls after 5xx, 429 or connection failures — never a silent model, whose request may still be running ([[Agent runtime - Configure it]]).
-- The evaluation retries ERROR runs with a new conversation ([[Agent runtime evaluation]]).
+- The evaluation retries ERROR runs with a new conversation ([[Agent evaluation design]]).
 
 ## Check yourself
 1. Why is retrying a 400 pointless, and retrying a POST risky?

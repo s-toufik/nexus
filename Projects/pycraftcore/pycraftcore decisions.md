@@ -2,10 +2,16 @@
 type: decisions
 project: "[[pycraftcore]]"
 tags: [pycraftcore, decisions]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # pycraftcore decisions
+
+## 2026-11-25 — MCP gets ports too, framework-free first
+- **Context:** [[Agent runtime]] and [[Agent toolbox]] both talked to the official MCP SDK directly, each with its own retry and session handling.
+- **Decision:** `mcp` declares `McpClient` and `ToolServer` with no library import; `mcp_sdk` implements them on the official SDK (`SdkMcpClient`, `SdkToolServer`), the same shape as every other module here (port first, one adapter per technology).
+- **Why:** the two services had already drifted on retry counts and error handling for the same problem; one adapter, tested once, replaces both.
+- **Consequences:** a minimal `web_starlette` toolkit was added alongside it, only `create_app` and `actuator_router`, since `mcp_sdk.create_app` serves the SDK's own Starlette app and needed pycraftcore's conventions, not a second full web-framework contract ([[pycraftcore web toolkits]]).
 
 ## 2026-12-05 — The telemetry extra requires OpenTelemetry 1.46
 - **Context:** OpenTelemetry 1.46 made logs stable (`opentelemetry.sdk.logs`) and calls each log processor's `shutdown(timeout_millis=…)`. `RequestIdLogRecordProcessor.shutdown()` took no argument, so a service's shutdown raised `TypeError`: jobs exited with an error and were retried, and the batch processor after it never flushed the last logs.

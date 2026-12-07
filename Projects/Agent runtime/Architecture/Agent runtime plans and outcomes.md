@@ -10,7 +10,7 @@ updated: 2026-11-08
 
 > Anything that needs tools becomes a **plan** you approve first. A plan runs one step at a time; a step is done only when its tool succeeds; the run is capped by a step budget, and a plan stopped by it is **paused**, resumable with "continue". Every reply ends with an **outcome** that tells the client what kind of answer it is.
 
-Previous: [[Agent runtime turn]] · Next: [[Agent runtime evaluation]]
+Previous: [[Agent runtime turn]] · Next: [[Agent runtime agents]]
 
 ## Why plans
 An agent that calls tools on its own can do damage on a misunderstanding or a prompt injection. A plan makes intent visible *before* action — the human approves (or `auto_approve: true` for trusted use). It's the agent version of `make diff` before `make apply`.

@@ -1,16 +1,16 @@
 ---
 type: architecture
 project: "[[Agent runtime]]"
-order: 5
+order: 4
 tags: [agent-runtime, architecture, ai]
-updated: 2026-11-25
+updated: 2026-12-06
 ---
 
 # Agent runtime agents
 
 > One runtime, many agents. A folder `agents/<name>/` says who the agent is (name, skills), which tools it sees, which routes its turns may take, and what its models are told at each step. A process started with `AGENT=<name>` becomes that agent. The supervisor answers what needs no data, and gives each other part of a request to the agent that owns it, several at once when they're independent.
 
-Back: [[Agent runtime evaluation]] · Up: [[Agent runtime]]
+Previous: [[Agent runtime plans and outcomes]] · Back: [[Agent runtime]]
 
 **Do it:** [[Agent runtime - Add an agent]]
 

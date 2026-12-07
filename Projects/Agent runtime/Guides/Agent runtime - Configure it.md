@@ -34,7 +34,7 @@ updated: 2026-11-15
 | `TOOLBOX_URL` | required | The toolbox, e.g. `http://<toolbox-host>:<port>/mcp`; the agent adds `/<tool_scope>` |
 | `DB_MONGO_CHECKPOINT_HOST` / `_PORT` / `_NAME` / `_USERNAME` / `_PASSWORD` | required | Conversation storage in MongoDB |
 | `DB_SQLITE_CHECKPOINT_HOST` / `_NAME` | required | SQLite fallback (folder and file name) |
-| `OTEL_HOST`, `OTEL_PORT` | required | OpenTelemetry collector (gRPC); an empty host turns telemetry off |
+| `OTEL_HOST`, `OTEL_PORT` | required | Where OTLP goes (gRPC): `alloy` in the homelab; an empty host turns telemetry off |
 
 "Required" variables must exist; an empty value is fine when the feature is unused.
 
@@ -49,7 +49,7 @@ updated: 2026-11-15
 | `connector/database.yml` | How to reach each database server (`mongodb`, `sqlite`, `postgresql`): host, port, credentials, `timeout`, `pool` |
 | `operation/database.yml` | What each use stores where: `conversation_mongodb` (database, `checkpoints` and `writes` collections, `ttl` a week), `conversation_sqlite`, `a2a_tasks_postgresql` and `a2a_tasks_sqlite` (database or file, `tasks` table, `ttl` from `A2A_TASK_TTL`). A changed conversation `ttl` is applied to MongoDB's existing indexes at boot; the MongoDB user needs `collMod` (`dbAdmin` or root) |
 | `connector/a2a.yml` and `operation/a2a.yml` | The A2A endpoint the card announces (`A2A_URL`, binding `JSONRPC`), and `agent_peer`, the template of the connector to each peer (`AGENT_<PEER>_URL`) |
-| `connector/telemetry.yml` | The OpenTelemetry collector |
+| `connector/telemetry.yml` | The OTLP receiver (Alloy in the homelab) |
 | `operation/llm.yml` | The models users can pick, and their parameters |
 | `operation/agent.yml` | Which model each step uses |
 | `server/asgi.yml` | How the API is served: `base_path`, `docs`, `cors_origins`, and `parameters` (`max_concurrent_streams`, `answer_delivery`) |
