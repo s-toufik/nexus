@@ -2,12 +2,19 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-08 — Tasker leaves PostgREST for services of its own
+- **Context:** Tasker stored workflows through PostgREST with row-level security and ran graphs in the browser. Server-side runs, schedules, an agent block and notifications need code that runs somewhere: a schema can store rows, not run a scheduler or talk to Kafka.
+- **Decision:** [[Tasker]] (tasker-api, tasker-executor) and [[Notification service]] join the `apps` group. Migration `013` adds runs, tasks and the outbox under a `tasker_api` login role; `014` drops Tasker's RLS policies, its gateway functions and `tasker_web`; `015` creates the `notification` schema for `notification_service`. Caddy sends `/api/tasker` to tasker-api (admin paths `admin_only`) and `/api/notifications` to notification-service, each with its own gateway secret. The Tasker PostgREST release is uninstalled; `postgrest-issues` stays.
+- **Why:** the access rule (owner or admin) is easier to express and test in a service than in policies, and the services need the rows anyway. PostgREST keeps doing what it does well: plain CRUD for the issue reports.
+- **Alternatives:** keep PostgREST for storage and add a separate runner (two ways into the same tables, two places for the access rule); one Tasker service doing both API and execution ([[Tasker decisions]]).
+- **Consequences:** `mcp` (the agent's SQL tools) can read Tasker's tables now that RLS is gone, so the `postgres_*` tools stay limited to the `analysis` scope. The move needs a once-only sequence on the server (DevOps guide, "Move Tasker from PostgREST to tasker-api"). Workflows keep their rows; their JavaScript code blocks must be rewritten in Python.
 
 ## 2026-12-05 — Alloy is the one collector
 - **Context:** three collectors ran side by side: the OTel Collector (the apps' OTLP), kafka-exporter (Kafka's metrics) and Alloy (the server, containers, pod logs). Three images to upgrade, three configs, two more Prometheus targets, and Prometheus scraped the LLM twice (a static target and llm-sd's).

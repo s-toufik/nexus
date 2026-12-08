@@ -15,7 +15,7 @@ What things are and how they work, in your words. One note per idea, from the *C
 | **Security** | [[Least privilege and defence in depth]] · [[OAuth 2.0 and OpenID Connect]] · [[Forward authentication]] · [[Cookies and sessions]] · [[CSRF]] · [[Password hashing]] · [[Secrets management]] |
 | **Data** | [[PostgreSQL roles and privileges]] · [[Row-level security]] · [[Database migrations]] · [[PostgREST]] · [[MongoDB]] · [[Kafka]] · [[Backups and restores]] |
 | **Observability** | [[Observability]] · [[Prometheus and PromQL]] · [[Loki and LogQL]] · [[Distributed tracing and Tempo]] · [[OpenTelemetry]] · [[Grafana Alloy]] · [[Grafana]] |
-| **Architecture** | [[Hexagonal architecture]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Repository pattern]] · [[Retry and backoff]] · [[Circuit breaker]] |
+| **Architecture** | [[Hexagonal architecture]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Repository pattern]] · [[Retry and backoff]] · [[Circuit breaker]] · [[Event-carried state transfer]] · [[Transactional outbox]] · [[Idempotent consumer]] |
 | **Testing** | [[Unit tests and test doubles]] · [[Architecture tests]] · [[Benchmarking web services]] |
 | **Web** | [[HTTP]] · [[REST APIs and OpenAPI]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] |
 | **Frontend** | [[Angular]] · [[Signals]] · [[Single-page application]] · [[Flexbox scroll containers]] |

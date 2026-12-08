@@ -26,6 +26,8 @@ Kafka decouples systems: the producer doesn't know who reads, readers can replay
 - Listeners: `PLAINTEXT` `kafka:9092` inside, `EXTERNAL` advertised as `<domain>:9094` for tailnet devices, `CONTROLLER` 9093.
 - `make topics`, `topic-create`, `consume`, `groups` (lag); Kafka UI on `:8080`; Alloy collects its topic and consumer-group metrics (`kafka_consumergroup_lag`…).
 - No authentication: tailnet-only.
+- Topics are created on first use (`KAFKA_AUTO_CREATE_TOPICS_ENABLE`).
+- [[Tasker]] and [[Notification service]] talk through it: `tasks`, `task-controls`, `task-runs`, `notifications`, each event a CloudEvents JSON carrying its whole body ([[Event-carried state transfer]]), written through an outbox ([[Transactional outbox]]), read by [[Idempotent consumer|idempotent consumers]], unreadable ones sent to a `.dlq` topic.
 
 ## Pitfalls we met
 - Kubernetes' Service env variables (`KAFKA_PORT=…`) were read as Kafka settings → `enableServiceLinks: false`.

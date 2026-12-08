@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Homelab
@@ -33,6 +33,7 @@ updated: 2026-12-06
 | The front door | [[Homelab UI]] | Angular control center: status, every tool as a page, the agent beside every page, Tasker |
 | The agent | [[Agent runtime]], [[Agent toolbox]] | The AI agent and its tools ([[Model Context Protocol\|MCP]]), fenced off by [[NetworkPolicy]] |
 | Kitchen | [[Kitchen Atelier]] | Recipes and a French ingredient catalog, behind homelab-ui's Kitchen page and the kitchen agent's own scoped tools |
+| Tasker | [[Tasker]], [[Notification service]] | Workflows run and scheduled on the server, over Kafka; notifications sent and tracked |
 
 The platform runs on [[k3s]], a small [[Kubernetes]]. Every service is a Helm release; [[helmfile]] deploys them together, in order — the *release train*.
 
@@ -61,7 +62,8 @@ Then [[Homelab decisions]] — why it's built this way and what was turned down 
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]], [[AI agents and sandboxing]]
 - **Linux:** [[systemd]]
 
-## Where it stands (2026-12-06)
+## Where it stands (2026-12-08)
+- **Built, not yet deployed (2026-12-08):** [[Tasker]] (tasker-api, tasker-executor) and [[Notification service]] take Tasker off PostgREST, which now serves only the issue reports (`postgrest-issues`). Migrations `013`–`015`, new roles and Secrets, Caddy routes and NetworkPolicies are in homelab-infra; the move is a once-only scenario in its DevOps guide ([[Homelab decisions]]). Pinned: tasker-api, tasker-executor and notification-service 0.1.0, homelab-ui 2.11.0, agent-toolbox 1.4.0, agent-runtime 2.4.7.
 - **Done:** all three phases are deployed: core (charts, PostgreSQL, Keycloak, oauth2-proxy, Caddy, homelab-ui), data and agent (MongoDB, Kafka, PostgREST, migrations, agent-runtime, agent-toolbox, [[Kitchen Atelier]]), observability, LLM and backups. homelab-ui rebuilt every tool UI natively; Headlamp is there for admins.
 - **Observability moved onto [[Grafana Alloy|Alloy]]** (2026-12-05): it replaces the OTel Collector and the standalone Kafka exporter for OTLP ingestion. The Grafana, MongoDB and PostgreSQL MCP servers for the agent's toolbox are rolled out; the Grafana one needed a fresh token after a reset (2026-12-06).
 - **Kitchen is live:** `kitchen.products` (PostgreSQL) holds the Open Food Facts catalog alongside CIQUAL, indexed by popularity for paged browsing; Caddy's gateway allow-list was fixed so the store-product search actually reaches [[Kitchen Atelier]].

@@ -39,7 +39,8 @@ Then [[Agent toolbox decisions]] and [[Agent toolbox guides]].
 ## Knowledge it uses
 [[Model Context Protocol]] · [[AI agents and sandboxing]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Data validation with pydantic and msgspec]] · [[ASGI]] · [[asyncio]] · [[NetworkPolicy]] · [[pycraftcore]]
 
-## Where it stands (2026-12-06)
+## Where it stands (2026-12-08)
+- **1.4.0, built, not yet released:** notification-service's MCP tools republished as `notification_*` (`status`, `recent`; `send` only when the homelab's `mcp.notification.write` is on), in the observation scope ([[Notification service]]).
 - **On `develop` (1.3.4):** telemetry goes to [[Grafana Alloy|Alloy]] (`OTEL_HOST: alloy`, [[2026-12-05 Alloy takes over OTLP and Kafka metrics]]); runs on pycraftcore 7.1.1 and OpenTelemetry 1.46.
 - **Up to 1.3.2:** tool scopes, one MCP endpoint each, for the agents of [[Agent runtime agents]], with aliases that fix arguments (`recipes_find` is `mongodb_find` on kitchen's collection). JWT bearer tokens on every MCP endpoint, issued by `POST /auth/token` with a lifetime. MCP through pycraftcore's ports. xlsx, xls and parquet files. `python_executor`'s description is short and the same size for any scope.
 - Latest entry: [[2026-12-06 Toolbox and profile catch up]].
