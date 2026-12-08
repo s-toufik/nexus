@@ -46,7 +46,8 @@ src/app/
 │   ├── control-center/          -- / : alerts, server, data, LLM, Kubernetes, busiest containers, errors, apps
 │   ├── status/                  -- /status: every homelab-infra container, its state, links, connection
 │   ├── agent/                   -- /agent chat (reference example for a page) + components/assistant (the drawer)
-│   ├── tasker/                  -- block canvas, split panes, groups; workflows and favorites via PostgREST
+│   ├── tasker/                  -- /tasker, /tasker/tasks, /tasker/events, /tasker/admin: block canvas, runs and schedules via tasker-api
+│   ├── notifications/           -- notifications listed and retried on Tasker's Events page, via notification-service
 │   ├── kitchen/                 -- /kitchen, /kitchen/recipes, /kitchen/ingredients: recipes and the CIQUAL catalog, via Kitchen Atelier
 │   ├── issues/                  -- /issues: report a bug (anyone), triage the list (admins), via PostgREST
 │   ├── grafana/                 -- /dashboards/:id: Grafana's dashboards as panel lists (domain/dashboards.ts)
@@ -105,7 +106,7 @@ In production the server address is the page's own host (`HOMELAB_SERVER_URL` fo
 
 `GatewaySession` reads the signed-in account from `/oauth2/userinfo` at start-up, shows it in the left sidebar with a Sign out link, checks again every minute and when the tab comes back, and sends the browser to the sign-in page on a 401 — but only once per 10s, so an admin-gated route hit without the role fails as a visible error instead of an infinite reload loop ([[Homelab UI decisions]], 2026-11-18). Tasker keeps unsaved canvases per account (`homelab-ui.tasker.workspace.<account>`).
 
-Tasker's HTTP blocks run in the browser: from the HTTPS page they can only call `https://` addresses.
+Tasker's runs happen on the server (tasker-executor): the page starts a task and follows its run. Code blocks are Python.
 
 ## The assistant drawer
 

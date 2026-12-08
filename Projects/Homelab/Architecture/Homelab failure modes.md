@@ -55,7 +55,8 @@ Go from the outside in, and let Kubernetes tell you:
 ### Data
 - **MongoDB 8 won't start** on the server's kernel (7.0.0): pinned to 7.0.x. Read release notes for platform requirements before bumping.
 - **Reinstalled PostgreSQL, password wrong**: the volume survived with the old passwords.
-- **PostgREST doesn't see a new column**: its schema cache; `make migrate` reloads it.
+- **PostgREST doesn't see a new column** in `issues`: its schema cache; `make migrate` reloads it.
+- **A Tasker run stays `QUEUED`**: tasker-executor is down, or the order couldn't be read and went to `tasks.dlq`. `make logs R=tasker-executor`, then the DLQ in Kafka UI; cancel the run from the Events page.
 
 ### Observability
 - **A model never unloads**: Prometheus scraping it counts as activity → llm-sd lists it only during its first `ttl`.

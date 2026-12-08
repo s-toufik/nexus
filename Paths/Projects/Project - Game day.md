@@ -21,7 +21,7 @@ updated: 2026-11-10
 ## Faults (pick, or have a friend pick)
 | Fault (how to cause it) | Symptom you should see |
 |---|---|
-| Wrong password: `make secret-set SECRET=pg-role-postgrest KEY=password` with a random value, then restore it with `make secret-rotate` | Tasker fails to load; PostgREST logs authentication errors |
+| Wrong password: `make secret-set SECRET=pg-role-postgrest KEY=password` with a random value, then restore it with `make secret-rotate` | the Issues page fails to send; PostgREST logs authentication errors |
 | A typo in the Caddyfile on a branch (`make validate` catches it — try `make apply R=caddy` only on a scratch copy) | validate fails before deploy: the safety net working |
 | Memory limit too low: `resources.limits.memory: 32Mi` for `homelab-ui` in its values, apply | `OOMKilled`, `CrashLoopBackOff` |
 | Scale the LLM to 0: `make llm-down` | Agent answers with a short model-server error; Models page empty |

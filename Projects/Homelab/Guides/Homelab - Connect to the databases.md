@@ -75,7 +75,9 @@ Its own: one user per app, which can only touch its own schema and what you gran
 |---|---|---|---|
 | You, in pgAdmin | `postgres` | `postgres-superuser` | everything |
 | Each app or API | its own (`myapi`) | `pg-role-myapi` | its schema and what you grant it |
-| PostgREST (Tasker) | `postgrest` | `pg-role-postgrest` | the Tasker tables, only the signed-in user's rows |
+| PostgREST (Issues) | `postgrest` | `pg-role-postgrest` | the issue reports, as `issues_web` |
+| tasker-api | `tasker_api` | `pg-role-tasker-api` | the `tasker` tables' rows |
+| notification-service | `notification_service` | `pg-role-notification-service` | the `notification` tables' rows |
 | Keycloak | `keycloak` | `pg-role-keycloak` | the database `keycloak` |
 | agent-runtime | `agent_runtime` | `pg-role-agent-runtime` | the database `agent_runtime` (its A2A tasks) |
 | `homelab` | `homelab` | `postgres-app` | owns the database `homelab`; unused |

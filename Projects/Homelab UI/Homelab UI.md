@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [homelab-ui]
 tags: [project, homelab-ui, frontend]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Homelab UI
@@ -44,7 +44,7 @@ updated: 2026-12-06
 0. [[Homelab UI pages]] — every page, as you see it: an annotated screenshot of the real homelab, what each part is, what it's for, how it works.
 1. [[Homelab UI structure]] — the shell, features and shared code, and the rule that keeps them apart.
 2. [[Homelab UI state and streaming]] — signals stores, the gateway client, the agent's event stream.
-3. [[Homelab UI Tasker]] — a workflow editor whose engine is plain TypeScript.
+3. [[Homelab UI Tasker]] — a workflow editor that runs its graphs on the server and follows them.
 4. [[Homelab UI delivery]] — from `ng build` to a pod.
 
 Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
@@ -52,7 +52,8 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[CSRF]] · [[Cookies and sessions]] · [[Prometheus and PromQL]] · [[Loki and LogQL]] · [[Model Context Protocol]]
 
-## Where it stands (2026-12-06)
+## Where it stands (2026-12-08)
+- **Built, not yet released:** v2.11.0 — Tasker runs on the server through [[Tasker]]: Run follows the run block by block, Cancel stops it; new Tasks, Events and Admin tabs; Agent and Notification blocks; Code blocks are Python. PostgREST left Status and the Map; tasker-api, tasker-executor and notification-service joined them ([[Homelab UI Tasker]]). Screenshots still to retake.
 - **Released:** v2.10.0 — every Ingredients view is paged, 50 rows at a time; Open Food Facts lists products before you type, and "Added here" reads **Custom** ([[Homelab UI page - Kitchen]]).
 - **Released:** v2.9.0 — the Ingredients page filters by source, and the Ingredients and Recipes pages scroll on wide screens again ([[Homelab UI page - Kitchen]]). v2.8.2 dropped the retired OTel Collector and kafka-exporter from Status and the Map.
 

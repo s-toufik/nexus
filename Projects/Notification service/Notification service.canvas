@@ -1,0 +1,177 @@
+{
+  "nodes": [
+    {
+      "id": "read",
+      "type": "text",
+      "x": -760,
+      "y": -300,
+      "width": 300,
+      "height": 180,
+      "text": "## Read in order\n1. [[Notification service delivery]]\n\n[[Notification service decisions]] · [[Notification service guides]]",
+      "color": "6"
+    },
+    {
+      "id": "tasker",
+      "type": "text",
+      "x": -760,
+      "y": -80,
+      "width": 300,
+      "height": 120,
+      "text": "## Tasker\nNotification card → Kafka\n[[Tasker access and cards]]",
+      "color": "5"
+    },
+    {
+      "id": "ui",
+      "type": "text",
+      "x": -760,
+      "y": 70,
+      "width": 300,
+      "height": 120,
+      "text": "## homelab-ui Events page\n/api/notifications/v1/…\nlist · retry",
+      "color": "5"
+    },
+    {
+      "id": "agent",
+      "type": "text",
+      "x": -760,
+      "y": 220,
+      "width": 300,
+      "height": 120,
+      "text": "## Agents\nagent-toolbox notification_*\n[[Agent toolbox]]",
+      "color": "5"
+    },
+    {
+      "id": "g",
+      "type": "group",
+      "x": -400,
+      "y": -300,
+      "width": 820,
+      "height": 660,
+      "label": "notification-service :8004",
+      "color": "4"
+    },
+    {
+      "id": "in",
+      "type": "text",
+      "x": -380,
+      "y": -270,
+      "width": 780,
+      "height": 100,
+      "text": "### Doors in\nKafka listener · REST /v1/notifications · MCP /mcp (status, recent, send if switched on)"
+    },
+    {
+      "id": "request",
+      "type": "text",
+      "x": -380,
+      "y": -150,
+      "width": 380,
+      "height": 120,
+      "text": "### RequestNotification\nallowlist · row + outbox in one transaction\n[[Transactional outbox]]"
+    },
+    {
+      "id": "dispatch",
+      "type": "text",
+      "x": 20,
+      "y": -150,
+      "width": 380,
+      "height": 120,
+      "text": "### DispatchNotification\ninsert if absent · skip settled · send\n[[Idempotent consumer]]"
+    },
+    {
+      "id": "domain",
+      "type": "text",
+      "x": -380,
+      "y": 0,
+      "width": 380,
+      "height": 130,
+      "text": "### domain/\nNotification: PENDING → SENDING → SENT | RETRYING → FAILED\nRecipientPolicy"
+    },
+    {
+      "id": "smtp",
+      "type": "text",
+      "x": 20,
+      "y": 0,
+      "width": 380,
+      "height": 130,
+      "text": "### channel/smtp\nMarkdown → HTML + text\npermanent vs temporary failures\n[[Retry and backoff]]"
+    },
+    {
+      "id": "pg",
+      "type": "text",
+      "x": -380,
+      "y": 160,
+      "width": 380,
+      "height": 100,
+      "text": "### PostgreSQL notification.*\nnotifications · outbox"
+    },
+    {
+      "id": "kafka",
+      "type": "text",
+      "x": 20,
+      "y": 160,
+      "width": 380,
+      "height": 100,
+      "text": "### Kafka\nnotifications · notifications.dlq"
+    },
+    {
+      "id": "mail",
+      "type": "text",
+      "x": 520,
+      "y": 0,
+      "width": 260,
+      "height": 130,
+      "text": "## SMTP server\nports 465 / 587\nSecret notification-smtp",
+      "color": "3"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "tasker",
+      "fromSide": "right",
+      "toNode": "kafka",
+      "toSide": "left",
+      "label": "notification.requested"
+    },
+    {
+      "id": "e2",
+      "fromNode": "ui",
+      "fromSide": "right",
+      "toNode": "in",
+      "toSide": "left",
+      "label": "REST"
+    },
+    {
+      "id": "e3",
+      "fromNode": "agent",
+      "fromSide": "right",
+      "toNode": "in",
+      "toSide": "left",
+      "label": "MCP"
+    },
+    {
+      "id": "e4",
+      "fromNode": "request",
+      "fromSide": "bottom",
+      "toNode": "pg",
+      "toSide": "top",
+      "label": "write"
+    },
+    {
+      "id": "e5",
+      "fromNode": "kafka",
+      "fromSide": "top",
+      "toNode": "dispatch",
+      "toSide": "bottom",
+      "label": "consume"
+    },
+    {
+      "id": "e6",
+      "fromNode": "smtp",
+      "fromSide": "right",
+      "toNode": "mail",
+      "toSide": "left",
+      "label": "send"
+    }
+  ]
+}

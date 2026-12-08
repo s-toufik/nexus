@@ -15,7 +15,7 @@ updated: 2026-11-14
 
 ## How it works
 - `CREATE ROLE app LOGIN PASSWORD '…'`; `NOLOGIN` roles are groups.
-- `GRANT tasker_web TO postgrest` — membership. With `INHERIT` a member automatically has the group's privileges; with `NOINHERIT` it must `SET ROLE` to use them.
+- `GRANT issues_web TO postgrest` — membership. With `INHERIT` a member automatically has the group's privileges; with `NOINHERIT` it must `SET ROLE` to use them.
 - Privileges are per object: `GRANT USAGE ON SCHEMA s`, `GRANT SELECT ON TABLE t`, `GRANT EXECUTE ON FUNCTION f`. `PUBLIC` = everyone.
 - `ALTER DEFAULT PRIVILEGES` applies grants to tables created later.
 - **Predefined roles**: `pg_read_all_data`, `pg_write_all_data` (all tables, no DDL), `pg_monitor`…
@@ -23,17 +23,19 @@ updated: 2026-11-14
 - Attributes: `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `BYPASSRLS` — avoid them for apps.
 
 ## In our projects
-- CloudNativePG creates and maintains the roles declared in `repository/postgres/values.yaml.gotmpl`: `tasker_web` (NOLOGIN), `postgrest` (LOGIN, NOINHERIT, member of `tasker_web`), `keycloak` and `agent_runtime` (each the owner of its database), `mcp` (`pg_read_all_data`, + `pg_write_all_data` if write is on) ([[Homelab data]]).
-- Migration `005_grant_permissions.sql`: `REVOKE ALL ON SCHEMA tasker FROM PUBLIC`, then only `tasker_web` gets `USAGE` and DML on the two tables; `REVOKE CREATE ON SCHEMA public FROM PUBLIC`.
+- CloudNativePG creates and maintains the roles declared in `repository/postgres/values.yaml.gotmpl`: `issues_web` (NOLOGIN), `postgrest` (LOGIN, NOINHERIT, member of `issues_web`), `keycloak` and `agent_runtime` (each the owner of its database), `mcp` (`pg_read_all_data`, + `pg_write_all_data` if write is on), and one login per backend service: `kitchen_atelier`, `tasker_api`, `notification_service` ([[Homelab data]]).
+- The service roles get rows, not the schema: migration `013` gives `tasker_api` `USAGE` on `tasker` and DML on its tables, and sets it `NOBYPASSRLS`; the migrations themselves run as `postgres`, so a service can't alter its own tables.
+- `REVOKE ALL ON SCHEMA <schema> FROM PUBLIC` before any grant, and `REVOKE CREATE ON SCHEMA public FROM PUBLIC` (migration `005`).
 - Your own apps use `homelab` (owner of database `homelab`) or, better, a role of their own ([[Homelab - Connect to the databases#Give an app its own PostgreSQL user]]).
 
 ## Pitfalls we met
-- PostgREST must be `NOINHERIT`: it logs in with almost no rights and only gains `tasker_web`'s when it switches for a request.
+- PostgREST must be `NOINHERIT`: it logs in with almost no rights and only gains `issues_web`'s when it switches for a request.
+- Retiring a role takes the grants away first: migration `014` revoked `tasker_web`'s rights and membership, then `DROP ROLE` (a role that still holds privileges can't be dropped).
 
 ## Check yourself
 1. What does `NOINHERIT` change for `postgrest`?
 > [!success]- Answer
-> Being a member of `tasker_web` gives `postgrest` nothing by itself: it logs in with almost no rights, and only has `tasker_web`'s privileges after `SET ROLE tasker_web` for a request. A leaked `postgrest` password alone opens nothing.
+> Being a member of `issues_web` gives `postgrest` nothing by itself: it logs in with almost no rights, and only has `issues_web`'s privileges after `SET ROLE issues_web` for a request. A leaked `postgrest` password alone opens nothing.
 2. Why revoke `CREATE` on schema `public` from `PUBLIC`?
 > [!success]- Answer
 > By default every role may create objects in `public`. Revoking it means no app can add tables or functions there, including a function another role might call by mistake (a classic search-path attack).

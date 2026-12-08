@@ -71,7 +71,7 @@ So it can't reach PostgreSQL, MongoDB, Kafka, the LLM, your home network, the cl
 > `192.168.0.0/16` is the home network: the code must not reach your other devices or the router. `169.254.0.0/16` holds link-local addresses, including the cloud metadata address `169.254.169.254`, a classic target for stealing credentials.
 3. With `mcp.postgres.write: true`, can the agent `DROP TABLE`? Read another account's Tasker workflows?
 > [!success]- Answer
-> No `DROP TABLE`: `pg_write_all_data` gives `INSERT`, `UPDATE` and `DELETE` but no DDL, and `mcp` owns no table. Nor another account's workflows: Tasker's tables force RLS with a policy only for `tasker_web`, so `mcp` sees no rows there.
+> No `DROP TABLE`: `pg_write_all_data` gives `INSERT`, `UPDATE` and `DELETE` but no DDL, and `mcp` owns no table. It *can* read every account's workflows: `pg_read_all_data` covers every table, and Tasker's lost its RLS when tasker-api took them over. That is why the `analysis` scope, the only one with `postgres_*`, is a deliberate grant ([[Agent toolbox]]).
 4. What is the *lethal trifecta*, and which leg does the fence cut?
 > [!success]- Answer
 > Private data, untrusted content and a way to send data out, all held by one agent. The fence cuts direct access to the private data: no database, home network or metadata address, so data comes only through the MCP servers' read-only accounts. The internet stays open, so the way out remains; plan approval and the screen step guard that leg.

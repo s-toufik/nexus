@@ -2,12 +2,19 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-11-20
+updated: 2026-12-08
 ---
 
 # Homelab UI decisions
 
 Newest first.
+
+## 2026-12-08 — Tasker runs on the server; the page edits and follows
+- **Context:** Tasker ran graphs in the browser: a run died with the tab, nothing could be scheduled, HTTP blocks reached only what the browser reached, and a Notification or Agent block would have needed the browser to hold credentials it shouldn't.
+- **Decision:** the page sends the graph to tasker-api (`POST /v1/tasks`) and follows the run (`GET /v1/runs/{id}` every 1.5 s, up to 20 minutes) through `RunLauncher`; Tasks, Events and Admin tabs list tasks, schedules, runs and notifications. Code blocks become Python, run in tasker-executor's sandbox. The browser engine (`graph-execution.ts`, the runners, `BlockExecutor`) is gone ([[Tasker decisions]]).
+- **Why:** runs outlive the tab, schedules exist, and the browser holds no more than the user's session.
+- **Alternatives:** keep the browser engine and add a server one for schedules (two engines that drift); Server-Sent Events for progress (a second long-lived connection per page for something a 1.5 s poll does well).
+- **Consequences:** a workflow saved with JavaScript code blocks must be rewritten in Python; a run's progress comes from tasker-api, not Kafka.
 
 ## 2026-11-20 — A fixed-position backdrop doesn't stop a phone from scrolling the page behind it
 - **Context:** on a real phone, a touch-drag over an open modal (Kitchen's ingredient macro editor, the full ingredient card), the search palette, Settings, the assistant's mobile assistant-picker sheet, or the Map's mobile service-detail sheet all kept scrolling the *page underneath* — reported as "not ergonomic." Every one of these is a `position: fixed; inset: 0` backdrop, which blocks clicks but does **not** reliably stop touch-scroll from reaching the real scrolling element behind it on mobile Safari/Chrome — especially here, where mobile relies on the *document itself* scrolling (`layout.scss`'s `overflow-y: visible` on `max-width: 767px`, [[Homelab UI decisions]] 2026-11-18) rather than a contained `overflow: auto` region, which is exactly the shape of container that normally traps touch-scroll on its own (the 2026-11-18 entry below explains why mobile scrolls the document itself).
@@ -92,6 +99,7 @@ Newest first.
 - **Alternatives:** NgModules and zone.js (older Angular); a state library (NgRx) — heavier than needed for page-local stores.
 
 ## Tasker stores in PostgreSQL through PostgREST
+> [!note] Superseded on 2026-12-08: Tasker has its own service now (entry above).
 - **Decision:** no backend of its own; PostgREST with row-level security.
 - **Why:** per-account data enforced in the database; no server code to maintain.
 - **Alternatives:** a small API service; browser storage only (lost on another device).

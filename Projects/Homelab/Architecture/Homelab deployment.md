@@ -72,13 +72,14 @@ Each layer overrides the one before:
 
 ## The `needs:` graph
 ```text
-cnpg ─► postgres ─► db-migrate ─► postgrest
+cnpg ─► postgres ─► db-migrate ─► postgrest-issues
+                 │             └─► tasker-api, notification-service (also kafka)
                  ├─► keycloak ─► oauth2-proxy (also needs caddy)
                  │            └► grafana (also prometheus, loki, tempo)
                  ├─► postgres-mcp ─┐
 mongodb ─► mongodb-mcp ───────────┼─► agent-toolbox ─► agent-<name> × 8 (also mongodb, postgres)
 grafana ─► grafana-mcp ───────────┘                └► mcp-inspector
-kafka ─► kafka-ui                          prometheus, loki, tempo, kafka ─► alloy
+kafka ─► kafka-ui, tasker-executor          prometheus, loki, tempo, kafka ─► alloy
 ```
 Why order matters: Keycloak can't start without its database; the agent-toolbox discovers its MCP servers' tools *at start-up*, so they must be up first.
 

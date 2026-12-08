@@ -170,12 +170,18 @@ A setting comes from four layers, each overriding the one before: kube-charts' `
 - **Row-level security (RLS)** — the database filters rows per user on every query.
 
 **How it works**
-Every browser request: Caddy strips forged identity headers → asks oauth2-proxy → if signed out, Keycloak's sign-in page → a session cookie → Caddy forwards to the tool with `Remote-User`. For Tasker: Caddy adds a secret and the user → PostgREST → PostgreSQL's RLS returns only that user's rows.
+Every browser request: Caddy strips forged identity headers → asks oauth2-proxy → if signed out, Keycloak's sign-in page → a session cookie → Caddy forwards to the tool with `Remote-User`. For Tasker: Caddy adds a secret, the user and their groups → tasker-api checks the secret and shows only that user's rows.
 
 **Example from our projects** — the Tasker route in `gateway/caddy/Caddyfile`:
 ```text
 handle_path /api/tasker/* {
-    reverse_proxy postgrest:3000 {
+    import page_access * role:admin,role:app:tasker
+    @blocked not path /v1/* /actuator/health/*
+    respond @blocked 404
+    import no_cross_site_writes
+    @tasker_admin path /v1/admin /v1/admin/*
+    import admin_only @tasker_admin
+    reverse_proxy tasker-api:8003 {
         header_up X-Gateway-Secret {$TASKER_GATEWAY_SECRET}
         header_up -Authorization
         header_up -Cookie
@@ -183,15 +189,17 @@ handle_path /api/tasker/* {
 }
 ```
 1. `handle_path` — matches `/api/tasker/…` and strips that prefix before forwarding.
-2. `X-Gateway-Secret` — a secret only Caddy holds (from Secret `tasker-gateway`); PostgREST refuses requests without it.
-3. `-Authorization`, `-Cookie` — the client's credentials never reach PostgREST.
+2. `page_access` — only admins and people given the Tasker page get through; `@blocked` keeps everything but the API and its health check out.
+3. `no_cross_site_writes` — a change needs the `X-Homelab-Request` header another site can't send ([[CSRF]]); `admin_only` keeps `/v1/admin` to admins.
+4. `X-Gateway-Secret` — a secret only Caddy holds (from Secret `tasker-gateway`); tasker-api refuses requests without it.
+5. `-Authorization`, `-Cookie` — the client's credentials never reach tasker-api.
 
 **Common mistake** — trusting a header the client could set. That's why `strip_identity` removes `Remote-User` from every incoming request before anything else.
 
 ### Check
-1. Why can't someone on the tailnet call PostgREST directly and read your workflows?
+1. Why can't someone on the tailnet call tasker-api directly and read your workflows?
 > [!success]- Answer
-> PostgREST runs `tasker.check_request()` before every request and refuses (403) unless `X-Gateway-Secret` matches the secret only Caddy holds; and RLS returns only rows whose `owner` is the user Caddy set.
+> Its NetworkPolicy lets only Caddy in on `:8003`; and even then, tasker-api answers 401 unless `X-Gateway-Secret` matches the secret only Caddy holds, then shows only the rows whose `owner` is the user Caddy set (or everything to an admin).
 
 **You can now:** explain how one sign-in protects every tool and every account's data. Deep dives: [[Homelab gateway and sign-in]] · [[Homelab data]].
 
@@ -240,7 +248,7 @@ The guides are one per job ([[Homelab guides]]); `make validate` checks before a
 | Configuration as code, a release train | [[helmfile]], [[Helm]] | `helmfile.yaml.gotmpl`, `versions.yaml`, the `app` chart | [[Path - Shipping changes]] |
 | One door, one sign-in | [[Reverse proxy]], [[Forward authentication]], [[OAuth 2.0 and OpenID Connect]] | Caddyfile, oauth2-proxy, Keycloak `sync.sh` | [[Path - The front door]] |
 | Least privilege, defence in depth | [[Least privilege and defence in depth]] | NetworkPolicies, pod security, database roles, RLS | [[Path - Security and failure]] |
-| Security in the data layer | [[Row-level security]] | Tasker's tables | [[Path - Data]] |
+| Security in the data layer | [[Row-level security]] | the issue reports | [[Path - Data]] |
 | Operators for stateful software | [[Operator]] | CloudNativePG | [[Path - Data]] |
 | Three signals, linked | [[Observability]] | Alloy, Prometheus, Loki, Tempo, Grafana | [[Path - Seeing inside]] |
 | Private by network | [[Tailscale]], [[Firewall and nftables]] | hostPorts on the Tailscale IP, the LAN guard | [[Path - Networks you can reason about]] |

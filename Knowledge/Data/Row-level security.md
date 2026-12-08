@@ -27,9 +27,10 @@ CREATE POLICY owner_only ON t FOR ALL TO app_role
 - The "who" can be the database user, or — for a web app with one connection role — a value set per request (a setting, a JWT claim).
 
 ## In our projects
-- Tasker's `workflows` and `block_favorites`: policies `owner = tasker.current_username()` for role `tasker_web` ([[Homelab data]]).
+- The issue reports: `reporter = issues.current_username()` on insert, for role `issues_web`; reading is open to that role and kept to admins by Caddy ([[Homelab data]]).
 - `current_username()` reads `remote-user` from PostgREST's `request.headers` — set by Caddy, from the signed-in session; `check_request()` first proves the request came through Caddy (the gateway secret).
-- `owner` defaults to the current user, so the UI never sends it.
+- `reporter` defaults to the current user, so the UI never sends it.
+- Tasker had owner-only policies until tasker-api took its tables (migration `014` dropped them): the owner-or-admin rule now lives in the service ([[Tasker access and cards]]).
 
 ## Pitfalls we met
 - An RLS policy is only as trustworthy as the identity it reads: that's why the gateway secret exists.

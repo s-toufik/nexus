@@ -22,12 +22,14 @@ A lot of backend code is just "check who you are, then CRUD on a table". PostgRE
 - Schema cache reloaded by `NOTIFY pgrst, 'reload schema'`.
 
 ## In our projects
-Tasker's API: schema `tasker`, anonymous role `tasker_web`, pre-request `tasker.check_request` (gateway secret + user present), RLS for per-account rows, OpenAPI disabled, behind Caddy at `/api/tasker/` ([[Homelab data]]).
+The Issues page's API: release `postgrest-issues`, schema `issues`, anonymous role `issues_web`, pre-request `issues.check_request` (gateway secret + user present), RLS so a report is filed under your own name, behind Caddy at `/api/issues/` ([[Homelab data]]).
+
+Tasker used the same pattern until it needed to run tasks and send notifications: a schema can store rows, not run a scheduler or talk to Kafka. It moved to a service of its own, [[Tasker]] ([[Homelab decisions]]). That's PostgREST's limit: great for "check who you are, then CRUD", not for behaviour.
 
 ## Check yourself
 1. What would happen if `PGRST_DB_PRE_REQUEST` were removed?
 > [!success]- Answer
-> Nothing would check that a request came through Caddy. Anyone reaching PostgREST directly could set `Remote-User` to someone else's name, and RLS would show them that person's rows, since the policies trust that header.
+> Nothing would check that a request came through Caddy. Anyone reaching PostgREST directly could set `Remote-User` to someone else's name, and RLS would let them file reports as that person, since the policies trust that header.
 2. Where does PostgREST get the identity it passes to SQL?
 > [!success]- Answer
 > From the request's headers, which PostgREST exposes as `request.headers`: `Remote-User`, set by Caddy from your signed-in session. `current_username()` reads it, after `check_request()` has proved, with `X-Gateway-Secret`, that Caddy set it.

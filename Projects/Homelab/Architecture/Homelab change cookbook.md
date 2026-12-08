@@ -33,7 +33,7 @@ Previous: [[Homelab failure modes]] · Back to [[Homelab]]
 | What Prometheus scrapes | `observability/prometheus/prometheus.yml`, or `metrics:` in a release | `make apply R=prometheus` |
 | A dashboard | `observability/grafana/dashboards/*.json` (export from Grafana, commit) | `make apply R=grafana` |
 | The local models | `llm/llm/config.yml` | `make apply R=llm` |
-| Tasker's schema | `make migration-new NAME=…`, write it | `make migrate` |
+| A schema (`tasker`, `notification`, `issues`, `kitchen`) | `make migration-new NAME=…`, write it | `make migrate` |
 | Retention, backup schedule, LLM provider, MCP write switches | `environments/default.yaml` | `make apply` |
 | A new Secret | `SPECS` in `scripts/secrets.sh` | `make secrets` |
 | What every pod gets | kube-charts `charts/app` → new chart version | `charts.app` in `versions.yaml`, `make apply` |

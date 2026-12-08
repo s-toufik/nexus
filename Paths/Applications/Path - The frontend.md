@@ -129,42 +129,44 @@ constructor() {
 > [!success]- Answer
 > Both inject the same root `AgentStore`; its signals are the single source of truth.
 
-## 4. An editor in plain TypeScript · ~2 h
+## 4. An editor that runs on the server · ~2 h
 
 ### Learn
 **Definitions**
-- **Graph** — blocks (nodes) and connections (edges); **breadth-first** — visit level by level using a queue.
-- **Port (frontend)** — `CanvasEngine`: the interface the page uses; Rete.js is its adapter ([[Homelab UI Tasker]]).
+- **Graph** — blocks (nodes) and connections (edges); the page edits it, tasker-executor runs it ([[Tasker]]).
+- **Async generator** — `async function*`: a function that `yield`s values over time; the caller reads them with `for await`.
+- **Polling** — asking again at an interval until the answer settles; fine for one run on one page.
+- **Port (frontend)** — `CanvasEngine`, `RUN_REPOSITORY`: interfaces the page uses; Rete.js and tasker-api are their adapters ([[Homelab UI Tasker]]).
 
-**Example from our projects** — `executeGraph` (`features/tasker/domain/graph-execution.ts`, excerpt):
+**Example from our projects** — `RunLauncher.follow` (`features/tasker/application/run-launcher.ts`):
 ```ts
-while (queue.length > 0) {
-  const id = queue.shift()!;
-  const block = byId.get(id);
-  if (!block || visited.has(id)) continue;
-  visited.add(id);
-  const input = seeds.has(id) ? seeds.get(id) : upstreamOutput(graph, id, outputs);
-  hooks.onStart?.(id);
-  try {
-    const output = await hooks.execute(block, input, outputs);
-    outputs.set(id, output);
-    hooks.onSuccess?.(id, output);
-    for (const connection of graph.connections) {
-      if (connection.fromId === id) queue.push(connection.toId);
-    }
-  } catch (error) { /* record it, call onError; downstream blocks are not queued */ }
+async *follow(runId: string): AsyncGenerator<RunDetail> {
+  for (let elapsed = 0; elapsed <= FOLLOW_LIMIT_MS; elapsed += POLL_INTERVAL_MS) {
+    const detail = await this.runs.get(runId);
+    yield detail;
+    if (isSettled(detail.status)) return;
+    await this.wait(POLL_INTERVAL_MS);
+  }
+  throw new RunStillGoingError();
 }
 ```
+1. `this.runs` is the `RUN_REPOSITORY` port: the launcher never builds a URL.
+2. `yield detail` hands each state to the store, which lights the blocks (`blockResults`) and goes on.
+3. `this.wait` is injected (`TASKER_WAIT`): the spec passes an instant wait and runs without timers.
+4. After 20 minutes it stops following, not the run: the run goes on in the executor.
 
-**Common mistake** — putting execution logic in the component: untestable without a browser. Here it's a pure function with a spec.
+**Common mistake** — putting the polling loop in the component with `setInterval`: hard to stop, hard to test, and every page that follows a run copies it.
 
 ### Do
-👀 `graph-execution.ts` and its spec; build Trigger → HTTP → Output on the homelab and run it.
+👀 `run-launcher.ts` and its spec, `workflow-document.store.ts`'s `run()`; build Trigger → Code (`result = {"ok": True}`) → Output on the homelab, run it, open Events.
 
 ### Check
-1. A middle block fails. What happens after it?
+1. A middle block fails. What does the canvas show after it?
 > [!success]- Answer
-> Its downstream blocks never run: only a success queues the next blocks; the error is recorded and shown.
+> The failed block in error, and its downstream blocks as skipped or not run: the executor records a result per block, and `blockResults` maps `FAILED` to error and `SKIPPED` to skipped.
+2. Why is the wait injected instead of calling `setTimeout` directly?
+> [!success]- Answer
+> So the spec can replace it with an instant one: the test follows a run through several states in milliseconds, without fake timers.
 
 ## 5. Tested and shipped · ~2 h
 

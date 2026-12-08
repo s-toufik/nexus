@@ -57,7 +57,7 @@ kubectl -n homelab get secret mongodb -o json | jq -r '.data | map_values(@base6
 1. `make secret-rotate SECRET=<secret> KEY=<key>` — raw: `./scripts/secrets.sh rotate <secret> <key>`
 2. The pods using it restart; PostgreSQL applies a new role password by itself.
 3. For `oauth2-proxy/client-secret` or `grafana-oidc/client-secret`: `make sync R=keycloak`.
-- Rotatable: `pg-role-postgrest/password`, `pg-role-keycloak/password`, `pg-role-agent-runtime/password`, `oauth2-proxy/client-secret`, `oauth2-proxy/cookie-secret` (signs everyone out), `grafana-oidc/client-secret`, `tasker-gateway/secret`, `llm-gateway/api-key`.
+- Rotatable: every `pg-role-<app>/password` (`postgrest`, `keycloak`, `mcp`, `agent-runtime`, `kitchen-atelier`, `tasker-api`, `notification-service`), `oauth2-proxy/client-secret`, `oauth2-proxy/cookie-secret` (signs everyone out), `grafana-oidc/client-secret`, `tasker-gateway/secret`, `issues-gateway/secret`, `notification-gateway/secret`, `llm-gateway/api-key`, `mongodb-mcp/password`, `agent-toolbox-jwt/key`.
 - Not rotatable (read once, when their data is created): `keycloak-admin`, `grafana-admin`, `mongodb`.
 
 ## Where the passwords are
@@ -84,7 +84,9 @@ Nothing is in git: not the passwords, not `environments/local.yaml` (only the se
 | `pg-role-postgrest`, `pg-role-keycloak` | `username`, `password` | PostgreSQL roles |
 | `oauth2-proxy` | `client-secret`, `cookie-secret` | the sign-in |
 | `grafana-oidc` | `client-secret` | Grafana's sign-in with Keycloak |
-| `tasker-gateway` | `secret` | Caddy → PostgREST |
+| `tasker-gateway` | `secret` | Caddy → tasker-api |
+| `notification-gateway` | `secret` | Caddy → notification-service |
+| `notification-smtp` | `host`, `username`, `password`, `sender`, `allowed-recipients` | the mail account notification-service sends from (typed by you) |
 | `llm-gateway` | `api-key` | the LLM API on `:8090` |
 | `agent-runtime` | `llm-api-key` | the agent's LLM provider (typed by you) |
 | `mongodb-mcp` | `username`, `password` | MongoDB's MCP server (user `mcp`) |
@@ -104,7 +106,7 @@ Nothing is in git: not the passwords, not `environments/local.yaml` (only the se
 | Sign-in accounts | you: `make user-add ACCOUNT=<name>` — raw: `./scripts/users.sh add <name>` | in Keycloak, by that command | Keycloak (hashes only) |
 
 - Editing a username afterwards changes nothing: `make secrets` keeps a Secret's stored values, and the services and the operator read them at their first start only.
-- Who owns what in PostgreSQL: `homelab` owns the database `homelab` but none of its tables; the schema `tasker` and its tables belong to `postgres` (the migrations run as `postgres`); `keycloak` owns the database `keycloak` and its tables. Nothing logs in as `homelab`.
+- Who owns what in PostgreSQL: `homelab` owns the database `homelab` but none of its tables; the schemas `tasker`, `notification` and `issues` and their tables belong to `postgres` (the migrations run as `postgres`); `keycloak` owns the database `keycloak` and its tables. Nothing logs in as `homelab`.
 
 ## If it goes wrong
 - A pod is `CreateContainerConfigError`, or `make apply` stops at `secrets.sh check`: [[Homelab - Troubleshooting]].

@@ -22,13 +22,13 @@ Every system has bugs. The question isn't "can it be broken?" but "what can an a
 
 ## In our projects
 Look at one example from every layer in [[Homelab security model]]. Two highlights:
-- Tasker's data: Caddy's sign-in, *plus* a gateway secret checked in PostgreSQL, *plus* row-level security ([[Row-level security]]).
+- Issue reports: Caddy's sign-in, *plus* a gateway secret checked in PostgreSQL, *plus* row-level security ([[Row-level security]]). Tasker's data: Caddy's sign-in and page role, *plus* the gateway secret checked by tasker-api, *plus* its owner-or-admin rule, *plus* a database role that can't change the schema ([[Tasker access and cards]]).
 - The agent's code: NetworkPolicy fence, *plus* read-only database accounts, *plus* read-only MCP server modes ([[Homelab LLM and agent]]).
 
 ## Check yourself
 1. Find a place in the homelab where removing one layer would still leave the data protected.
 > [!success]- Answer
-> Tasker's data: remove Caddy's sign-in and a direct call still fails the gateway secret check in PostgreSQL; remove that and RLS still shows each user only their own rows. Or the agent: remove the NetworkPolicy fence and the MCP accounts are still read-only.
+> The issue reports: remove Caddy's sign-in and a direct call still fails the gateway secret check in PostgreSQL; remove that and RLS still refuses a report filed under someone else's name. Or the agent: remove the NetworkPolicy fence and the MCP accounts are still read-only.
 2. What's the blast radius of a compromised homelab-ui container?
 > [!success]- Answer
 > It's an unprivileged nginx serving static files, with no Secrets and no Kubernetes token, so on the server itself it can do little. But it serves the JavaScript every user runs: a tampered bundle runs in signed-in browsers and can call every `/api/*` route with their session, as them, admin routes included for an admin. And it has no NetworkPolicy, so it can reach other Services in the cluster directly (those without auth, like Prometheus or Kafka).

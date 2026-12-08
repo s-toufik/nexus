@@ -28,7 +28,7 @@ Fast, reliable tests are what let you change code with confidence. Tests that ca
 ## In our projects
 - agent-runtime: scripted models make every route of `TurnPolicy` reachable; scenarios run on two runners ([[Agent runtime turn]]).
 - agent-toolbox and agent-runtime: a fake `McpClient` (pycraftcore's port: `list_tools`, `call_tool`) for MCP tools, no SDK session needed; contract test for tool parity ([[Agent toolbox layers]]).
-- homelab-ui: vitest specs next to stores and domain functions (`graph-execution.spec.ts`), an injectable storage for `localStorage`.
+- homelab-ui: vitest specs next to stores and domain functions (`run.spec.ts`, `run-launcher.spec.ts`), an injectable storage for `localStorage`, an injectable wait (`TASKER_WAIT`) so following a run needs no timers, a fake launcher in `workflow-document.store.spec.ts`.
 - pycraftcore: the same orders app per framework under shared tests ([[pycraftcore web toolkits]]).
 - Tools: pytest, pytest-asyncio, hypothesis; vitest via `ng test`.
 

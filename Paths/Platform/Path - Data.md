@@ -16,11 +16,11 @@ updated: 2026-11-10
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| One role per app, least privilege | PostgreSQL roles `postgrest`, `tasker_web`, `keycloak`, `mcp` |
-| Authorisation in the database | RLS on `tasker.workflows`, `tasker.block_favorites` |
-| A REST API from a schema | PostgREST over `tasker` |
-| Versioned schema changes | dbmate migrations `001`…`005` |
-| Documents vs relations | MongoDB for the agent's conversations, PostgreSQL for Tasker |
+| One role per app, least privilege | PostgreSQL roles `postgrest`, `issues_web`, `tasker_api`, `keycloak`, `mcp` |
+| Authorisation in the database | RLS on `issues.reports` |
+| A REST API from a schema | PostgREST over `issues` |
+| Versioned schema changes | dbmate migrations `001`, `002`, … |
+| Documents vs relations | MongoDB for the agent's conversations, PostgreSQL for Tasker's tasks and runs |
 | An event log | Kafka, KRaft, 7 days |
 | Backups you have restored | nightly `pg_dump` / `mongodump` CronJobs |
 
@@ -45,40 +45,43 @@ CloudNativePG creates and keeps the roles declared in `repository/postgres/value
 **Example from our projects** — the roles (`repository/postgres/values.yaml.gotmpl`):
 ```yaml
 roles:
-  - name: tasker_web
+  - name: issues_web
     login: false
   - name: postgrest
     login: true
     inherit: false
-    inRoles: [tasker_web]
+    inRoles: [issues_web]
     passwordSecret: { name: pg-role-postgrest }
   - name: mcp
     login: true
     inRoles: [pg_read_all_data{{ if .Values.mcp.postgres.write }}, pg_write_all_data{{ end }}]
     passwordSecret: { name: pg-role-mcp }
+  - name: tasker_api
+    login: true
+    passwordSecret: { name: pg-role-tasker-api }
 ```
-and the grants (`repository/db-migrate/migrations/005_grant_permissions.sql`, excerpt):
+and the grants (`repository/db-migrate/migrations/007_create_issues_schema.sql`, excerpt):
 ```sql
-REVOKE ALL ON SCHEMA tasker FROM PUBLIC;
-GRANT USAGE ON SCHEMA tasker TO tasker_web;
-GRANT SELECT, INSERT, UPDATE, DELETE ON tasker.workflows, tasker.block_favorites TO tasker_web;
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON SCHEMA issues FROM PUBLIC;
+GRANT USAGE ON SCHEMA issues TO issues_web;
+GRANT SELECT, INSERT, UPDATE ON issues.reports TO issues_web;
 ```
-1. `tasker_web` can't log in: it's a set of rights PostgREST *becomes*.
-2. `postgrest` logs in with nothing (`inherit: false`) and switches to `tasker_web` per request.
-3. `mcp` reads everything (and writes rows only when the switch says so) — but not Tasker's rows (RLS, next lesson).
-4. `REVOKE … FROM PUBLIC` — by default every role could use schema `public`; we close it.
+1. `issues_web` can't log in: it's a set of rights PostgREST *becomes*.
+2. `postgrest` logs in with nothing (`inherit: false`) and switches to `issues_web` per request.
+3. `mcp` reads everything (and writes rows only when the switch says so).
+4. `tasker_api` is an ordinary app role: it logs in as itself and gets rights on schema `tasker` only (migration `013`); the app checks who may see what ([[Tasker]]).
+5. `REVOKE … FROM PUBLIC` — by default every role could use a new schema's objects; we close it.
 
 **Common mistake** — every app using the owner or `postgres`: one leaked password exposes everything.
 
 ### Do
-1. 👀 `make psql`, `\du`, `\dn+ tasker`.
-2. 👀 `SELECT rolname, rolinherit FROM pg_roles WHERE rolname IN ('postgrest','tasker_web','mcp');`
+1. 👀 `make psql`, `\du`, `\dn+ issues`.
+2. 👀 `SELECT rolname, rolinherit FROM pg_roles WHERE rolname IN ('postgrest','issues_web','mcp','tasker_api');`
 
 ### Check
 1. Why is `postgrest` `NOINHERIT`?
 > [!success]- Answer
-> It logs in with almost no rights and gains `tasker_web`'s only when it switches role for a request: a leaked `postgrest` password alone can't read Tasker's tables.
+> It logs in with almost no rights and gains `issues_web`'s only when it switches role for a request: a leaked `postgrest` password alone can't read the issue reports.
 
 ## 2. Row-level security · ~2 h
 
@@ -91,37 +94,39 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 **How it works**
 ```text
-Caddy: X-Gateway-Secret + Remote-User ─► PostgREST: SET ROLE tasker_web; request.headers = {...}
-  ─► tasker.check_request(): secret right? user present? ─► query ─► policy owner = tasker.current_username()
+Caddy: X-Gateway-Secret + Remote-User ─► PostgREST: SET ROLE issues_web; request.headers = {...}
+  ─► issues.check_request(): secret right? user present? ─► query ─► policy reporter = issues.current_username()
 ```
 
-**Example from our projects** — the identity function and the policy (migrations 003 and 004):
+**Example from our projects** — the identity function and the insert policy (migration `007`):
 ```sql
-CREATE FUNCTION tasker.current_username() RETURNS text LANGUAGE sql STABLE AS $$
+CREATE FUNCTION issues.current_username() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('request.headers', true)::json ->> 'remote-user', '')
 $$;
 
-ALTER TABLE tasker.workflows ENABLE ROW LEVEL SECURITY;
-ALTER TABLE tasker.workflows FORCE ROW LEVEL SECURITY;
-CREATE POLICY workflows_owner_only ON tasker.workflows
-    FOR ALL TO tasker_web
-    USING (owner = tasker.current_username())
-    WITH CHECK (owner = tasker.current_username());
+ALTER TABLE issues.reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE issues.reports FORCE ROW LEVEL SECURITY;
+CREATE POLICY reports_insert_own ON issues.reports
+    FOR INSERT TO issues_web
+    WITH CHECK (reporter = issues.current_username());
+CREATE POLICY reports_admin_select ON issues.reports
+    FOR SELECT TO issues_web
+    USING (true);
 ```
 1. `current_setting('request.headers', true)` — PostgREST puts the HTTP headers in a setting; `true` = NULL if absent.
-2. `USING` hides other people's rows; `WITH CHECK` refuses writing a row with another owner.
-3. `owner` defaults to the current user (003), so the UI never sends it.
+2. `WITH CHECK` refuses a report filed under someone else's name; `reporter` defaults to the current user, so the UI never sends it.
+3. `USING (true)` lets `issues_web` read every report: listing is kept to admins by Caddy (`admin_only`), not by the database. RLS and the gateway share the job.
 
 **Common mistake** — RLS without `FORCE`: the table owner (who runs migrations) bypasses it — fine for migrations, a hole if an app connects as the owner.
 
 ### Do (in `make psql`)
-1. 👀 `SET ROLE tasker_web; SELECT count(*) FROM tasker.workflows; RESET ROLE;` → `0`.
-2. 👀 `SELECT count(*) FROM tasker.workflows;` → the real count.
+1. 👀 `SET ROLE issues_web; INSERT INTO issues.reports (reporter, title, description) VALUES ('alice', 't', 'd'); RESET ROLE;` → `new row violates row-level security policy for table "reports"`.
+2. 👀 `SET ROLE issues_web; SELECT count(*) FROM issues.reports; RESET ROLE;` → every report: the select policy lets it read them all.
 
 ### Check
-1. Why does `tasker_web` see 0 rows in psql?
+1. Why is the insert as `issues_web` refused in psql?
 > [!success]- Answer
-> No request headers in psql, so `current_username()` is NULL and no row matches. `postgres` is a superuser and bypasses RLS.
+> No request headers in psql, so `current_username()` is NULL, and `'alice' = NULL` is not true: the `WITH CHECK` refuses the row. `postgres` is a superuser and bypasses RLS.
 
 2. Someone calls PostgREST's pod directly with `Remote-User: alice`. What stops them?
 > [!success]- Answer
@@ -177,7 +182,7 @@ Pods are told `kafka:9092`; tailnet devices `<HOMELAB_DOMAIN>:9094`. A client gi
 ### Check
 1. Why are conversations in MongoDB but Tasker's workflows in PostgreSQL?
 > [!success]- Answer
-> A conversation checkpoint is a self-contained, evolving document read and written whole by one service; Tasker's data is per-account rows that need database-enforced access (RLS) and a REST API from the schema.
+> A conversation checkpoint is a self-contained, evolving document read and written whole by one service; Tasker's data is rows that relate (a run and its block results, a task and its runs) and are queried by owner, status and time, with transactions spanning a row and its outbox event.
 
 ## 5. Getting it back · ~2 h
 

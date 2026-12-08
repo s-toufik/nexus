@@ -7,7 +7,7 @@ updated: 2026-11-08
 
 # Homelab - Migrate the database
 
-> Change Tasker's schema with a versioned migration, apply it, or undo the latest.
+> Change a schema (`tasker`, `notification`, `issues`, `kitchen`) with a versioned migration, apply it, or undo the latest.
 
 **Where:** on your Mac (homelab-infra), then on the server · **All guides:** [[Homelab guides]]
 

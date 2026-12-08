@@ -50,7 +50,7 @@ updated: 2026-11-08
 1. `make backup` (to keep its Tasker data restorable).
 2. `make user-remove ACCOUNT=<name>` — raw: `./scripts/users.sh remove <name>`
 3. Type the account name to confirm.
-4. Answer whether to delete its Tasker workflows and favorites.
+4. Answer whether to delete its Tasker data (workflows, favorites, tasks, runs) and notifications.
 5. `make sessions-revoke` to end its open sessions now.
 
 ## Sign everyone out now

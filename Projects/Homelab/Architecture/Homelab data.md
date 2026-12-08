@@ -3,12 +3,12 @@ type: architecture
 project: "[[Homelab]]"
 order: 4
 tags: [homelab, architecture, data]
-updated: 2026-11-18
+updated: 2026-12-08
 ---
 
 # Homelab data
 
-> Two databases and a broker: PostgreSQL for relational data (Tasker, Keycloak, the agent's A2A tasks, your projects), MongoDB for documents (the agent's conversations), Kafka for events. Each app gets its own account with only the rights it needs, and every night everything is dumped outside the cluster.
+> Two databases and a broker: PostgreSQL for relational data (Tasker, notifications, issue reports, Keycloak, the agent's A2A tasks, your projects), MongoDB for documents (the agent's conversations), Kafka for events. Each app gets its own account with only the rights it needs, and every night everything is dumped outside the cluster.
 
 Previous: [[Homelab gateway and sign-in]] · Next: [[Homelab observability]]
 
@@ -28,37 +28,42 @@ Roles declared in `repository/postgres/values.yaml.gotmpl` ([[PostgreSQL roles a
 | `postgres` | yes | superuser (Secret `postgres-superuser`) | migrations, backups, `make psql` |
 | `homelab` | yes | owner of database `homelab` (Secret `postgres-app`) | your own projects |
 | `keycloak` | yes | owner of database `keycloak` | Keycloak |
-| `tasker_web` | **no** | only Tasker's tables, through RLS | the role PostgREST *becomes* |
-| `postgrest` | yes | `NOINHERIT`, member of `tasker_web` | PostgREST connects as it, then switches |
+| `issues_web` | **no** | only the issue reports, through RLS | the role PostgREST *becomes* |
+| `postgrest` | yes | `NOINHERIT`, member of `issues_web` | PostgREST connects as it, then switches |
 | `mcp` | yes | `pg_read_all_data` (+ `pg_write_all_data` if write is on) | postgres-mcp, the agent's SQL tools |
 | `agent_runtime` | yes | owner of database `agent_runtime` | the agents' A2A tasks, one table each, `tasks_<name>` (the a2a-sdk creates it) |
 | `kitchen_atelier` | yes | owner of schema `kitchen` inside `homelab` (`AUTHORIZATION kitchen_atelier`) | [[Kitchen Atelier]]'s ingredient catalog |
+| `tasker_api` | yes | `NOBYPASSRLS`; rows of the `tasker` tables, no DDL (migration `013`) | [[Tasker]]'s workflows, tasks, runs and outbox |
+| `notification_service` | yes | rows of schema `notification` (migration `015`) | [[Notification service]]'s notifications and outbox |
 
 **Passwords:** the operator reads each role's password from a Secret of type `basic-auth`; the Secret's label `cnpg.io/reload: "true"` makes it re-apply the password when you rotate it — no restart.
 
-## Tasker: an API with no backend code
-Tasker (in homelab-ui) stores workflows and favourite blocks. There is no Tasker server: **[[PostgREST]]** turns the `tasker` schema into a REST API, and PostgreSQL itself enforces who sees what.
+## Issue reports: an API with no backend code
+The Issues page stores reports with no server of its own: **[[PostgREST]]** turns the `issues` schema into a REST API, and PostgreSQL itself enforces who may write what.
 
 ```text
 browser ─► Caddy ─────────────► PostgREST ──────────────► PostgreSQL
-           + X-Gateway-Secret    connects as postgrest,     pre-request: tasker.check_request()
-           + Remote-User: you    SET ROLE tasker_web,         secret right? user present?
-                                 request.headers = {…}      RLS policy: owner = current_username()
+           + X-Gateway-Secret    connects as postgrest,     pre-request: issues.check_request()
+           + Remote-User: you    SET ROLE issues_web,         secret right? user present?
+                                 request.headers = {…}      RLS policy: reporter = current_username()
 ```
 1. Caddy adds a secret only it knows (`X-Gateway-Secret`) and your account name (`Remote-User`).
-2. PostgREST runs `tasker.check_request()` before every request: wrong secret → 403, no user → 401. So calling PostgREST directly, bypassing Caddy, fails.
-3. **[[Row-level security]]**: the policy `owner = tasker.current_username()` on both tables. A `SELECT * FROM tasker.workflows` returns only your rows; an `INSERT` with someone else's `owner` is refused. `FORCE ROW LEVEL SECURITY` applies it even to the table owner.
+2. PostgREST runs `issues.check_request()` before every request: wrong secret → 403, no user → 401. So calling PostgREST directly, bypassing Caddy, fails.
+3. **[[Row-level security]]**: an `INSERT` with someone else's `reporter` is refused. Reading and triage are open to `issues_web`; Caddy keeps them to admins.
 
 *Why this matters:* security in the database holds even if the UI has a bug. That's [[Least privilege and defence in depth|defence in depth]].
 
+## Tasker: a service of its own
+Tasker used to work the same way, until it needed things a schema can't do: running tasks, schedules, notifications. Since migration `014` its tables are used by **tasker-api** alone ([[Tasker]]): it logs in as `tasker_api`, trusts the gateway's secret and `Remote-User` in code, and decides there who sees what (the owner, or an admin). The RLS policies and `tasker_web` were dropped ([[Homelab decisions]]).
+
 ## Migrations
-The `tasker` schema is built by numbered SQL files in `repository/db-migrate/migrations/` (`001_create_roles.sql` … `005_grant_permissions.sql`), each with `-- migrate:up` and `-- migrate:down`. The `db-migrate` release is **jobs only** (`kind: None`): on every deploy a [[Jobs and CronJobs|Job]] runs **dbmate**, which applies the files not yet in its `schema_migrations` table. See [[Database migrations]].
+Every schema (`tasker`, `notification`, `issues`, `kitchen`) is built by numbered SQL files in `repository/db-migrate/migrations/` (`001_create_roles.sql`, `002_…`, …), each with `-- migrate:up` and `-- migrate:down`. The `db-migrate` release is **jobs only** (`kind: None`): on every deploy a [[Jobs and CronJobs|Job]] runs **dbmate**, which applies the files not yet in its `schema_migrations` table. See [[Database migrations]].
 
 - New change → `make migration-new NAME=…`, write it, `make migrate` (also reloads PostgREST's schema cache).
 - Never edit an applied migration: write a new one.
 
 ## Kitchen: a schema inside `homelab`, not a database of its own
-[[Kitchen Atelier]]'s ingredient catalog is a `kitchen` schema inside `homelab`, owned outright by the `kitchen_atelier` role (`CREATE SCHEMA kitchen AUTHORIZATION kitchen_atelier`, migration `006_create_kitchen_schema_and_ingredients.sql`) — not RLS-gated like Tasker's, since kitchen-atelier is a backend service with its own login, not a browser talking through PostgREST. It rides the same nightly `pg_dump --dbname=homelab` backup, and is reachable by `postgres-mcp` (and so the kitchen agent, through `scope_kitchen`) without touching the shared MCP pod ([[Kitchen Atelier decisions]]).
+[[Kitchen Atelier]]'s ingredient catalog is a `kitchen` schema inside `homelab`, owned outright by the `kitchen_atelier` role (`CREATE SCHEMA kitchen AUTHORIZATION kitchen_atelier`, migration `006_create_kitchen_schema_and_ingredients.sql`) — not RLS-gated like the issue reports, since kitchen-atelier is a backend service with its own login, not a browser talking through PostgREST. It rides the same nightly `pg_dump --dbname=homelab` backup, and is reachable by `postgres-mcp` (and so the kitchen agent, through `scope_kitchen`) without touching the shared MCP pod ([[Kitchen Atelier decisions]]).
 
 ## MongoDB
 A single [[MongoDB]] [[Deployment and StatefulSet|StatefulSet]] (one pod, its own volume) holds the agents' conversations, one database each (`agent_<name>`), so no agent reads another's — plus app databases that aren't an agent's memory, named for the app instead: `kitchen` ([[Kitchen Atelier]]'s recipes and versions, not to be confused with `agent_kitchen`, the kitchen *agent's* own conversation checkpoints).
@@ -68,6 +73,8 @@ A single [[MongoDB]] [[Deployment and StatefulSet|StatefulSet]] (one pod, its ow
 
 ## Kafka
 One [[Kafka]] broker in **KRaft** mode (no ZooKeeper), messages kept 7 days or 10 GiB per partition. Inside the cluster `kafka:9092`, from tailnet devices `<domain>:9094`. Kafka UI browses topics; writes through homelab-ui need the `admin` role.
+
+Tasker's topics carry whole events ([[Event-carried state transfer]]): `tasks` (run orders), `task-controls` (cancellations, read by every executor), `task-runs` (progress) and `notifications`, each with a `.dlq` for what can't be read. tasker-api and notification-service write their events through an outbox table in the same transaction as the row ([[Transactional outbox]]).
 
 ## Backups
 The `backups` release is two [[Jobs and CronJobs|CronJobs]] at 03:00:
@@ -82,15 +89,15 @@ Restore: `make restore-postgres FILE=…`, `make restore-mongo FILE=…` (they *
 - **A migration that fails half-way** in a transaction is rolled back; one that can't run in a transaction (e.g. `CREATE INDEX CONCURRENTLY`) can leave partial state — check `make migrate-status`.
 - **Restore = replace.** Practise a restore before you need one: a backup you've never restored is a hope, not a backup.
 - **A database name with `_` needs the chart's help.** kube-charts' `pg-cluster` names each `Database` object `<release>-<name>`, and Kubernetes names allow no `_`; since `pg-cluster` 0.1.1 it turns `_` into `-` (`postgres-agent-runtime`), while PostgreSQL keeps `agent_runtime`.
-- **`mcp` with write on can change rows, not the schema** (`pg_write_all_data` isn't DDL), and RLS still hides Tasker's rows from it (it's not `tasker_web`).
+- **`mcp` with write on can change rows, not the schema** (`pg_write_all_data` isn't DDL). It can read Tasker's tables: they have no RLS since tasker-api took them over.
 
 ## Check yourself
-1. Why does PostgREST connect as `postgrest` and then become `tasker_web`, instead of logging in as `tasker_web`?
+1. Why does PostgREST connect as `postgrest` and then become `issues_web`, instead of logging in as `issues_web`?
 > [!success]- Answer
-> So the login alone opens nothing: `postgrest` is `NOINHERIT` and has almost no rights until it switches to `tasker_web` for a request. A leaked `postgrest` password, or a request that skips the switch, gets nothing. PostgREST is built to connect once and switch per request.
+> So the login alone opens nothing: `postgrest` is `NOINHERIT` and has almost no rights until it switches to `issues_web` for a request. A leaked `postgrest` password, or a request that skips the switch, gets nothing. PostgREST is built to connect once and switch per request.
 2. Someone on your tailnet calls PostgREST's pod IP directly with `Remote-User: alice`. What stops them?
 > [!success]- Answer
-> `tasker.check_request()`: the request has no `X-Gateway-Secret`, or the wrong one, so PostgREST answers 403 before any query runs. Only Caddy knows the secret.
+> `issues.check_request()`: the request has no `X-Gateway-Secret`, or the wrong one, so PostgREST answers 403 before any query runs. Only Caddy knows the secret.
 3. What's the difference between `pg_dump --format=custom` and a copy of the volume folder?
 > [!success]- Answer
 > `pg_dump --format=custom` is a logical, consistent export of one database: portable to another PostgreSQL version or server, restorable selectively with `pg_restore`. A copy of the volume is the raw files of the whole instance: tied to that major version, and consistent only if PostgreSQL was stopped or the copy is a proper physical backup.

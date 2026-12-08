@@ -74,7 +74,7 @@ kubectl -n homelab delete pod -l cnpg.io/cluster=postgres      # PostgreSQL: its
 - The other releases, for good: in their values file (`<group>/<release>/values.yaml.gotmpl`), add `replicas: 2`, commit, push; on the server `git pull`, `make apply R=<release>`.
 - For a moment: `kubectl -n homelab scale deploy/<release> --replicas=2`; back with `--replicas=1`. git doesn't know about it, so set it back yourself.
 - `replicas: 0` stops a release without uninstalling it.
-- More than one pod works only for releases without a volume or a published port: homelab-ui, postgrest, oauth2-proxy, kafka-ui. The others (databases, Kafka, Caddy, the agent, the LLM…) run one pod.
+- More than one pod works only for releases without a volume or a published port: homelab-ui, postgrest-issues, oauth2-proxy, kafka-ui, tasker-api, tasker-executor, notification-service. The others (databases, Kafka, Caddy, the agent, the LLM…) run one pod.
 
 ## Why it works
 - [[Deployment and StatefulSet]] — rollouts, replicas, Recreate.

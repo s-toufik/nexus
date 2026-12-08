@@ -21,7 +21,7 @@ How each lesson works: **Learn** → **Do** (👀 looks, ✋ changes) → **Chec
 - **Single-page application (SPA)** — one HTML page plus JavaScript that swaps views in the browser and fetches data from APIs ([[Single-page application]]).
 - **Control center** — the first page: what needs attention, then the server, data, LLM, Kubernetes, busiest containers, errors, apps.
 - **Assistant drawer** — the agent beside every page except `/agent`, sharing one conversation with the Agent page.
-- **Tasker** — a canvas of blocks (Trigger, HTTP, Code, Transform, Output) run in the browser, saved per account.
+- **Tasker** — a canvas of blocks (Trigger, HTTP, Python code, Transform, Agent, Notification, Output) run on the server by tasker-executor; Tasks schedules them, Events follows the runs ([[Tasker]]).
 
 **How it works**
 homelab-ui is one static app served by nginx in a pod, behind Caddy. Everything it shows comes from the tools' own APIs through the gateway's `/api/<tool>/` routes — the browser only ever talks to one HTTPS origin with one session cookie.
@@ -36,7 +36,7 @@ homelab-ui is one static app served by nginx in a pod, behind Caddy. Everything 
 | Tools | `/tools` | `/api/toolbox/mcp` (MCP over HTTP) |
 | Account, Kubernetes | `/account`, `/kubernetes` | `/api/account`, `/api/kube` (admins) |
 | Agent, assistant | `/agent` | `/api/agent/v1/agents`, `/api/agents/<name>/v1/api2a`, `/api/agents/<name>/v1/models` (the orchestrator: `/api/agent/…`) |
-| Tasker | `/tasker` | `/api/tasker` (PostgREST) |
+| Tasker | `/tasker`, `/tasker/tasks`, `/tasker/events`, `/tasker/admin` | `/api/tasker/v1/…` (tasker-api), `/api/notifications/v1/…` (notification-service) |
 
 **Common mistake** — expecting every page to work under `npm start` on your Mac. Only the agent does: the other APIs exist only behind the gateway.
 
@@ -272,7 +272,7 @@ readonly canSend = computed(() => this.draft().trim().length > 0 && !this.isStre
 | Ports and adapters on the frontend | [[Hexagonal architecture]] | Tasker's `CanvasEngine` | [[Path - Design that lasts]] |
 | Streaming over HTTP | [[Server-sent events]] | `agent-api.service.ts` | [[Path - Serving HTTP well]] |
 | CSRF defence, sessions | [[CSRF]], [[Cookies and sessions]] | `GatewayApi`, `GatewaySession` | [[Path - The front door]] |
-| Data security in the database | [[Row-level security]] | Tasker via PostgREST | [[Path - Data]] |
+| Data security in the database | [[Row-level security]] | the Issues page via PostgREST | [[Path - Data]] |
 | Multi-platform images | [[Container image]] | `devops/docker/Dockerfile` | [[Path - Shipping changes]] |
 
 ### Do

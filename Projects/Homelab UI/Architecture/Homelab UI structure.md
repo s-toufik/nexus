@@ -27,7 +27,7 @@ src/app/
 Inside a feature, the same layers every time ([[Feature-first architecture]]):
 | Folder | Holds | Example |
 |---|---|---|
-| `domain/` | Types and pure functions | `stream-event.ts`, Tasker's `graph-execution.ts` |
+| `domain/` | Types and pure functions | `stream-event.ts`, Tasker's `run.ts` |
 | `application/` | State and orchestration (stores) | `AgentStore` |
 | `infrastructure/` | API clients, storage, the feature's JSON | `AgentApiService`, `agent.json` |
 | `components/`, `pages/` | UI | `agent-page`, `assistant` |

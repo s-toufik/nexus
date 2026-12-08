@@ -1,0 +1,237 @@
+{
+  "nodes": [
+    {
+      "id": "read",
+      "type": "text",
+      "x": -760,
+      "y": -300,
+      "width": 300,
+      "height": 220,
+      "text": "## Read in order\n1. [[Tasker run lifecycle]]\n2. [[Tasker access and cards]]\n\n[[Tasker decisions]] · [[Tasker guides]]",
+      "color": "6"
+    },
+    {
+      "id": "ui",
+      "type": "text",
+      "x": -760,
+      "y": -20,
+      "width": 300,
+      "height": 160,
+      "text": "## homelab-ui Tasker pages\nEditor · Tasks · Events · Admin\n/api/tasker/v1/… through Caddy\n[[Homelab UI Tasker]]",
+      "color": "5"
+    },
+    {
+      "id": "g-api",
+      "type": "group",
+      "x": -400,
+      "y": -300,
+      "width": 460,
+      "height": 520,
+      "label": "tasker-api :8003",
+      "color": "4"
+    },
+    {
+      "id": "rest",
+      "type": "text",
+      "x": -380,
+      "y": -270,
+      "width": 420,
+      "height": 110,
+      "text": "### REST /v1/*\nworkflows · tasks · triggered tasks · runs · admin\nAccessPolicy: owner or admin"
+    },
+    {
+      "id": "seal",
+      "type": "text",
+      "x": -380,
+      "y": -140,
+      "width": 420,
+      "height": 100,
+      "text": "### RunRequests\ngraph + cards sealed for the owner\n[[Tasker access and cards]]"
+    },
+    {
+      "id": "pg",
+      "type": "text",
+      "x": -380,
+      "y": -20,
+      "width": 420,
+      "height": 110,
+      "text": "### PostgreSQL tasker.*\ntask_runs, run_blocks, outbox (one transaction)\n[[Transactional outbox]]"
+    },
+    {
+      "id": "bg",
+      "type": "text",
+      "x": -380,
+      "y": 110,
+      "width": 420,
+      "height": 90,
+      "text": "### ScheduleTicker · RunProgressListener · OutboxRelay"
+    },
+    {
+      "id": "g-kafka",
+      "type": "group",
+      "x": 120,
+      "y": -300,
+      "width": 340,
+      "height": 520,
+      "label": "Kafka",
+      "color": "3"
+    },
+    {
+      "id": "tasks",
+      "type": "text",
+      "x": 140,
+      "y": -270,
+      "width": 300,
+      "height": 80,
+      "text": "### tasks\ntask.run.requested"
+    },
+    {
+      "id": "controls",
+      "type": "text",
+      "x": 140,
+      "y": -170,
+      "width": 300,
+      "height": 80,
+      "text": "### task-controls\ntask.run.cancelled"
+    },
+    {
+      "id": "runs",
+      "type": "text",
+      "x": 140,
+      "y": -70,
+      "width": 300,
+      "height": 100,
+      "text": "### task-runs\nstarted · block.finished · finished"
+    },
+    {
+      "id": "notif",
+      "type": "text",
+      "x": 140,
+      "y": 60,
+      "width": 300,
+      "height": 120,
+      "text": "### notifications\nnotification.requested\nid = uuid5(task/run/block)\n[[Event-carried state transfer]]"
+    },
+    {
+      "id": "g-exec",
+      "type": "group",
+      "x": 520,
+      "y": -300,
+      "width": 420,
+      "height": 520,
+      "label": "tasker-executor :8005",
+      "color": "4"
+    },
+    {
+      "id": "execute",
+      "type": "text",
+      "x": 540,
+      "y": -270,
+      "width": 380,
+      "height": 110,
+      "text": "### ExecuteRun\ncancelled? expired? → finished\nelse race walk vs cancel vs timeout"
+    },
+    {
+      "id": "walker",
+      "type": "text",
+      "x": 540,
+      "y": -140,
+      "width": 380,
+      "height": 110,
+      "text": "### GraphWalker → BlockExecutor\nhttp · code (sandbox) · transform · agent (A2A) · group · output"
+    },
+    {
+      "id": "cards",
+      "type": "text",
+      "x": 540,
+      "y": -10,
+      "width": 380,
+      "height": 100,
+      "text": "### CardBlockRunner\nfill placeholders, publish to the card's topic"
+    },
+    {
+      "id": "ns",
+      "type": "text",
+      "x": 540,
+      "y": 260,
+      "width": 380,
+      "height": 120,
+      "text": "## Notification service\nstores under the card id, sends once\n[[Notification service]]",
+      "color": "5"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "ui",
+      "fromSide": "right",
+      "toNode": "rest",
+      "toSide": "left",
+      "label": "save, run, follow"
+    },
+    {
+      "id": "e2",
+      "fromNode": "pg",
+      "fromSide": "right",
+      "toNode": "tasks",
+      "toSide": "left",
+      "label": "relay"
+    },
+    {
+      "id": "e3",
+      "fromNode": "pg",
+      "fromSide": "right",
+      "toNode": "controls",
+      "toSide": "left",
+      "label": "relay"
+    },
+    {
+      "id": "e4",
+      "fromNode": "tasks",
+      "fromSide": "right",
+      "toNode": "execute",
+      "toSide": "left",
+      "label": "orders"
+    },
+    {
+      "id": "e5",
+      "fromNode": "controls",
+      "fromSide": "right",
+      "toNode": "execute",
+      "toSide": "left",
+      "label": "every replica"
+    },
+    {
+      "id": "e6",
+      "fromNode": "walker",
+      "fromSide": "left",
+      "toNode": "runs",
+      "toSide": "right",
+      "label": "reports"
+    },
+    {
+      "id": "e7",
+      "fromNode": "runs",
+      "fromSide": "left",
+      "toNode": "bg",
+      "toSide": "right",
+      "label": "progress"
+    },
+    {
+      "id": "e8",
+      "fromNode": "cards",
+      "fromSide": "left",
+      "toNode": "notif",
+      "toSide": "right",
+      "label": "cards"
+    },
+    {
+      "id": "e9",
+      "fromNode": "notif",
+      "fromSide": "bottom",
+      "toNode": "ns",
+      "toSide": "left",
+      "label": "consume"
+    }
+  ]
+}
