@@ -5,28 +5,28 @@ repo: notification-service
 language: Python
 status: active
 tags: [repository, notification-service, python]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # notification-service
 
-> Sends notifications (email today) and tracks their delivery; asked for over Kafka, REST or MCP. FastAPI with an MCP server mounted beside it, hexagonal, same shape as [[tasker-api]].
+> Delivers the notifications asked for on Kafka through configured channels (Slack and email today) and tracks each one. FastAPI, hexagonal, same shape as [[tasker-service]].
 
 ## Layout
 | Path | What it holds |
 |---|---|
-| `src/notification_service/domain/notification/` | `Notification` and its transitions, `NotificationRequest`, `NotificationContent`, `Recipients`, `RecipientPolicy`, `DeliveryReceipt`, `Channel` |
-| `src/notification_service/application/` | ports, use cases (`RequestNotification`, `DispatchNotification`, `GetNotification`, `ListNotifications`, `RetryNotification`), `NotificationChannels` |
-| `src/notification_service/adapter/inbound/` | `kafka/` (listener, reader), `mcp/` (`NotificationTools`) |
-| `src/notification_service/adapter/outbound/` | PostgreSQL table, repository and queue with the outbox; `channel/smtp/` (renderer, channel, template); event mapper; outbox retention |
-| `src/bootstrap/` | configuration, DI, `NotificationContainer`, the FastAPI app with the MCP server mounted |
+| `src/notification_service/domain/model/` | `notification/` (`Notification` and its transitions, `NotificationRequest`, `NotificationContent`, `DeliveryReceipt`, `BodyFormat`), `channel/` (`Channel`, `SlackChannel`, `EmailChannel`) |
+| `src/notification_service/application/` | ports (`NotificationRepository`, `NotificationConnector`, `Clock`, `Sleeper`), `NotificationChannels`, use cases (`ReceiveNotification`, `DeliverNotification`, `ReapInterruptedDeliveries`, `GetNotification`, `ListNotifications`, `RetryNotification`) |
+| `src/notification_service/adapter/inbound/` | `kafka/` (listener, reader), `worker/` (`DeliveryWorker`) |
+| `src/notification_service/adapter/outbound/` | PostgreSQL repository and row mapper; `connector/chat/` and `connector/mail/` over pycraftcore's `ChatClient` and `MailClient`; clock |
+| `src/bootstrap/` | configuration, DI (`ChannelFactory` with `CHANNEL_KINDS`), `NotificationContainer`, the FastAPI app |
 | `devops/docker/`, `devops/helm/values.yml` | the image, and its chart values (port 8004, env, NetworkPolicy) |
 
 ## How it runs
-`make run` serves REST and `/mcp` on `:8004`, with the outbox relay, the listener and outbox retention beside it ([[Notification service delivery]]).
+`make run` serves REST on `:8004`, with the Kafka intake, `DELIVERY_WORKERS` delivery workers and the lease reaper beside it ([[Notification service delivery]]).
 
 ## How it's released
-Tag on `main` → image + chart → `apps.notificationService` in homelab-infra's `versions.yaml` → `make apply R=notification-service`. Until pycraftcore 7.2.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
+Tag on `main` → image + chart → `apps.notificationService` in homelab-infra's `versions.yaml` → `make apply R=notification-service`. Until pycraftcore 7.3.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
 
 ## Knowledge it uses
-[[Hexagonal architecture]] · [[Idempotent consumer]] · [[Transactional outbox]] · [[Retry and backoff]] · [[Kafka]] · [[Model Context Protocol]] · [[pycraftcore]]
+[[Hexagonal architecture]] · [[Idempotent consumer]] · [[Retry and backoff]] · [[Kafka]] · [[pycraftcore]]

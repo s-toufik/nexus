@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 8
 tags: [homelab, architecture, troubleshooting]
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Homelab failure modes
@@ -56,7 +56,9 @@ Go from the outside in, and let Kubernetes tell you:
 - **MongoDB 8 won't start** on the server's kernel (7.0.0): pinned to 7.0.x. Read release notes for platform requirements before bumping.
 - **Reinstalled PostgreSQL, password wrong**: the volume survived with the old passwords.
 - **PostgREST doesn't see a new column** in `issues`: its schema cache; `make migrate` reloads it.
-- **A Tasker run stays `QUEUED`**: tasker-executor is down, or the order couldn't be read and went to `tasks.dlq`. `make logs R=tasker-executor`, then the DLQ in Kafka UI; cancel the run from the Events page.
+- **A Tasker run stays `QUEUED`**: no run worker is claiming: tasker-service is down or can't reach PostgreSQL. `make logs R=tasker-service`; cancel the run from the Events page.
+- **A run stays `RUNNING` after a restart**: its lease expires within 30 s and the reaper fails it; it is never re-run by itself. Run the workflow again.
+- **A notification ends `FAILED`**: `last_error` on the Events page says why (`not_in_channel`: invite the bot; SMTP refused: check `notification-smtp`). Retry it from Events once fixed.
 
 ### Observability
 - **A model never unloads**: Prometheus scraping it counts as activity → llm-sd lists it only during its first `ttl`.

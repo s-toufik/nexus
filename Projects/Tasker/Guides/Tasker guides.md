@@ -2,7 +2,7 @@
 type: index
 project: "[[Tasker]]"
 tags: [guide, index, tasker]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Tasker guides

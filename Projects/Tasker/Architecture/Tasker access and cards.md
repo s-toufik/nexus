@@ -3,12 +3,12 @@ type: architecture
 project: "[[Tasker]]"
 order: 2
 tags: [tasker, architecture, security]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Tasker access and cards
 
-> tasker-api is the only Tasker service that knows who you are. It trusts the gateway's identity headers only with the gateway's secret, lets the owner or an admin near a task, and before a run leaves it **seals** the graph's cards with what their consumer needs, so the executor never has to know a user.
+> tasker-service trusts the gateway's identity headers only with the gateway's secret, lets the owner or an admin near a workflow, and lets only the owner change or run it. Every card is one model with one subclass per kind; the catalog built from them is all the UI knows about cards.
 
 Back: [[Tasker]] · Previous: [[Tasker run lifecycle]]
 
@@ -19,9 +19,9 @@ browser ─► Caddy: strip Remote-*, sign-in check, page_access role:admin,role
                ▼
            + X-Gateway-Secret, Remote-User, Remote-Email, Remote-Groups
                ▼
-tasker-api: GatewayIdentityMiddleware (pycraftcore) ─► secret right? user present? else 401
+tasker-service: GatewayIdentityMiddleware (pycraftcore) ─► secret right? user present? else 401
                ▼
-           Requester(user, email, groups) ─► AccessPolicy ─► use case
+           Requester(user, groups) ─► WorkflowAccess / AccessPolicy ─► use case
 ```
 1. Caddy removes any `Remote-*` header the browser sent, then sets them from your session ([[Forward authentication]]).
 2. The middleware compares `X-Gateway-Secret` in constant time: only Caddy has it (Secret `tasker-gateway`). The pod's NetworkPolicy lets only Caddy in on `:8003` anyway.
@@ -30,49 +30,57 @@ tasker-api: GatewayIdentityMiddleware (pycraftcore) ─► secret right? user pr
 ## Who may do what
 | | The owner | An admin (`ADMIN_GROUP`, default `role:admin`) | Anyone else |
 |---|---|---|---|
-| See a task, a scheduled task or a run | yes | yes | `404` |
-| Delete, invalidate, pause, resume, cancel | yes | yes | `404` |
-| Change a task's graph, run it now | yes | `403` | `404` |
+| See a workflow or a run | yes | yes | `404` |
+| Pause, resume, archive, delete, cancel a run | yes | yes | `404` |
+| Revise a workflow, run it now | yes | `403` | `404` |
 | `/v1/admin/*` | `403` | yes | `403` |
 
-`404` rather than `403` for someone else's task: the answer doesn't tell a stranger the id exists. Admins control, never act: a run is always its owner's ([[Tasker decisions]]).
+`404` rather than `403` for someone else's workflow: the answer doesn't tell a stranger the id exists. Admins stop and remove, never act: a run always acts for its owner ([[Tasker decisions]]).
 
-## Cards: what the executor publishes but doesn't run
-A card is a block whose kind the executor routes to a topic instead of running. Today: `notification`.
+## Cards: one model, a catalog
 ```text
-drawn:   {kind: notification, message: {recipients: [owner], subject, body: "{{ fetch.title }}"}}
-            │
-            │ tasker-api, when the run is requested: sealed_graph()
-            ▼
-sealed:  {kind: notification, message: {recipients: [you@example.com], …, owner: you}}
-            │
-            │ tasker-executor, when the block runs: placeholders filled, id = uuid5(task/run/block path)
-            ▼
-Kafka "notifications": notification.requested, subject = card id, data = message + correlation
-            │
-            ▼
-notification-service: stores it under that id (insert if absent), sends once
+Card (Base: id, label, x, y; spec(), from_settings(), settings(), problems(), work())
+ ├── TriggerCard        manual | schedule (cron, timezone)
+ ├── HttpCallCard       ─► HttpCall work      ─► HttpCaller (httpx)
+ ├── CodeCard           ─► CodeExecution      ─► CodeSandbox (127.0.0.1:8090)
+ ├── AgentCard          ─► AgentQuestion      ─► AgentGateway (A2A)
+ ├── NotificationCard   ─► NotificationRequest ─► NotificationOutbox ─► Kafka "notifications"
+ ├── TransformationCard · ConditionCard (ports true/false) · DelayCard · OutputCard
+ └── GroupCard · ForEachCard   containers: their own cards and connections
+CardCatalog ─► GET /v1/cards: kind, label, category, ports, fields (type, required, choices, shown_when, pairs)
 ```
-1. **Stored as drawn.** The graph you save keeps `owner`: change your address and the next run uses the new one.
-2. **Sealed per run.** `owner` in `recipients` becomes your `Remote-Email`; `message.owner` is set to the task's owner whatever the card says, so a card can't claim to be someone else's. Saving refuses (`422`) a card that sends to `owner` when the gateway gave no address.
-3. **Filled, not read.** The executor fills `{{ block.path }}` placeholders and publishes; it never looks at recipients.
-4. **Idempotent by id.** The id comes from task, run and block path: the same card delivered twice is one notification ([[Idempotent consumer]]); the next run is a new card.
+1. **Built from JSON once.** `CardCatalog` turns a saved card's `config` into its subclass; a malformed card is refused (`422`), an unfinished one is kept and listed in `problems`.
+2. **Pure until it needs the world.** A card computes its own output, or returns a `work` value (an HTTP call, a code run, a question, a notification) that `CardActionPerformer` hands to the right outbound port.
+3. **Placeholders.** Text fields read `{{ input.path }}` or `{{ <card id>.path }}` from the run so far (pycraftcore `templating`).
+4. **The UI follows the catalog.** The palette, the inspector's fields and the canvas's ports all come from `GET /v1/cards`: a new kind needs no UI code ([[Homelab UI Tasker]]).
 
-## What the executor can reach
-The executor runs your HTTP and code blocks, so its NetworkPolicy is the fence: Kafka, the agents' A2A port, DNS, telemetry, and the internet on ports 80 and 443 (not the home network, the tailnet or the cluster's other pods: an HTTP block can't call the gateway's `/api/…` routes). Code runs in pycraftcore's Python sandbox with a time and memory limit ([[AI agents and sandboxing]]).
+## A Notification card leaves
+```text
+NotificationCard.work() ─► NotificationRequest {channel, to, subject, body, format}
+     │ id = uuid5(run id / card path)      owner = the run's owner, never the card's
+     ▼
+tasker.outbox (a row in PostgreSQL)        ─► OutboxRelay ─► Kafka "notifications"
+     ▼
+notification-service: inserts it if the id is new, delivers it on its channel (Slack, email)
+```
+The channels a card offers come from `NOTIFICATION_CHANNELS`; notification-service decides where each target may go ([[Notification service delivery]]). The id makes a replayed event one notification, not two ([[Idempotent consumer]]).
 
-## Edge cases
-- **No `Remote-Email`** (an account without an address): tasks without `owner` cards still work; one with an `owner` card is refused when saved.
-- **An admin cancels your run**: it's `CANCELLED` like any other; Events shows it. There is no record of *who* cancelled yet.
-- **Changing a task while it runs**: the running order has its own sealed copy; the change applies from the next run.
+## What the service can reach
+It runs your HTTP, code and agent cards, so its NetworkPolicy is the fence: PostgreSQL, Kafka, the agents' A2A port, DNS, telemetry, and the internet on 80 and 443 (not the home network, the tailnet or the cluster's other pods: an HTTP card can't call the gateway's `/api/…` routes). Code runs in the sandbox container: no secrets, read-only root, its own memory limit ([[AI agents and sandboxing]]).
 
 ## Check yourself
-1. Why does tasker-api answer `404`, not `403`, when you open someone else's run?
+1. Why does tasker-service answer `404`, not `403`, when you open someone else's run?
 > [!success]- Answer
-> A `403` confirms the id exists and belongs to someone. A `404` gives a stranger nothing; only an admin, who may see it, gets the real answer.
-2. A user edits a card's `message.owner` to another account's name. What reaches notification-service?
+> A `403` would confirm the id exists and belongs to someone. `404` gives a stranger nothing; only an admin, who may see it, gets a different answer.
+
+2. An admin may archive your workflow but not run it. Why the difference?
 > [!success]- Answer
-> The task's real owner. Sealing overwrites `message.owner` with the owner tasker-api has on the task row, so notifications always land under the account that owns the task.
-3. Why does the executor not need to know your address?
+> Archiving stops something; running acts. A run acts for its owner (its notifications are sent as theirs, its HTTP calls on their behalf), so an admin running it would act as someone else.
+
+3. A Notification card's JSON says `owner: someone-else`. Whose notification is it?
 > [!success]- Answer
-> tasker-api, which knows it from the gateway, writes it into the card before the order is published. The executor only fills placeholders and publishes, so it stays generic and can't leak what it never had.
+> The run owner's. The card has no owner field that counts: the request takes `owner` from the run, so a card can't claim to be someone else's.
+
+4. Adding a card kind needs no change in homelab-ui. What makes that work?
+> [!success]- Answer
+> Every kind's `spec()` lands in `GET /v1/cards`, and the UI draws palette entries, fields and ports from it instead of knowing kinds itself.

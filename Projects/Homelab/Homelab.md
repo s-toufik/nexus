@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Homelab
@@ -62,8 +62,8 @@ Then [[Homelab decisions]] — why it's built this way and what was turned down 
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]], [[AI agents and sandboxing]]
 - **Linux:** [[systemd]]
 
-## Where it stands (2026-12-08)
-- **Built, not yet deployed (2026-12-08):** [[Tasker]] (tasker-api, tasker-executor) and [[Notification service]] take Tasker off PostgREST, which now serves only the issue reports (`postgrest-issues`). Migrations `013`–`015`, new roles and Secrets, Caddy routes and NetworkPolicies are in homelab-infra; the move is a once-only scenario in its DevOps guide ([[Homelab decisions]]). Pinned: tasker-api, tasker-executor and notification-service 0.1.0, homelab-ui 2.11.0, agent-toolbox 1.4.0, agent-runtime 2.4.7.
+## Where it stands (2026-12-11)
+- **Built, not yet deployed (2026-12-11):** [[Tasker]] (tasker-service) and [[Notification service]] (Slack and email) take Tasker off PostgREST, which now serves only the issue reports (`postgrest-issues`). Migrations `013`–`015`, new roles and Secrets, Caddy routes and NetworkPolicies are in homelab-infra; the move is a once-only scenario in its DevOps guide ([[Homelab decisions]]). Pinned: tasker-service 1.0.0, notification-service 0.2.0, homelab-ui 2.12.0, agent-toolbox 1.3.4, agent-runtime 2.4.7.
 - **Done:** all three phases are deployed: core (charts, PostgreSQL, Keycloak, oauth2-proxy, Caddy, homelab-ui), data and agent (MongoDB, Kafka, PostgREST, migrations, agent-runtime, agent-toolbox, [[Kitchen Atelier]]), observability, LLM and backups. homelab-ui rebuilt every tool UI natively; Headlamp is there for admins.
 - **Observability moved onto [[Grafana Alloy|Alloy]]** (2026-12-05): it replaces the OTel Collector and the standalone Kafka exporter for OTLP ingestion. The Grafana, MongoDB and PostgreSQL MCP servers for the agent's toolbox are rolled out; the Grafana one needed a fresh token after a reset (2026-12-06).
 - **Kitchen is live:** `kitchen.products` (PostgreSQL) holds the Open Food Facts catalog alongside CIQUAL, indexed by popularity for paged browsing; Caddy's gateway allow-list was fixed so the store-product search actually reaches [[Kitchen Atelier]].

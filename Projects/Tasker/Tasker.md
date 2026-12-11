@@ -2,52 +2,60 @@
 type: project
 status: active
 started: 2026-12-08
-repos: [tasker-api, tasker-executor]
+repos: [tasker-service]
 tags: [project, tasker, python, homelab]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Tasker
 
-> The service behind [[Homelab UI]]'s Tasker pages: **tasker-api** stores workflows and tasks with their owner, schedules them and follows their runs; **tasker-executor** runs any graph it is given, block by block, and knows nothing about users. They talk only through Kafka, and every event carries everything its reader needs.
+> The service behind [[Homelab UI]]'s Tasker pages: **tasker-service** stores the workflows you draw with their owner, starts their runs by hand or on a schedule, and runs them itself: run workers claim queued runs from PostgreSQL, walk the cards wave by wave and record every step. A Notification card becomes a Kafka event that [[Notification service]] delivers.
 
 ## In one picture
 ![[Tasker.canvas]]
 
 ## Why it exists
 - **Runs that outlive the browser tab.** Tasker used to run graphs in the page: closing the tab killed the run, and nothing could run on a schedule ([[Homelab UI decisions]]).
-- **Blocks the browser shouldn't run.** Python code in a sandbox, an agent with tool approval, an email: each needs the server, not a user's tab.
-- **A real event-driven system to learn from.** Two services, four topics, an outbox, idempotent consumers, cancellation across replicas: the patterns companies use, small enough to read in an afternoon.
+- **Cards the browser shouldn't run.** Python code in a sandbox, an agent over A2A, a Slack message: each needs the server, not a user's tab.
+- **A worker queue done properly.** Claims with `SKIP LOCKED`, leases renewed while a run walks, a reaper for lost workers, an outbox for the one event that leaves: the patterns a job system needs, small enough to read in an afternoon.
 
 ## What it does
-- **Workflows and favourites** — save the graphs you draw, reuse configured blocks.
-- **Tasks** — run a graph now; the task is kept 24 h, its runs 30 days. Rerun, change, invalidate or delete it.
-- **Triggered tasks** — run a graph on a cron schedule in a timezone; pause, resume, run now.
-- **Runs** — `QUEUED → RUNNING → SUCCEEDED | FAILED | CANCELLED`, with a result per block; cancel one while it runs.
-- **Blocks** — trigger, HTTP, Python code (sandboxed), transform, agent (A2A), group, output, and **cards**: blocks the executor only publishes, such as `notification`, which [[Notification service]] sends.
-- **Admin view** — every owner's tasks and runs; admins pause, invalidate, delete and cancel, never run or edit.
+- **Workflows** — a graph of cards with exactly one Trigger card: `manual`, or `schedule` with a cron and a timezone. `ACTIVE → PAUSED → ARCHIVED`; every save is a new version. An unfinished workflow is saved with its `problems`.
+- **Runs** — run a saved workflow now, or a draft without saving it. `QUEUED → RUNNING → SUCCEEDED | FAILED | CANCELLED`, one step per card (by card path inside groups and loops); cancel one while it runs. Kept 30 days, even after the workflow is deleted.
+- **Cards** — one model, `Card`, with one subclass per kind: trigger, HTTP, Python code (sandboxed), transform, condition, delay, agent (A2A), notification, for each, group, output. The catalog at `GET /v1/cards` describes every kind, and the UI builds its palette, forms and ports from it.
+- **Favourites** — keep a configured card to reuse it.
+- **Admin view** — one owner at a time: their workflows and runs. Admins pause, resume, archive, delete and cancel; they never edit or run someone else's workflow.
 
 ## How it's built
 | Part | Repository | Role |
 |---|---|---|
-| The API | [[tasker-api]] | FastAPI, hexagonal; owns the `tasker` schema's rows; the only service that knows users |
-| The engine | [[tasker-executor]] | Kafka in, Kafka out; runs graphs, publishes cards; health endpoints only |
-| Storage | PostgreSQL, schema `tasker` in `homelab` | workflows, favourites, tasks, triggered tasks, runs, block results, outbox ([[Homelab data]]) |
-| Messaging | Kafka topics `tasks`, `task-controls`, `task-runs`, `notifications` (+ `.dlq`) | [[Event-carried state transfer]] |
-| Shared code | [[pycraftcore]] 7.2 | `messaging`, `outbox`, `a2a`, the gateway identity middleware |
+| The service | [[tasker-service]] | FastAPI, hexagonal; REST, scheduler, run workers and outbox relay in every replica |
+| The sandbox | the same image, a second container in the pod | runs Code cards on `127.0.0.1:8090`, no secrets, read-only file system |
+| Storage | PostgreSQL, schema `tasker` in `homelab` | workflows, schedules, favourite cards, runs, run steps, outbox ([[Homelab data]]) |
+| Messaging | Kafka topic `notifications` | written through the outbox, read by [[Notification service]] ([[Event-carried state transfer]]) |
+| Shared code | [[pycraftcore]] 7.3 | `work_queue`, `scheduling`, `dag`, `templating`, `outbox`, `messaging`, `a2a`, the remote sandbox, the gateway identity middleware |
 | Served to the browser | [[Homelab UI]]'s Tasker pages, through `/api/tasker/v1/…` | [[Homelab UI Tasker]] |
-| Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=tasker-api` / `R=tasker-executor` |
+| Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=tasker-service` |
 
 ## Read it in this order
 1. [[Tasker run lifecycle]] — how a run goes from a click (or a cron tick) to a result, and how it's cancelled.
-2. [[Tasker access and cards]] — who may do what, and how a notification block reaches the right person without the executor knowing who that is.
+2. [[Tasker access and cards]] — who may do what, how a card is built from the catalog, and how a Notification card leaves.
 
 Then [[Tasker decisions]] and [[Tasker guides]].
 
-## Knowledge it uses
-[[Event-carried state transfer]] · [[Transactional outbox]] · [[Idempotent consumer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Forward authentication]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
+## Drawings
+In `Excalidraw/`, to open with the Excalidraw plugin:
+- [[Tasker service - Pods, what they own and who they talk to.excalidraw|Pods, what they own and who they talk to]]
+- [[Tasker service - Domain, application and adapters.excalidraw|Domain, application and adapters]]
+- [[Tasker service - Card models, Base and Specific.excalidraw|Card models, Base and Specific]]
+- [[Tasker service - Tables and topics.excalidraw|Tables and topics]]
+- [[Tasker service - Run a workflow, step by step.excalidraw|Run a workflow, step by step]]
+- [[Tasker service - Schedule, pause and cancel.excalidraw|Schedule, pause and cancel]]
 
-## Where it stands (2026-12-08)
-- **0.1.0, built, not yet released or deployed** (both services): released together with pycraftcore 7.2.0, homelab-ui 2.11.0 and agent-toolbox 1.4.0. The move off PostgREST is a once-only scenario in homelab-infra's DevOps guide ([[Homelab decisions]]).
-- **Workflows saved before** keep their JavaScript code blocks: Code is Python now, so those scripts need rewriting.
+## Knowledge it uses
+[[Transactional outbox]] · [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Forward authentication]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
+
+## Where it stands (2026-12-11)
+- **tasker-service 1.0.0, built, not yet released or deployed.** It replaces tasker-api and tasker-executor, which were never deployed. Released together with pycraftcore 7.3.0, notification-service 0.2.0 and homelab-ui 2.12.0; the move off PostgREST is a once-only scenario in homelab-infra's DevOps guide ([[Homelab decisions]]).
+- **Workflows saved before** are converted by migration `014`: blocks become cards, groups keep their inner cards. JavaScript code blocks need rewriting in Python.
 - **Next:** see the [[Log]].

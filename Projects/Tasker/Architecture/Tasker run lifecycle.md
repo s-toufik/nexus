@@ -2,93 +2,72 @@
 type: architecture
 project: "[[Tasker]]"
 order: 1
-tags: [tasker, architecture, messaging]
-updated: 2026-12-08
+tags: [tasker, architecture, queue]
+updated: 2026-12-11
 ---
 
 # Tasker run lifecycle
 
-> A run is a row in tasker-api and a message in Kafka. tasker-api writes both in one transaction, tasker-executor runs the graph and reports each block, and tasker-api folds the reports back into the row the page reads.
+> A run is a row in `tasker.runs`. Starting one writes the row `QUEUED` with a snapshot of the cards; a run worker in any replica claims it with a lease, walks the cards wave by wave and records every step; the page reads the row and its steps. Kafka only carries the notifications that leave.
 
 Back: [[Tasker]] · Next: [[Tasker access and cards]]
 
 ## From a click to a result
 ```text
- page: Run ─► POST /v1/tasks ─► RunRequests ─► PostgresRunQueue ─┬─► tasker.task_runs  (QUEUED)
- cron tick ─► ScheduleTicker ─► StartDueTasks ┘                  └─► tasker.outbox     (same transaction)
-                                                                          │
-                                                       OutboxRelay ◄──────┘
-                                                            │  task.run.requested { graph, timeout, requested_at }
-                                                            ▼
-                                                     Kafka "tasks" (key: task id)
-                                                            │
-                                                            ▼
-                         tasker-executor: ExecuteRun ─► GraphWalker ─► BlockExecutor ─► runners / cards
-                                                            │
-                               started, block.finished × n, │ finished
-                                                            ▼
-                                                   Kafka "task-runs" (key: run id)
-                                                            │
-                                                            ▼
-                  tasker-api: RunProgressListener ─► RecordRunProgress ─► task_runs, run_blocks
-                                                            │
- page: GET /v1/runs/{id} every 1.5 s ◄──────────────────────┘
+ page: Run ─► POST /v1/workflows/{id}/runs ─► RunWorkflow ─┐
+ page: Run (unsaved) ─► POST /v1/runs ─► RunDraft ─────────┼─► tasker.runs  QUEUED  (snapshot of the cards)
+ cron tick ─► StartDueRuns ─► ScheduleBook.fire ───────────┘
+                                   │
+ RunWorker ─► PostgresWorkQueue.claim  (FOR UPDATE SKIP LOCKED, lease 30 s) ─► RUNNING
+                                   │
+                        ExecuteRun races three things
+                          walk     CardGraphRunner ─► RunPlanner: next wave ─► its cards at once
+                          watch    every 1 s: cancel asked?  every 10 s: renew the lease
+                          timeout  RUN_TIMEOUT_SECONDS
+                                   │
+                        settle ─► SUCCEEDED · FAILED · CANCELLED  (only if still RUNNING)
+                                   │
+ page: GET /v1/runs/{id} every 1.5 s ◄── runs + run_steps
 ```
-1. **Request.** A use case checks the requester ([[Tasker access and cards]]), then `RunRequests` builds a `RunRequest`: a new `QUEUED` run, the graph with its cards sealed, the timeout.
-2. **Store and announce, atomically.** `PostgresRunQueue` inserts the run and its `task.run.requested` event in one transaction ([[Transactional outbox]]).
-3. **Publish.** `OutboxRelay` (pycraftcore) claims pending outbox rows (`FOR UPDATE SKIP LOCKED`), publishes them to `tasks`, marks them sent.
-4. **Run.** The executor reads the order. Cancelled already, or older than `ORDER_EXPIRY_SECONDS`? It reports `finished` without starting. Otherwise `started`, then the graph walk, raced against the cancel signal and the timeout.
-5. **Walk.** `GraphWalker` goes downstream from the trigger, one block at a time. A failed block fails the run; the blocks after it are `SKIPPED`, other branches still run.
-6. **Report.** One `task.block.finished` per block (output over 256 KiB → a preview), then one `task.run.finished`.
-7. **Record.** `RecordRunProgress` applies each report through `TaskRun`'s transitions; a report for a run already settled (cancelled meanwhile) is dropped.
-
-## Statuses
-```text
-  QUEUED ──► RUNNING ──► SUCCEEDED
-     │          │
-     ├──────────┼──────► FAILED
-     └──────────┴──────► CANCELLED
-```
-`TaskRun` owns the transitions: a settled run never moves again, whatever arrives late.
+1. **Queued with a snapshot.** The run keeps the cards as they were when it started: revising the workflow later doesn't change a run already queued. A draft run has no workflow at all.
+2. **Claimed once.** `SKIP LOCKED` lets every replica's workers ask at the same time; each run goes to one worker, which takes a lease on it.
+3. **Walked in waves.** `RunPlanner` returns the cards whose feeders have all settled and at least one fed them through an active port; the runner runs them at once and records a step for each. A card on a branch nobody took, or after a failed card, is `SKIPPED`.
+4. **Nested by card path.** A group runs its inner graph, a for-each runs it once per item (at most 100, in order); their steps are named `group/inner`, `each[2]/inner`.
+5. **Settled once.** The final status is written only if the row is still `RUNNING`, so a late cancel and the worker's own result never overwrite each other.
 
 ## Schedules
-`ScheduleTicker` wakes every 30 s and asks `StartDueTasks` for the triggered tasks whose `next_run_at` has passed. To start one, `PostgresRunQueue` **claims** it: it moves `next_run_at` to the next occurrence *only if nobody moved it first* (a conditional `UPDATE`), in the same transaction as the run and its outbox row. Two tasker-api replicas can tick at once; only one wins each occurrence.
-
-Pausing stops the planning; resuming plans the next occurrence **from now**, so a week-long pause doesn't fire a week of missed runs.
+A workflow whose Trigger card says `schedule` has a row in `tasker.schedules` with its cron, timezone and `next_run_at`. Every replica's ticker wakes every 30 s and asks `StartDueRuns` for due schedules. `ScheduleBook.fire` moves `next_run_at` and inserts the run **in one transaction, only if `next_run_at` is still what it read**: two replicas ticking together start one run, not two. Pausing disarms the schedule (`next_run_at` empty); resuming plans the next run from now, never the ones missed. A workflow that stopped being runnable is disarmed instead of run.
 
 ## Cancelling
 ```text
- POST /v1/runs/{id}/cancel ─┐
- POST /v1/…/{id}/invalidate ┴─► PostgresRunControls ─► run CANCELLED + outbox row (one transaction)
-                                                                │
-                                                     Kafka "task-controls" (every replica, own group)
-                                                                │
-                              ┌─────────────────────────────────┴───────────────────────┐
-                    the replica running it:                                  every replica:
-                    cancel signal wins the race,                             remembers it, so an order
-                    run finishes CANCELLED                                   still in "tasks" is skipped
+POST /v1/runs/{id}/cancel ─► CancelRun ─► RunCanceller
+     QUEUED   ─► CANCELLED at once
+     RUNNING  ─► cancel_requested_at = now ─► its worker's watch sees it within 1 s
+                 ─► the walk stops, running steps CANCELLED, run CANCELLED
 ```
-The run is `CANCELLED` in tasker-api at once; the executor's own `finished CANCELLED` arrives later and changes nothing.
+Archiving or deleting a workflow cancels its queued and running runs the same way. A deleted workflow's past runs stay: `runs` has no foreign key to `workflows`.
 
-## Housekeeping
-Beside the HTTP server, tasker-api runs the relay, the progress listener, the ticker, `TaskRetention` (expired tasks after 24 h, runs after 30 days; hourly) and `OutboxRetention` (sent rows after 7 days; hourly). The executor runs two listeners: orders and cancellations.
+## Background work
+`TaskerContainer.boot()` starts, in every replica: the outbox relay, the schedule ticker, `RUN_WORKERS` run workers, the lease reaper (`ReapLostRuns`: a run whose lease expired is `FAILED`, its worker gone) and two retention jobs (runs after 30 days, published outbox rows after 7). All of them are pycraftcore `PeriodicJob`s or the work queue's own loop.
 
 ## Edge cases
-- **The executor is down.** Orders wait in `tasks`; runs stay `QUEUED`. When it's back, orders older than the expiry finish `FAILED` instead of running a day late.
-- **An unreadable order** goes to `tasks.dlq`; an unreadable report to `task-runs.dlq`. The run stays where it was: cancel it.
-- **The same order twice** (a relay retry after a lost acknowledgement): the executor may run it again, but tasker-api ignores reports for a run already settled, and its cards keep the same ids, so the consumer sends each once ([[Idempotent consumer]]).
-- **A run longer than the timeout** finishes `FAILED` ("timed out"); `MAX_POLL_INTERVAL_SECONDS` must stay above the longest run, or Kafka thinks the executor died and hands the order to another replica.
+- **A replica dies mid-run:** its lease stops being renewed; the reaper fails the run. It is never run twice: a run with side effects (an email, a POST) must not repeat on its own. Run it again by hand.
+- **The run passes `RUN_TIMEOUT_SECONDS`:** the walk stops, the run is `FAILED` with the timeout as its error.
+- **Kafka is down when a Notification card runs:** the card writes an outbox row in PostgreSQL and succeeds; the relay publishes when Kafka is back ([[Transactional outbox]]).
 
 ## Check yourself
-1. Why does `PostgresRunQueue` write the outbox row in the same transaction as the run?
+1. Why can two replicas run workers against the same table without a run being walked twice?
 > [!success]- Answer
-> So both happen or neither does. Publishing after the commit loses the order if the process dies in between (a run stuck `QUEUED` forever); publishing before announces a run that may never be saved.
-2. Two tasker-api replicas tick at the same second. Why does a scheduled task run once?
+> `claim` locks the row it takes with `FOR UPDATE SKIP LOCKED`: another worker skips locked rows instead of waiting, and the claim moves the run to `RUNNING` with a lease in the same transaction, so nobody else sees it as queued.
+
+2. Two replicas tick at the same second. Why does a scheduled workflow run once?
 > [!success]- Answer
-> Starting it means moving `next_run_at` with a conditional `UPDATE` (only if it still holds the value read). The first replica's update matches and commits with the run; the second matches no row and starts nothing.
-3. A cancel arrives before the executor has even read the order. What happens?
+> `fire` updates the schedule only `WHERE next_run_at` still equals what the replica read, and inserts the run in the same transaction. The second replica's update matches no row, so its run is rolled back with it.
+
+3. A worker's pod is killed while a run waits on a slow HTTP call. What does the page show, and why isn't the run picked up again?
 > [!success]- Answer
-> Every replica reads `task-controls` and remembers the cancellation. When the order arrives, `ExecuteRun` sees it's cancelled and reports `finished CANCELLED` without starting. tasker-api already shows `CANCELLED`.
-4. Why key `tasks` by task id but `task-runs` by run id?
+> `RUNNING` until the lease expires (30 s), then `FAILED` by the reaper. Retrying it automatically could repeat side effects the cards already caused, so a lost run fails and its owner decides.
+
+4. Why does a run keep a snapshot of the cards instead of pointing at the workflow?
 > [!success]- Answer
-> Kafka orders messages within a key's partition. Keying orders by task keeps one task's runs in order; keying progress by run keeps each run's `started` → `block.finished` → `finished` in order, which is all `RecordRunProgress` needs.
+> The workflow can be revised, archived or deleted while the run waits or after it finished; the snapshot keeps what actually ran readable, and lets draft runs work the same way without a workflow.

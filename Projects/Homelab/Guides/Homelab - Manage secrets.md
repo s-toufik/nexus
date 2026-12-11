@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-14
+updated: 2026-12-11
 ---
 
 # Homelab - Manage secrets
@@ -57,7 +57,7 @@ kubectl -n homelab get secret mongodb -o json | jq -r '.data | map_values(@base6
 1. `make secret-rotate SECRET=<secret> KEY=<key>` — raw: `./scripts/secrets.sh rotate <secret> <key>`
 2. The pods using it restart; PostgreSQL applies a new role password by itself.
 3. For `oauth2-proxy/client-secret` or `grafana-oidc/client-secret`: `make sync R=keycloak`.
-- Rotatable: every `pg-role-<app>/password` (`postgrest`, `keycloak`, `mcp`, `agent-runtime`, `kitchen-atelier`, `tasker-api`, `notification-service`), `oauth2-proxy/client-secret`, `oauth2-proxy/cookie-secret` (signs everyone out), `grafana-oidc/client-secret`, `tasker-gateway/secret`, `issues-gateway/secret`, `notification-gateway/secret`, `llm-gateway/api-key`, `mongodb-mcp/password`, `agent-toolbox-jwt/key`.
+- Rotatable: every `pg-role-<app>/password` (`postgrest`, `keycloak`, `mcp`, `agent-runtime`, `kitchen-atelier`, `tasker-service`, `notification-service`), `oauth2-proxy/client-secret`, `oauth2-proxy/cookie-secret` (signs everyone out), `grafana-oidc/client-secret`, `tasker-gateway/secret`, `issues-gateway/secret`, `notification-gateway/secret`, `llm-gateway/api-key`, `mongodb-mcp/password`, `agent-toolbox-jwt/key`.
 - Not rotatable (read once, when their data is created): `keycloak-admin`, `grafana-admin`, `mongodb`.
 
 ## Where the passwords are
@@ -84,9 +84,10 @@ Nothing is in git: not the passwords, not `environments/local.yaml` (only the se
 | `pg-role-postgrest`, `pg-role-keycloak` | `username`, `password` | PostgreSQL roles |
 | `oauth2-proxy` | `client-secret`, `cookie-secret` | the sign-in |
 | `grafana-oidc` | `client-secret` | Grafana's sign-in with Keycloak |
-| `tasker-gateway` | `secret` | Caddy → tasker-api |
+| `tasker-gateway` | `secret` | Caddy → tasker-service |
 | `notification-gateway` | `secret` | Caddy → notification-service |
-| `notification-smtp` | `host`, `username`, `password`, `sender`, `allowed-recipients` | the mail account notification-service sends from (typed by you) |
+| `notification-slack` | `bot-token` | the Slack app notification-service posts as (typed by you) |
+| `notification-smtp` | `host`, `username`, `password`, `sender`, `default-recipient`, `allowed-recipients` | the mail account notification-service sends from (typed by you) |
 | `llm-gateway` | `api-key` | the LLM API on `:8090` |
 | `agent-runtime` | `llm-api-key` | the agent's LLM provider (typed by you) |
 | `mongodb-mcp` | `username`, `password` | MongoDB's MCP server (user `mcp`) |

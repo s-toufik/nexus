@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 4
 tags: [homelab, architecture, data]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Homelab data
@@ -33,8 +33,8 @@ Roles declared in `repository/postgres/values.yaml.gotmpl` ([[PostgreSQL roles a
 | `mcp` | yes | `pg_read_all_data` (+ `pg_write_all_data` if write is on) | postgres-mcp, the agent's SQL tools |
 | `agent_runtime` | yes | owner of database `agent_runtime` | the agents' A2A tasks, one table each, `tasks_<name>` (the a2a-sdk creates it) |
 | `kitchen_atelier` | yes | owner of schema `kitchen` inside `homelab` (`AUTHORIZATION kitchen_atelier`) | [[Kitchen Atelier]]'s ingredient catalog |
-| `tasker_api` | yes | `NOBYPASSRLS`; rows of the `tasker` tables, no DDL (migration `013`) | [[Tasker]]'s workflows, tasks, runs and outbox |
-| `notification_service` | yes | rows of schema `notification` (migration `015`) | [[Notification service]]'s notifications and outbox |
+| `tasker_service` | yes | `NOBYPASSRLS`; rows of the `tasker` tables, no DDL (migration `014`) | [[Tasker]]'s workflows, schedules, favourite cards, runs, run steps and outbox |
+| `notification_service` | yes | rows of schema `notification` (migration `015`) | [[Notification service]]'s notifications |
 
 **Passwords:** the operator reads each role's password from a Secret of type `basic-auth`; the Secret's label `cnpg.io/reload: "true"` makes it re-apply the password when you rotate it — no restart.
 
@@ -54,7 +54,7 @@ browser ─► Caddy ─────────────► PostgREST ──
 *Why this matters:* security in the database holds even if the UI has a bug. That's [[Least privilege and defence in depth|defence in depth]].
 
 ## Tasker: a service of its own
-Tasker used to work the same way, until it needed things a schema can't do: running tasks, schedules, notifications. Since migration `014` its tables are used by **tasker-api** alone ([[Tasker]]): it logs in as `tasker_api`, trusts the gateway's secret and `Remote-User` in code, and decides there who sees what (the owner, or an admin). The RLS policies and `tasker_web` were dropped ([[Homelab decisions]]).
+Tasker used to work the same way, until it needed things a schema can't do: running workflows, schedules, notifications. Since migrations `013`–`014` its tables are used by **tasker-service** alone ([[Tasker]]): it logs in as `tasker_service`, trusts the gateway's secret and `Remote-User` in code, and decides there who sees what (the owner, or an admin). The RLS policies and `tasker_web` were dropped ([[Homelab decisions]]).
 
 ## Migrations
 Every schema (`tasker`, `notification`, `issues`, `kitchen`) is built by numbered SQL files in `repository/db-migrate/migrations/` (`001_create_roles.sql`, `002_…`, …), each with `-- migrate:up` and `-- migrate:down`. The `db-migrate` release is **jobs only** (`kind: None`): on every deploy a [[Jobs and CronJobs|Job]] runs **dbmate**, which applies the files not yet in its `schema_migrations` table. See [[Database migrations]].
@@ -74,7 +74,7 @@ A single [[MongoDB]] [[Deployment and StatefulSet|StatefulSet]] (one pod, its ow
 ## Kafka
 One [[Kafka]] broker in **KRaft** mode (no ZooKeeper), messages kept 7 days or 10 GiB per partition. Inside the cluster `kafka:9092`, from tailnet devices `<domain>:9094`. Kafka UI browses topics; writes through homelab-ui need the `admin` role.
 
-Tasker's topics carry whole events ([[Event-carried state transfer]]): `tasks` (run orders), `task-controls` (cancellations, read by every executor), `task-runs` (progress) and `notifications`, each with a `.dlq` for what can't be read. tasker-api and notification-service write their events through an outbox table in the same transaction as the row ([[Transactional outbox]]).
+Tasker's runs wait in PostgreSQL, not Kafka. One topic carries whole events ([[Event-carried state transfer]]): `notifications`, written by tasker-service through its outbox table ([[Transactional outbox]]) and read by notification-service, with `notifications.dlq` for what can't be read.
 
 ## Backups
 The `backups` release is two [[Jobs and CronJobs|CronJobs]] at 03:00:
@@ -89,7 +89,7 @@ Restore: `make restore-postgres FILE=…`, `make restore-mongo FILE=…` (they *
 - **A migration that fails half-way** in a transaction is rolled back; one that can't run in a transaction (e.g. `CREATE INDEX CONCURRENTLY`) can leave partial state — check `make migrate-status`.
 - **Restore = replace.** Practise a restore before you need one: a backup you've never restored is a hope, not a backup.
 - **A database name with `_` needs the chart's help.** kube-charts' `pg-cluster` names each `Database` object `<release>-<name>`, and Kubernetes names allow no `_`; since `pg-cluster` 0.1.1 it turns `_` into `-` (`postgres-agent-runtime`), while PostgreSQL keeps `agent_runtime`.
-- **`mcp` with write on can change rows, not the schema** (`pg_write_all_data` isn't DDL). It can read Tasker's tables: they have no RLS since tasker-api took them over.
+- **`mcp` with write on can change rows, not the schema** (`pg_write_all_data` isn't DDL). It can read Tasker's tables: they have no RLS since tasker-service took them over.
 
 ## Check yourself
 1. Why does PostgREST connect as `postgrest` and then become `issues_web`, instead of logging in as `issues_web`?

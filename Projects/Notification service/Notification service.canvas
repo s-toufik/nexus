@@ -6,122 +6,113 @@
       "x": -760,
       "y": -300,
       "width": 300,
-      "height": 180,
-      "text": "## Read in order\n1. [[Notification service delivery]]\n\n[[Notification service decisions]] · [[Notification service guides]]",
-      "color": "6"
+      "height": 200,
+      "color": "6",
+      "text": "## Read in order\n1. [[Notification service delivery]]\n\n[[Notification service decisions]] · [[Notification service guides]]"
     },
     {
       "id": "tasker",
       "type": "text",
       "x": -760,
-      "y": -80,
+      "y": -60,
       "width": 300,
-      "height": 120,
-      "text": "## Tasker\nNotification card → Kafka\n[[Tasker access and cards]]",
-      "color": "5"
+      "height": 140,
+      "color": "5",
+      "text": "## Tasker\nNotification card → outbox → Kafka\n[[Tasker access and cards]]"
     },
     {
       "id": "ui",
       "type": "text",
       "x": -760,
-      "y": 70,
+      "y": 120,
       "width": 300,
-      "height": 120,
-      "text": "## homelab-ui Events page\n/api/notifications/v1/…\nlist · retry",
-      "color": "5"
-    },
-    {
-      "id": "agent",
-      "type": "text",
-      "x": -760,
-      "y": 220,
-      "width": 300,
-      "height": 120,
-      "text": "## Agents\nagent-toolbox notification_*\n[[Agent toolbox]]",
-      "color": "5"
-    },
-    {
-      "id": "g",
-      "type": "group",
-      "x": -400,
-      "y": -300,
-      "width": 820,
-      "height": 660,
-      "label": "notification-service :8004",
-      "color": "4"
-    },
-    {
-      "id": "in",
-      "type": "text",
-      "x": -380,
-      "y": -270,
-      "width": 780,
-      "height": 100,
-      "text": "### Doors in\nKafka listener · REST /v1/notifications · MCP /mcp (status, recent, send if switched on)"
-    },
-    {
-      "id": "request",
-      "type": "text",
-      "x": -380,
-      "y": -150,
-      "width": 380,
-      "height": 120,
-      "text": "### RequestNotification\nallowlist · row + outbox in one transaction\n[[Transactional outbox]]"
-    },
-    {
-      "id": "dispatch",
-      "type": "text",
-      "x": 20,
-      "y": -150,
-      "width": 380,
-      "height": 120,
-      "text": "### DispatchNotification\ninsert if absent · skip settled · send\n[[Idempotent consumer]]"
-    },
-    {
-      "id": "domain",
-      "type": "text",
-      "x": -380,
-      "y": 0,
-      "width": 380,
-      "height": 130,
-      "text": "### domain/\nNotification: PENDING → SENDING → SENT | RETRYING → FAILED\nRecipientPolicy"
-    },
-    {
-      "id": "smtp",
-      "type": "text",
-      "x": 20,
-      "y": 0,
-      "width": 380,
-      "height": 130,
-      "text": "### channel/smtp\nMarkdown → HTML + text\npermanent vs temporary failures\n[[Retry and backoff]]"
-    },
-    {
-      "id": "pg",
-      "type": "text",
-      "x": -380,
-      "y": 160,
-      "width": 380,
-      "height": 100,
-      "text": "### PostgreSQL notification.*\nnotifications · outbox"
+      "height": 140,
+      "color": "5",
+      "text": "## homelab-ui Events page\n/api/notifications/v1/…\nlist · retry"
     },
     {
       "id": "kafka",
       "type": "text",
-      "x": 20,
-      "y": 160,
-      "width": 380,
-      "height": 100,
+      "x": -400,
+      "y": -60,
+      "width": 300,
+      "height": 140,
+      "color": "2",
       "text": "### Kafka\nnotifications · notifications.dlq"
     },
     {
-      "id": "mail",
+      "id": "g",
+      "type": "group",
+      "x": -40,
+      "y": -300,
+      "width": 520,
+      "height": 620,
+      "label": "notification-service :8004",
+      "color": "4"
+    },
+    {
+      "id": "intake",
       "type": "text",
-      "x": 520,
-      "y": 0,
-      "width": 260,
+      "x": -20,
+      "y": -270,
+      "width": 480,
+      "height": 110,
+      "text": "### Intake\nlistener → ReceiveNotification\ninsert if absent → PENDING\n[[Idempotent consumer]]"
+    },
+    {
+      "id": "workers",
+      "type": "text",
+      "x": -20,
+      "y": -140,
+      "width": 480,
+      "height": 140,
+      "text": "### Delivery workers\nclaim (SKIP LOCKED + lease) → SENDING\nchannel: target allowed? → connector\nSENT · retry with back-off · FAILED\n[[Retry and backoff]]"
+    },
+    {
+      "id": "channels",
+      "type": "text",
+      "x": -20,
+      "y": 20,
+      "width": 480,
       "height": 130,
-      "text": "## SMTP server\nports 465 / 587\nSecret notification-smtp",
-      "color": "3"
+      "text": "### Channels (config)\nslack → chat connector (bot token)\nemail → mail connector (SMTP)\nChannel → SlackChannel, EmailChannel"
+    },
+    {
+      "id": "rest",
+      "type": "text",
+      "x": -20,
+      "y": 170,
+      "width": 480,
+      "height": 120,
+      "text": "### REST /v1/notifications\nlist · get · retry (your own)\nReapInterruptedDeliveries → FAILED"
+    },
+    {
+      "id": "pg",
+      "type": "text",
+      "x": 540,
+      "y": -300,
+      "width": 300,
+      "height": 140,
+      "color": "3",
+      "text": "### PostgreSQL notification.*\nnotifications (also the delivery queue)"
+    },
+    {
+      "id": "slack",
+      "type": "text",
+      "x": 540,
+      "y": -60,
+      "width": 300,
+      "height": 110,
+      "text": "## Slack Web API\nHTTPS · Secret notification-slack"
+    },
+    {
+      "id": "smtp",
+      "type": "text",
+      "x": 540,
+      "y": 80,
+      "width": 300,
+      "height": 110,
+      "text": "## SMTP server\n465 / 587 · Secret notification-smtp"
     }
   ],
   "edges": [
@@ -135,43 +126,51 @@
     },
     {
       "id": "e2",
-      "fromNode": "ui",
-      "fromSide": "right",
-      "toNode": "in",
-      "toSide": "left",
-      "label": "REST"
-    },
-    {
-      "id": "e3",
-      "fromNode": "agent",
-      "fromSide": "right",
-      "toNode": "in",
-      "toSide": "left",
-      "label": "MCP"
-    },
-    {
-      "id": "e4",
-      "fromNode": "request",
-      "fromSide": "bottom",
-      "toNode": "pg",
-      "toSide": "top",
-      "label": "write"
-    },
-    {
-      "id": "e5",
       "fromNode": "kafka",
-      "fromSide": "top",
-      "toNode": "dispatch",
-      "toSide": "bottom",
+      "fromSide": "right",
+      "toNode": "intake",
+      "toSide": "left",
       "label": "consume"
     },
     {
-      "id": "e6",
-      "fromNode": "smtp",
+      "id": "e3",
+      "fromNode": "intake",
       "fromSide": "right",
-      "toNode": "mail",
+      "toNode": "pg",
+      "toSide": "left",
+      "label": "insert"
+    },
+    {
+      "id": "e4",
+      "fromNode": "workers",
+      "fromSide": "right",
+      "toNode": "pg",
+      "toSide": "left",
+      "label": "claim"
+    },
+    {
+      "id": "e5",
+      "fromNode": "channels",
+      "fromSide": "right",
+      "toNode": "slack",
+      "toSide": "left",
+      "label": "chat.postMessage"
+    },
+    {
+      "id": "e6",
+      "fromNode": "channels",
+      "fromSide": "right",
+      "toNode": "smtp",
       "toSide": "left",
       "label": "send"
+    },
+    {
+      "id": "e7",
+      "fromNode": "ui",
+      "fromSide": "right",
+      "toNode": "rest",
+      "toSide": "left",
+      "label": "REST via Caddy"
     }
   ]
 }

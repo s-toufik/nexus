@@ -2,7 +2,7 @@
 type: index
 project: "[[Notification service]]"
 tags: [guide, index, notification-service]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Notification service guides
@@ -12,6 +12,9 @@ updated: 2026-12-08
 ## Run it
 - [[Notification service - Run it locally]]
 
+## Extend it
+- [[Notification service - Add a channel]]
+
 ## On the homelab
-- Set the mail account and the allowlist: [[Homelab - Manage secrets]] (`notification-smtp`)
+- Set the Slack token and the mail account: [[Homelab - Manage secrets]] (`notification-slack`, `notification-smtp`)
 - Release and deploy: [[Homelab - Release an app]]
