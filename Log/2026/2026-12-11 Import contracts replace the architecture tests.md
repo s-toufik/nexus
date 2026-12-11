@@ -27,10 +27,10 @@ tags: [log, architecture, testing, release]
 
 ## Next
 Replaces the Next list of [[2026-12-11 Tasker becomes one service, notifications on Slack]].
-- [ ] Push pycraftcore (`develop`, `main`, `v8.0.0`); 8.0.0 on PyPI.
-- [ ] Drop the local `uv` sources in tasker-service, notification-service and agent-runtime, relock on PyPI's 8.0.0, then tag agent-runtime 2.4.7, tasker-service 1.0.0 and notification-service 0.2.0.
-- [ ] Create the GitHub repositories of tasker-service and notification-service (Docker Hub secrets) and push them.
-- [ ] Push homelab-ui (`v2.12.0`), homelab-infra, Kitchen Atelier, Agent toolbox and the benchmark.
+- [x] pycraftcore `v8.0.0` on PyPI; its CI `extras` matrix now covers every extra, and skips `runtime.adapter.remote` (the `runtime-remote` extra's) for `runtime` and `runtime-sandbox`.
+- [x] tasker-service, notification-service and agent-runtime locked on PyPI's pycraftcore 8.0.0 (no local `uv` source).
+- [x] Pushed `develop` and `main` everywhere; tags `v2.12.0` (homelab-ui), `v2.4.7` (agent-runtime), `v1.0.0` (tasker-service), `v0.2.0` (notification-service). Kitchen Atelier, Agent toolbox and the benchmark: `main` only, same version.
+- [ ] Check each tag's PUBLISH and CHART are green; make the new charts `charts/tasker-service` and `charts/notification-service` Public.
 - [ ] Create the Slack app (bot scope `chat:write`), invite it to `#alerts`, type the `notification-slack` and `notification-smtp` Secrets.
 - [ ] Run homelab-infra's DevOps guide scenario "Move Tasker from PostgREST to tasker-service (once)" on the server.
 - [ ] Rewrite any saved workflow's JavaScript code cards in Python.
