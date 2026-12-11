@@ -19,7 +19,7 @@ updated: 2026-12-11
    - `DB_POSTGRES_*` (a database migrated by homelab-infra's `db-migrate`), `KAFKA_SERVERS` (`<host>:<port>`), `GATEWAY_SECRET` (16 characters or more).
    - Slack: `SLACK_BOT_TOKEN` (a Slack app's bot token with `chat:write`), `SLACK_DEFAULT_TARGET` (`#alerts`, a channel the bot was invited to).
    - Email, if you want it: `SMTP_*` (your mail account), `EMAIL_DEFAULT_TARGET` (`you@example.com`), `EMAIL_ALLOWED_TARGETS`.
-3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
+3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
 
 ## 2. Run it
 1. Start it:

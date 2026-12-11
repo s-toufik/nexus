@@ -13,7 +13,7 @@ updated: 2026-11-08
 
 ```bash
 make install_dev    # uv sync --group dev --all-extras
-make check          # ruff + ty + pytest
+make check          # ruff + import contracts + ty + pytest
 make test
 make lint / make fix / make format / make typecheck
 uv run pytest --cov=pycraftcore --cov-report=term-missing   # coverage per module

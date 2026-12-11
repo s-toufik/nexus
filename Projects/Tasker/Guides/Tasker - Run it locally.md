@@ -17,7 +17,7 @@ updated: 2026-12-11
 2. Fill in the connections:
    - `cp .env.example .env`
    - `DB_POSTGRES_*` (a database migrated by homelab-infra's `db-migrate`, or the homelab's through a tunnel: [[Homelab - Connect to the databases]]), `KAFKA_SERVERS` (`<host>:<port>`), `GATEWAY_SECRET` (16 characters or more), and `AGENTS` / `AGENT_<NAME>_URL` if you want Agent cards.
-3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
+3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
 
 ## 2. Run it
 1. The sandbox, in its own terminal:

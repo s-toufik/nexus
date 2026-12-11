@@ -29,7 +29,7 @@ src/kitchen_atelier/
     ├── outbound/sql/     ingredient_repository.py — the `kitchen` Postgres schema
     └── outbound/ciqual/  ciqual_source.py, ciqual_parser.py — the bulk CSV/Excel download
 ```
-`bootstrap/application` wires the FastAPI routes; `bootstrap/configuration` and `bootstrap/di` follow the same OmegaConf `root.yml` + `connector`/`operation` profile pattern as agent-runtime and agent-toolbox. `tests/architecture/test_boundaries.py` enforces that `domain/` imports nothing from `adapter/` or a web framework ([[Architecture tests]]).
+`bootstrap/application` wires the FastAPI routes; `bootstrap/configuration` and `bootstrap/di` follow the same OmegaConf `root.yml` + `connector`/`operation` profile pattern as agent-runtime and agent-toolbox. Import-linter contracts in `.importlinter` (`make imports`) enforce that `domain/` imports nothing from `adapter/`, a framework or pycraftcore, and that `application/` imports no transport or storage library ([[Architecture tests]]).
 
 ## The recipe/version model
 A `Recipe` is just a header (id, title, current version number). A `RecipeVersion` is an **immutable snapshot**: version number, saved-at, title, subtitle, course, portions, prep/cook time, its `IngredientLine`s, steps, sensory notes — everything a recipe card shows, all in one document. Nothing is ever edited in place; `SaveRecipeVersion` appends the next version and refuses a save whose `based_on_version` isn't the current latest (`StaleVersion`, HTTP 409) ([[Kitchen Atelier decisions]]).

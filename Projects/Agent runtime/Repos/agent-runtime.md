@@ -27,7 +27,7 @@ updated: 2026-11-15
 | `src/bootstrap/` | Settings, `di/` (`ToolsDI`, `ModelsDI`, `StorageDI`, `WorkflowDI`, `A2aDI`, composed by `AgentDI`), container, `create_agent_application`, the FastAPI API (`router/`, `schema/` in pydantic) |
 | `agents/` | One folder per agent: `agent.yml`, `prompts/<step>.md` |
 | `config/` | `root.yml`, `<env>/connector/`, `operation/`, `server/` |
-| `tests/` | Unit, scenario (two runners), architecture tests |
+| `tests/` | Unit and scenario tests (two runners); the import contracts live in `.importlinter`, at the root |
 | `devops/docker/Dockerfile`, `devops/helm/values.yml` | Image (Granian on 8000) and how it runs on the homelab |
 
 ## How it runs

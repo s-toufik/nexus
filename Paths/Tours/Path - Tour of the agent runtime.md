@@ -153,7 +153,7 @@ return create_app(
 ```
 `create_app` adds the request id middleware, CORS, docs and the base path; `dependencies` is Litestar's DI handing the controller to routes; too many streams → 503.
 
-**Common mistake** — importing LangChain in a step handler "to save time". `tests/architecture/test_boundaries.py` fails the build: the core must not know the libraries.
+**Common mistake** — importing LangChain in a step handler "to save time". the import contracts (`make imports`) fail the build: the core must not know the libraries.
 
 ### Do
 👀 In the repository, one sentence per folder: `domain/workflow/`, `application/step/`, `application/port/outbound/`, `adapter/outbound/langgraph/`, `adapter/outbound/llm/langchain/prompts/`, `src/bootstrap/`.
@@ -207,7 +207,7 @@ List it under `mcp:` in `config/root.yml` and deploy: its tools join the catalog
 |---|---|---|---|
 | Ports and adapters | [[Hexagonal architecture]] | `domain/`, `application/port/`, `adapter/` | [[Path - Design that lasts]] |
 | Composition root | [[Dependency injection]] | `AgentDI`, `create_agent_application` | [[Path - Design that lasts]] |
-| Boundaries enforced by tests | [[Architecture tests]] | `tests/architecture/test_boundaries.py` | [[Path - Design that lasts]] |
+| Boundaries enforced by contracts | [[Architecture tests]] | `.importlinter` | [[Path - Design that lasts]] |
 | Routing, plans, reflection, approval | [[Agent patterns]] | `TurnPolicy`, step handlers | [[Path - Agents]] |
 | Workflow engine with checkpoints | [[LangGraph]] | `adapter/outbound/langgraph/` | [[Path - Agents]] |
 | Context and token budgets | [[LLM fundamentals]] | `max_iterations`, summarize, last 20 tool calls | [[Path - Models]] |

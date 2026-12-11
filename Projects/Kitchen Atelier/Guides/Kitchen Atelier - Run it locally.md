@@ -17,7 +17,7 @@ updated: 2026-11-18
 2. Fill in the connections:
    - `cp .env.example .env`
    - edit `.env`: the Postgres and Mongo connection fields, and `CIQUAL_DATASET_URL` (a data.gouv.fr resource id).
-3. Check: `make check` — raw: lint + typecheck + `uv run pytest -q`.
+3. Check: `make check` — raw: lint + `uv run lint-imports .importlinter` + typecheck + `uv run pytest -q`.
 
 ## 2. Run it
 1. Start the API:

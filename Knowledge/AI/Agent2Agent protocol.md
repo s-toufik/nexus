@@ -49,7 +49,7 @@ Agents built by different teams or vendors need a common way to find each other,
 > `TASK_STATE_INPUT_REQUIRED`, with the plan and the approval prompt in `status.message`. The client sends a new message with the same `taskId` saying "yes"; the same task goes back to `WORKING`, then `COMPLETED` with the answer artifact.
 3. agent-runtime has a `domain/a2a` package. What keeps it from depending on the SDK?
 > [!success]- Answer
-> It holds only our rules about tasks, in plain Python: which task state an `Outcome` gives, when a turn has ended, the agent's profile. The SDK's types (`AgentCard`, `TaskState` protos, `TaskUpdater`) appear only in `adapter/inbound/a2a/`, which translates both ways, and `test_boundaries.py` fails if the domain or the application imports `a2a` or protobuf.
+> It holds only our rules about tasks, in plain Python: which task state an `Outcome` gives, when a turn has ended, the agent's profile. The SDK's types (`AgentCard`, `TaskState` protos, `TaskUpdater`) appear only in `adapter/inbound/a2a/`, which translates both ways, and an import contract fails the build if the domain or the application imports `a2a` or protobuf.
 4. Why use the SDK instead of the small hand-written JSON-RPC server it replaced?
 > [!success]- Answer
 > Less to maintain and nothing to guess: the SDK follows the spec (frame format, error codes, `ListTasks`, `SubscribeToTask`, 0.3 compatibility) and is updated with it. The cost, Starlette under FastAPI, was gone once agent-runtime moved to FastAPI. Our part shrank to the executor, the presenter and the card.

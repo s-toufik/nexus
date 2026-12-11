@@ -12,8 +12,9 @@ updated: 2026-11-08
 **Where:** on your Mac, in `agent-runtime` · **All guides:** [[Agent runtime guides]]
 
 ```bash
-make check        # ruff + ty + pytest
-make test         # unit, scenario and architecture tests: never calls a model
+make check        # ruff + import contracts + ty + pytest
+make imports      # the import-linter contracts in .importlinter
+make test         # unit and scenario tests: never calls a model
 make lint / make format / make typecheck
 ```
 

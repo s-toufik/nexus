@@ -21,7 +21,7 @@ updated: 2026-11-15
 
 ## 2. Let the supervisor call it
 1. Add `<name>` to `peers` in `agents/supervisor/agent.yml`. Nothing in `config/` changes: the supervisor reaches it at `AGENT_<NAME>_URL`, and its database and tasks table are named after it.
-2. Check: `make check` — raw: `uv run ruff check src tests && uv run ty check && uv run pytest -q`.
+2. Check: `make check` — raw: `uv run ruff check src tests && uv run lint-imports .importlinter && uv run ty check && uv run pytest -q`.
 
 ## 3. Try it locally
 1. Start it on its own port:

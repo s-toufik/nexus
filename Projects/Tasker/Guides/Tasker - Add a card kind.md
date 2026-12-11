@@ -28,7 +28,7 @@ Example: a `ticket` card that asks a hypothetical `tickets-service` for an issue
 ## 3. Register it
 1. Add `TicketCard` to `CARD_KINDS` in `src/bootstrap/di/tasker_di.py`, and wire the adapter in the DI.
 2. Add it to `KINDS` in `tests/cards.py`, and write its tests beside the other cards'.
-3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
+3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
 4. Check: `make run` — raw: `uv run granian --interface asgi --factory --host 0.0.0.0 --port 8003 bootstrap.application.tasker_application:create_tasker_application`; `GET /v1/cards` lists `ticket` with its fields; the Tasker palette in homelab-ui shows it.
 
 ## 4. Consume it

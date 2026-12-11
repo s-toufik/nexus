@@ -47,7 +47,7 @@ The wiring only builds and connects objects, one class per kind, each given what
 `AgentDI` loads the agent (`AGENT`, `agents/<name>/`), builds its `PromptBook`, composes them and builds the use cases; the container adds the boot-time state. `create_agent_application` builds the container and the app; routers are built from provider functions (`Callable[[], Service]`) that read the booted container. That's the **composition root** of [[Dependency injection]]: one place where concrete classes are chosen.
 
 ## Boundaries, enforced
-`tests/architecture/test_boundaries.py` imports every module and fails if, for example, the domain imports LangChain, or the application imports a web framework, or one inbound adapter imports another, or anything but `adapter/inbound/a2a/` (the server) and `adapter/outbound/agent/a2a/` (the client) imports the A2A SDK (they share only `adapter/inbound/exception/` and `turn_status.py`) ([[Architecture tests]]). Without that test, layers erode one "quick" import at a time.
+The import-linter contracts in `.importlinter` (`make imports`, also in `make check`, pre-commit and CI) fail the build if, for example, the domain imports LangChain, or the application imports a web framework, or one inbound adapter imports another, or anything but `adapter/inbound/a2a/` (the server) and `adapter/outbound/agent/a2a/` (the client) imports the A2A SDK (they share only `adapter/inbound/exception/` and `turn_status.py`) ([[Architecture tests]]). Without them, layers erode one "quick" import at a time.
 
 ## Boot
 1. Settings from `config/<APP_ENV>/` and env ([[pycraftcore configuration]]), and the agent from `agents/<AGENT>/` ([[Agent runtime agents]]).

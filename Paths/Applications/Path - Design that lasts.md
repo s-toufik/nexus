@@ -21,7 +21,7 @@ updated: 2026-11-10
 | Composition root | `AgentDI`, `ToolboxDI`, homelab-ui's `app.config.ts` |
 | Repository pattern | pycraftcore `AsyncRepository` |
 | Tests with doubles | scripted models; fake MCP sessions |
-| Architecture tests | `tests/architecture/test_boundaries.py` |
+| Architecture tests | import-linter contracts in `.importlinter` |
 
 ## Warm-up (optional)
 1. Which file in agent-runtime decides which model each step uses?
@@ -174,23 +174,33 @@ agent-toolbox/tests/contract/test_tool_parity.py                     same result
 ### Learn
 **Definitions**
 - **Architecture test** — checks the code's structure: forbidden imports per layer ([[Architecture tests]]).
-- **AST** — the parsed structure of source code; the test reads imports from it.
+- **import-linter** — reads every module's imports into a graph and checks it against contracts declared in `.importlinter`, a file at the project's root: `layers`, `forbidden`, `independence`.
 
-**Example from our projects** — agent-runtime's forbidden list for the core (`tests/architecture/test_boundaries.py`, excerpt):
-```python
-FRAMEWORKS = {
-    "fastapi", "litestar", "blacksheep", "starlette", "msgspec", "mcp",
-    "langchain", "langchain_core", "langchain_openai", "langgraph",
-    "pymongo", "pydantic", "httpx", "httpx2",
-}
+**Example from our projects** — agent-runtime's contract for the core (`.importlinter`, excerpt):
+```ini
+[importlinter:contract:the-domain-and-the-application-import-no]
+name = The domain and the application import no framework
+type = forbidden
+source_modules =
+    agent_runtime.domain
+    agent_runtime.application
+forbidden_modules =
+    fastapi
+    starlette
+    mcp
+    langchain
+    langgraph
+    pydantic
+    httpx
+allow_indirect_imports = True
 ```
-The test walks every `.py` file with `ast`, collects `import`/`from` modules, and fails on any of these in the protected layers.
+`uv run lint-imports .importlinter` builds the import graph and marks the contract BROKEN on any of these imports from the protected layers, naming the module and the line.
 
 **Common mistake** — "just one import" in the domain to save time: the next one is easier, and layers erode silently.
 
 ### Do ✋
 1. Add `import langgraph` at the top of `src/agent_runtime/domain/workflow/conditions.py`.
-2. `uv run pytest tests/architecture -q` → fails, naming the file and import.
+2. `uv run lint-imports .importlinter` → "The domain and the application import no framework BROKEN", naming the file, the import and its line.
 3. Undo: `git restore src/agent_runtime/domain/workflow/conditions.py`.
 
 **Milestone:** you can explain why our services are hexagonal, show each ring, and prove a boundary is enforced.

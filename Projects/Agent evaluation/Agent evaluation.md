@@ -24,7 +24,7 @@ A **case** is a short conversation of `Say(message, checks)`; checks run cheapes
 ## How it's built
 | Part | Technology | Note |
 |---|---|---|
-| Cases and checks | Plain Python dataclasses, ports-and-adapters, enforced by an architecture test | [[Hexagonal architecture]] |
+| Cases and checks | Plain Python dataclasses, ports-and-adapters, enforced by import contracts | [[Hexagonal architecture]] |
 | Agent client | `HttpAgent`: `POST` + SSE parsing | [[Server-sent events]] |
 | Judge | `LangChainJudge`: `ChatOpenAI`, any OpenAI-compatible provider, structured output | [[LLM evaluation]] |
 | Reports | JSON (raw), Markdown (per kind and overall), a verbose per-kind log | |

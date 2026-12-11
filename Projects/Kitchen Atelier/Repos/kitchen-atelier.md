@@ -22,7 +22,7 @@ updated: 2026-11-19
 | `src/kitchen_atelier/adapter/outbound/ciqual/` | the CIQUAL CSV/Excel download + parser |
 | `src/bootstrap/` | configuration, DI, the FastAPI app, the refresh job's CLI entrypoint |
 | `devops/docker/`, `devops/helm/values.yml` | the image, and its chart values (port 8002, env, the weekly CronJob) |
-| `tests/architecture/` | `test_boundaries.py` — no adapter import in `domain/` |
+| `.importlinter` | Import contracts: the layers, no framework or pycraftcore in `domain/`, no transport or storage in `application/` ([[Architecture tests]]) |
 
 ## How it runs
 `make run` (`uv run granian …`) serves the FastAPI app on `:8002`. Config follows [[pycraftcore]]'s `root.yml` + `connector`/`operation` profile pattern, same as agent-runtime and agent-toolbox.

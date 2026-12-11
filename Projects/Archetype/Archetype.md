@@ -29,7 +29,9 @@ src/<package>/
 |---|---|---|
 | Ports describe | business capabilities ("save an order", "get a price") | generic technical capabilities ("cache", "lock", "retry") |
 | Owned by | the application | infrastructure (reusable across apps — what [[pycraftcore]] became) |
-Dependency flow: core → ports (contracts) ← adapters → external technologies. The README's note matters: the folders *document* the design; what makes it real is **dependency direction**, ownership of abstractions and boundaries enforced in code ([[Architecture tests]]).
+Dependency flow: core → ports (contracts) ← adapters → external technologies. The README's note matters: the folders *document* the design; what makes it real is **dependency direction**, ownership of abstractions and boundaries enforced in code ([[Architecture tests]]). In the Python services those boundaries are import-linter contracts in `.importlinter`, checked by `make imports`, pre-commit and CI.
+
+- **Drawing:** [[Python projects - Import contracts with import-linter.excalidraw|Import contracts with import-linter]], in `Excalidraw/`: the layers every service keeps and each project's own contracts.
 
 ## What a generated project gets
 | | Python | C++ | Rust |

@@ -28,7 +28,7 @@ A tiny API for your reading list (it could feed [[Sources]] one day).
 3. Application: use cases (`AddItem`, `ListItems`, `ChangeStatus`, `FollowChanges`) and ports (`ItemRepository`, `ChangeFeed`).
 4. Adapters: SQLite via pycraftcore `repository`; the API with `pycraftcore.web_litestar` (`create_app`, `actuator_router`, `event_stream`, `with_heartbeat`).
 5. Configuration with pycraftcore: a database connector, a server entry with `base_path`, `docs`.
-6. Tests: unit tests with a fake repository; one architecture test (domain and application import no framework); one API test.
+6. Tests: unit tests with a fake repository; import-linter contracts in `.importlinter` (domain and application import no framework); one API test.
 
 ## Done when
 - `make check` is green.

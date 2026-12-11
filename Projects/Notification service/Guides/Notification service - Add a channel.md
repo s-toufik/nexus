@@ -17,7 +17,7 @@ Example: a second Slack workspace, `ops`.
 2. In `config/<APP_ENV>/server/asgi.yml`, under `parameters.channels`, add `ops: {kind: slack, connector: slack_ops, default_target: '#ops', allowed_targets: '#ops'}`.
 3. Add the variables to `.env.example` and `devops/helm/values.yml`; the token comes from a Secret ([[Homelab - Manage secrets]]).
 4. Add `ops` to tasker-service's `NOTIFICATION_CHANNELS`, so Notification cards offer it.
-5. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass; a card with channel `ops` is `SENT`.
+5. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass; a card with channel `ops` is `SENT`.
 
 ## B. A new kind
 Example: `discord`.

@@ -38,7 +38,7 @@ A tool's `input_model` / `output_model` are pydantic; field descriptions become 
 Direct calls and calls from sandboxed code go through the same `InvokeToolUseCase`, so they return the same thing; `tests/contract/test_tool_parity.py` proves it. The request id (`X-Request-ID`) follows sandboxed calls too, so logs of one conversation line up.
 
 ## Boundaries
-`tests/architecture/test_boundaries.py`: no agent, LangChain or LangGraph imports; no framework in the domain; no transport in the application ([[Architecture tests]]).
+Import-linter contracts in `.importlinter` (`make imports`): no agent, LangChain or LangGraph imports; no framework in the domain; no transport in the application ([[Architecture tests]]).
 
 ## Edge cases
 - **Allowed hosts:** only requests whose `Host` matches `TOOLBOX_URL` (or `TOOLBOX_EXTRA_ALLOWED_HOSTS`) are accepted → `421 Invalid Host header` otherwise ([[Model Context Protocol]]).

@@ -22,7 +22,7 @@ updated: 2026-12-11
 | `src/tasker_service/adapter/outbound/` | PostgreSQL repositories and the schedule book, the outbox writer, the httpx caller, the sandbox client, the A2A gateway, the clock |
 | `src/bootstrap/` | configuration, DI (`TaskerDI` with `CARD_KINDS`, storage, messaging), `TaskerContainer` (use cases, `boot()`), the FastAPI app and its routers |
 | `devops/docker/`, `devops/helm/values.yml` | the image (service and sandbox), and its chart values (port 8003, env, NetworkPolicy) |
-| `tests/architecture/` | the import rules between layers |
+| `.importlinter` | the import rules between layers, checked by `make imports` |
 
 ## How it runs
 `make run` serves the API on `:8003`; `boot()` starts the outbox relay, the schedule ticker, `RUN_WORKERS` run workers, the lease reaper and two retention jobs beside it. `make sandbox` serves the code sandbox on `127.0.0.1:8090` ([[Tasker run lifecycle]]). Config follows [[pycraftcore]]'s `root.yml` + `connector`/`operation` pattern.

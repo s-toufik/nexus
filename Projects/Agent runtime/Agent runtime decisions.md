@@ -100,8 +100,8 @@ Newest first.
 - **Decision:** answers that aren't plain direct answers are reviewed against the request; a rejection sends feedback for at most `max_reflection_retries` rewrites, within the step budget.
 - **Why:** catches answers that ignore part of the request; the bound keeps cost and latency finite.
 
-## Hexagonal layers, enforced by a test
-- **Decision:** domain and application free of LangChain, LangGraph, MCP, web frameworks; adapters at the edge; `test_boundaries.py`.
+## Hexagonal layers, enforced by import contracts
+- **Decision:** domain and application free of LangChain, LangGraph, MCP, web frameworks; adapters at the edge; import-linter contracts in `.importlinter` (since 2026-12-11; before, `tests/architecture/test_boundaries.py`).
 - **Why:** frameworks in AI move fast; the agent's logic shouldn't move with them.
 
 ## Streaming over SSE, events with an outcome

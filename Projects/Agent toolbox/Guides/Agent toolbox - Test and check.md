@@ -12,7 +12,8 @@ updated: 2026-11-08
 **Where:** on your Mac, in `agent-toolbox` · **All guides:** [[Agent toolbox guides]]
 
 ```bash
-make check        # ruff + ty + pytest
+make check        # ruff + import contracts + ty + pytest
+make imports      # the import-linter contracts in .importlinter
 make test
 make lint / make format / make typecheck
 ```
