@@ -56,6 +56,6 @@ In `Excalidraw/`, to open with the Excalidraw plugin:
 [[Transactional outbox]] · [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Forward authentication]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
 
 ## Where it stands (2026-12-11)
-- **tasker-service 1.0.0, built, not yet released or deployed.** It replaces tasker-api and tasker-executor, which were never deployed. Released together with pycraftcore 8.0.0, notification-service 0.2.0 and homelab-ui 2.12.0; the move off PostgREST is a once-only scenario in homelab-infra's DevOps guide ([[Homelab decisions]]).
+- **tasker-service 1.0.1, released, not yet deployed.** 1.0.0 could not save a workflow: it wrote its state in lower case, and the table accepts only `ACTIVE`, `PAUSED` and `ARCHIVED`. It replaces tasker-api and tasker-executor, which were never deployed. Released together with pycraftcore 8.0.0, notification-service 0.2.0 and homelab-ui 2.12.0; the move off PostgREST is a once-only scenario in homelab-infra's DevOps guide ([[Homelab decisions]]).
 - **Workflows saved before** are converted by migration `014`: blocks become cards, groups keep their inner cards. JavaScript code blocks need rewriting in Python.
 - **Next:** see the [[Log]].
