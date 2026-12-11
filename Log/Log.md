@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-11 Tasker becomes one service, notifications on Slack]]
 - [[2026-12-08 Tasker runs on the server]]
 - [[2026-12-06 Toolbox and profile catch up]]
 - [[2026-12-06 Store products reach the page]]

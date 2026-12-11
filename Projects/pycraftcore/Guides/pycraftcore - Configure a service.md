@@ -2,7 +2,7 @@
 type: guide
 project: "[[pycraftcore]]"
 tags: [guide, pycraftcore]
-updated: 2026-11-15
+updated: 2026-12-11
 ---
 
 # pycraftcore - Configure a service
@@ -108,7 +108,7 @@ server = config.server.asgi("weather-api")  # AsgiServer
   | `timeout`: seconds to reach the server (default 5) | `collections`: tables or collections by role, read with `operation.collection("events")` |
   | `pool`: `min` and `max` only (default 1 and 1) | `ttl`: seconds the data is kept (optional); `parameters`: the rest |
 
-- A database connector, its pool and a database operation refuse unknown keys: a 5.x `default_name`, `pool.timeout_ms` or `pool.ttl` fails at load and names the key to move.
+- Every connector, operation and server refuses unknown keys (since 8.0.0): a 5.x `default_name`, `pool.timeout_ms` or `pool.ttl`, or a misspelled key, fails at load and names its path.
 - An A2A connector (`type: a2a`: `base_url`, `timeout`, `binding` `JSONRPC` / `HTTP+JSON` / `GRPC`) describes an A2A agent's endpoint, whether the service calls it or serves it; an A2A operation points at it with its `parameters`.
 - `log` and `server` are required, like `connector` and `operation`. A service that serves no HTTP API writes `server: {}`.
 

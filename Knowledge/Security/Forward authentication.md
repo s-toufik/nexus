@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: intermediate
 tags: [concept, security, networking]
-updated: 2026-11-08
+updated: 2026-12-11
 ---
 
 # Forward authentication
@@ -27,10 +27,10 @@ client ─► proxy ── subrequest with the client's headers/cookie ──►
 - Caddy `forward_auth oauth2-proxy:4180 { uri /oauth2/auth }` in snippets `signed_in_page` (redirect), `signed_in_api` (401), `admin_only` (role check) ([[Homelab gateway and sign-in]]).
 - oauth2-proxy runs with `--upstream=static://202`: it proxies nothing, it only answers.
 - `strip_identity` removes `Remote-User`, `X-Auth-Request-*`, `X-Gateway-Secret` from every client request.
-- PostgREST (issues), tasker-api and notification-service trust `Remote-User` *only* together with a secret only Caddy knows ([[Homelab data]], [[Tasker access and cards]]).
+- PostgREST (issues), tasker-service and notification-service trust `Remote-User` *only* together with a secret only Caddy knows ([[Homelab data]], [[Tasker access and cards]]).
 
 ## Pitfalls we met
-- An endpoint reachable *without* going through the proxy bypasses everything. Backends must not be reachable directly — NetworkPolicy, or a shared secret like the one Caddy adds for tasker-api.
+- An endpoint reachable *without* going through the proxy bypasses everything. Backends must not be reachable directly — NetworkPolicy, or a shared secret like the one Caddy adds for tasker-service.
 
 ## Check yourself
 1. What happens if the proxy forgets to strip `Remote-User`?

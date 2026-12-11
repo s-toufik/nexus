@@ -3,7 +3,7 @@ type: concept
 domain: Data
 level: intermediate
 tags: [concept, data, postgresql, security]
-updated: 2026-11-14
+updated: 2026-12-11
 ---
 
 # PostgreSQL roles and privileges
@@ -23,8 +23,8 @@ updated: 2026-11-14
 - Attributes: `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `BYPASSRLS` — avoid them for apps.
 
 ## In our projects
-- CloudNativePG creates and maintains the roles declared in `repository/postgres/values.yaml.gotmpl`: `issues_web` (NOLOGIN), `postgrest` (LOGIN, NOINHERIT, member of `issues_web`), `keycloak` and `agent_runtime` (each the owner of its database), `mcp` (`pg_read_all_data`, + `pg_write_all_data` if write is on), and one login per backend service: `kitchen_atelier`, `tasker_api`, `notification_service` ([[Homelab data]]).
-- The service roles get rows, not the schema: migration `013` gives `tasker_api` `USAGE` on `tasker` and DML on its tables, and sets it `NOBYPASSRLS`; the migrations themselves run as `postgres`, so a service can't alter its own tables.
+- CloudNativePG creates and maintains the roles declared in `repository/postgres/values.yaml.gotmpl`: `issues_web` (NOLOGIN), `postgrest` (LOGIN, NOINHERIT, member of `issues_web`), `keycloak` and `agent_runtime` (each the owner of its database), `mcp` (`pg_read_all_data`, + `pg_write_all_data` if write is on), and one login per backend service: `kitchen_atelier`, `tasker_service`, `notification_service` ([[Homelab data]]).
+- The service roles get rows, not the schema: migration `014` gives `tasker_service` `USAGE` on `tasker` and DML on its tables, and sets it `NOBYPASSRLS`; the migrations themselves run as `postgres`, so a service can't alter its own tables.
 - `REVOKE ALL ON SCHEMA <schema> FROM PUBLIC` before any grant, and `REVOKE CREATE ON SCHEMA public FROM PUBLIC` (migration `005`).
 - Your own apps use `homelab` (owner of database `homelab`) or, better, a role of their own ([[Homelab - Connect to the databases#Give an app its own PostgreSQL user]]).
 

@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: beginner
 tags: [concept, security]
-updated: 2026-11-08
+updated: 2026-12-11
 ---
 
 # Least privilege and defence in depth
@@ -22,7 +22,7 @@ Every system has bugs. The question isn't "can it be broken?" but "what can an a
 
 ## In our projects
 Look at one example from every layer in [[Homelab security model]]. Two highlights:
-- Issue reports: Caddy's sign-in, *plus* a gateway secret checked in PostgreSQL, *plus* row-level security ([[Row-level security]]). Tasker's data: Caddy's sign-in and page role, *plus* the gateway secret checked by tasker-api, *plus* its owner-or-admin rule, *plus* a database role that can't change the schema ([[Tasker access and cards]]).
+- Issue reports: Caddy's sign-in, *plus* a gateway secret checked in PostgreSQL, *plus* row-level security ([[Row-level security]]). Tasker's data: Caddy's sign-in and page role, *plus* the gateway secret checked by tasker-service, *plus* its owner-or-admin rule, *plus* a database role that can't change the schema ([[Tasker access and cards]]).
 - The agent's code: NetworkPolicy fence, *plus* read-only database accounts, *plus* read-only MCP server modes ([[Homelab LLM and agent]]).
 
 ## Check yourself

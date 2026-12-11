@@ -28,7 +28,7 @@ updated: 2026-12-11
 `make run` serves the API on `:8003`; `boot()` starts the outbox relay, the schedule ticker, `RUN_WORKERS` run workers, the lease reaper and two retention jobs beside it. `make sandbox` serves the code sandbox on `127.0.0.1:8090` ([[Tasker run lifecycle]]). Config follows [[pycraftcore]]'s `root.yml` + `connector`/`operation` pattern.
 
 ## How it's released
-Tag on `main` → image (amd64 + arm64) + kube-charts `app` chart → `apps.taskerService` in homelab-infra's `versions.yaml` → `make apply R=tasker-service` ([[Homelab - Release an app]]). Until pycraftcore 7.3.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
+Tag on `main` → image (amd64 + arm64) + kube-charts `app` chart → `apps.taskerService` in homelab-infra's `versions.yaml` → `make apply R=tasker-service` ([[Homelab - Release an app]]). Until pycraftcore 8.0.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
 
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Dependency injection]] · [[Transactional outbox]] · [[Event-carried state transfer]] · [[Kafka]] · [[Forward authentication]] · [[ASGI]] · [[pycraftcore]]

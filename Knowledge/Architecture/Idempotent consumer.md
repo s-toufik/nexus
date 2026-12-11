@@ -3,7 +3,7 @@ type: concept
 domain: Architecture
 level: intermediate
 tags: [concept, architecture, messaging]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Idempotent consumer
@@ -24,9 +24,9 @@ Kafka redelivers after a consumer crash or a rebalance; an outbox relay republis
 - Kafka's idempotent producer and transactions stop duplicates *inside Kafka*; they don't cover your database or an email.
 
 ## In our projects
-- [[Notification service]]: the event's `subject` is the notification id; `INSERT … ON CONFLICT (id) DO NOTHING`, then a `SENT` or `FAILED` notification is skipped ([[Notification service delivery]]).
-- [[tasker-executor]] gives each card `uuid5(task/run/block path)`: a card delivered twice is one notification; a new run is a new card ([[Tasker access and cards]]).
-- [[tasker-api]] ignores a progress report for a run that has already settled (`TaskRun`'s transitions), so a late or repeated `finished` changes nothing.
+- [[Notification service]]: the event's `subject` is the notification id; `INSERT … ON CONFLICT (id) DO NOTHING`, so only the first copy is ever queued for delivery ([[Notification service delivery]]).
+- [[tasker-service]] gives each Notification card's request `uuid5(run id/card path)`: a replayed event is one notification; a new run is a new one ([[Tasker access and cards]]).
+- [[tasker-service]] settles a run only if it is still `RUNNING`, so a late cancel and the worker's own result never both count ([[Tasker run lifecycle]]).
 
 ## Pitfalls we met
 - **Random ids per send** defeat the whole thing: the retry looks like a new message. The id must come from the cause.

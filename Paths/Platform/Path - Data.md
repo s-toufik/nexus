@@ -4,7 +4,7 @@ track: Platform
 time: ~9 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-11
 ---
 
 # Path - Data
@@ -16,7 +16,7 @@ updated: 2026-11-10
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| One role per app, least privilege | PostgreSQL roles `postgrest`, `issues_web`, `tasker_api`, `keycloak`, `mcp` |
+| One role per app, least privilege | PostgreSQL roles `postgrest`, `issues_web`, `tasker_service`, `keycloak`, `mcp` |
 | Authorisation in the database | RLS on `issues.reports` |
 | A REST API from a schema | PostgREST over `issues` |
 | Versioned schema changes | dbmate migrations `001`, `002`, … |
@@ -56,9 +56,9 @@ roles:
     login: true
     inRoles: [pg_read_all_data{{ if .Values.mcp.postgres.write }}, pg_write_all_data{{ end }}]
     passwordSecret: { name: pg-role-mcp }
-  - name: tasker_api
+  - name: tasker_service
     login: true
-    passwordSecret: { name: pg-role-tasker-api }
+    passwordSecret: { name: pg-role-tasker-service }
 ```
 and the grants (`repository/db-migrate/migrations/007_create_issues_schema.sql`, excerpt):
 ```sql
@@ -69,14 +69,14 @@ GRANT SELECT, INSERT, UPDATE ON issues.reports TO issues_web;
 1. `issues_web` can't log in: it's a set of rights PostgREST *becomes*.
 2. `postgrest` logs in with nothing (`inherit: false`) and switches to `issues_web` per request.
 3. `mcp` reads everything (and writes rows only when the switch says so).
-4. `tasker_api` is an ordinary app role: it logs in as itself and gets rights on schema `tasker` only (migration `013`); the app checks who may see what ([[Tasker]]).
+4. `tasker_service` is an ordinary app role: it logs in as itself and gets rights on schema `tasker` only (migration `014`); the app checks who may see what ([[Tasker]]).
 5. `REVOKE … FROM PUBLIC` — by default every role could use a new schema's objects; we close it.
 
 **Common mistake** — every app using the owner or `postgres`: one leaked password exposes everything.
 
 ### Do
 1. 👀 `make psql`, `\du`, `\dn+ issues`.
-2. 👀 `SELECT rolname, rolinherit FROM pg_roles WHERE rolname IN ('postgrest','issues_web','mcp','tasker_api');`
+2. 👀 `SELECT rolname, rolinherit FROM pg_roles WHERE rolname IN ('postgrest','issues_web','mcp','tasker_service');`
 
 ### Check
 1. Why is `postgrest` `NOINHERIT`?

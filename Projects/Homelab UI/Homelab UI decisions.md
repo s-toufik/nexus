@@ -2,14 +2,22 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Homelab UI decisions
 
 Newest first.
 
+## 2026-12-11 — The page draws cards from the service's catalog
+- **Context:** the page knew every block kind (labels, forms, defaults, ports), so a new kind meant a change in homelab-ui and in the backend, released together.
+- **Decision:** the page reads `GET /v1/cards` once (`CardCatalogStore`) and builds the palette, the inspector's fields (`app-card-field` per field type) and the Rete ports from it. Tasks and Tasks page are gone: a workflow's Trigger card says manual or schedule, and the Workflows page lists, runs, pauses, archives and deletes them. Admin reuses the same table without Edit and Run now ([[Tasker decisions]]).
+- **Why:** one source of truth for what a card is; a new kind ships from tasker-service alone.
+- **Alternatives:** generate TypeScript types from the OpenAPI document (still a UI release per kind); keep the kinds hard-coded.
+- **Consequences:** an unknown field type falls back to a text input; the page waits for the catalog before drawing the canvas.
+
 ## 2026-12-08 — Tasker runs on the server; the page edits and follows
+- **Updated (2026-12-11):** tasker-service replaces tasker-api and tasker-executor; runs start with `POST /v1/workflows/{id}/runs` or `POST /v1/runs` (draft); the Tasks tab became Workflows.
 - **Context:** Tasker ran graphs in the browser: a run died with the tab, nothing could be scheduled, HTTP blocks reached only what the browser reached, and a Notification or Agent block would have needed the browser to hold credentials it shouldn't.
 - **Decision:** the page sends the graph to tasker-api (`POST /v1/tasks`) and follows the run (`GET /v1/runs/{id}` every 1.5 s, up to 20 minutes) through `RunLauncher`; Tasks, Events and Admin tabs list tasks, schedules, runs and notifications. Code blocks become Python, run in tasker-executor's sandbox. The browser engine (`graph-execution.ts`, the runners, `BlockExecutor`) is gone ([[Tasker decisions]]).
 - **Why:** runs outlive the tab, schedules exist, and the browser holds no more than the user's session.

@@ -1,7 +1,7 @@
 ---
 type: index
 tags: [index]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Projects
@@ -14,7 +14,7 @@ What we build, and why. One folder per project: its note (start there), a canvas
 | [[Homelab]] | The home server on Kubernetes: gateway and sign-in, data, observability, local LLMs, all deployed as one release train | [[Homelab guides]] |
 | [[Homelab UI]] | The front door: every tool as a page, the agent beside every page, Tasker, Kitchen | [[Homelab UI guides]] |
 | [[Kitchen Atelier]] | The recipe/nutrition API behind homelab-ui's Kitchen page: versioned recipes in MongoDB, a CIQUAL-backed ingredient catalog in PostgreSQL | [[Kitchen Atelier guides]] |
-| [[Tasker]] | Runs homelab-ui's Tasker workflows on the server: tasker-api (owners, tasks, schedules, runs) and tasker-executor (graphs only), joined by Kafka | [[Tasker guides]] |
+| [[Tasker]] | Runs homelab-ui's Tasker workflows on the server: tasker-service stores them, schedules them and runs their cards with a pool of run workers | [[Tasker guides]] |
 | [[Notification service]] | Sends notifications (email) and tracks their delivery; asked for over Kafka, REST or MCP | [[Notification service guides]] |
 
 ## The agent

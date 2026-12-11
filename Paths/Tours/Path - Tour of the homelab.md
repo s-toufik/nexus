@@ -170,7 +170,7 @@ A setting comes from four layers, each overriding the one before: kube-charts' `
 - **Row-level security (RLS)** — the database filters rows per user on every query.
 
 **How it works**
-Every browser request: Caddy strips forged identity headers → asks oauth2-proxy → if signed out, Keycloak's sign-in page → a session cookie → Caddy forwards to the tool with `Remote-User`. For Tasker: Caddy adds a secret, the user and their groups → tasker-api checks the secret and shows only that user's rows.
+Every browser request: Caddy strips forged identity headers → asks oauth2-proxy → if signed out, Keycloak's sign-in page → a session cookie → Caddy forwards to the tool with `Remote-User`. For Tasker: Caddy adds a secret, the user and their groups → tasker-service checks the secret and shows only that user's rows.
 
 **Example from our projects** — the Tasker route in `gateway/caddy/Caddyfile`:
 ```text
@@ -181,7 +181,7 @@ handle_path /api/tasker/* {
     import no_cross_site_writes
     @tasker_admin path /v1/admin /v1/admin/*
     import admin_only @tasker_admin
-    reverse_proxy tasker-api:8003 {
+    reverse_proxy tasker-service:8003 {
         header_up X-Gateway-Secret {$TASKER_GATEWAY_SECRET}
         header_up -Authorization
         header_up -Cookie
@@ -191,15 +191,15 @@ handle_path /api/tasker/* {
 1. `handle_path` — matches `/api/tasker/…` and strips that prefix before forwarding.
 2. `page_access` — only admins and people given the Tasker page get through; `@blocked` keeps everything but the API and its health check out.
 3. `no_cross_site_writes` — a change needs the `X-Homelab-Request` header another site can't send ([[CSRF]]); `admin_only` keeps `/v1/admin` to admins.
-4. `X-Gateway-Secret` — a secret only Caddy holds (from Secret `tasker-gateway`); tasker-api refuses requests without it.
-5. `-Authorization`, `-Cookie` — the client's credentials never reach tasker-api.
+4. `X-Gateway-Secret` — a secret only Caddy holds (from Secret `tasker-gateway`); tasker-service refuses requests without it.
+5. `-Authorization`, `-Cookie` — the client's credentials never reach tasker-service.
 
 **Common mistake** — trusting a header the client could set. That's why `strip_identity` removes `Remote-User` from every incoming request before anything else.
 
 ### Check
-1. Why can't someone on the tailnet call tasker-api directly and read your workflows?
+1. Why can't someone on the tailnet call tasker-service directly and read your workflows?
 > [!success]- Answer
-> Its NetworkPolicy lets only Caddy in on `:8003`; and even then, tasker-api answers 401 unless `X-Gateway-Secret` matches the secret only Caddy holds, then shows only the rows whose `owner` is the user Caddy set (or everything to an admin).
+> Its NetworkPolicy lets only Caddy in on `:8003`; and even then, tasker-service answers 401 unless `X-Gateway-Secret` matches the secret only Caddy holds, then shows only the rows whose `owner` is the user Caddy set (or everything to an admin).
 
 **You can now:** explain how one sign-in protects every tool and every account's data. Deep dives: [[Homelab gateway and sign-in]] · [[Homelab data]].
 

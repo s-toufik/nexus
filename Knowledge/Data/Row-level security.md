@@ -3,7 +3,7 @@ type: concept
 domain: Data
 level: intermediate
 tags: [concept, data, postgresql, security]
-updated: 2026-11-08
+updated: 2026-12-11
 ---
 
 # Row-level security
@@ -30,7 +30,7 @@ CREATE POLICY owner_only ON t FOR ALL TO app_role
 - The issue reports: `reporter = issues.current_username()` on insert, for role `issues_web`; reading is open to that role and kept to admins by Caddy ([[Homelab data]]).
 - `current_username()` reads `remote-user` from PostgREST's `request.headers` — set by Caddy, from the signed-in session; `check_request()` first proves the request came through Caddy (the gateway secret).
 - `reporter` defaults to the current user, so the UI never sends it.
-- Tasker had owner-only policies until tasker-api took its tables (migration `014` dropped them): the owner-or-admin rule now lives in the service ([[Tasker access and cards]]).
+- Tasker had owner-only policies until tasker-service took its tables (migration `013` dropped them): the owner-or-admin rule now lives in the service ([[Tasker access and cards]]).
 
 ## Pitfalls we met
 - An RLS policy is only as trustworthy as the identity it reads: that's why the gateway secret exists.

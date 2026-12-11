@@ -2,10 +2,17 @@
 type: decisions
 project: "[[pycraftcore]]"
 tags: [pycraftcore, decisions]
-updated: 2026-12-06
+updated: 2026-12-11
 ---
 
 # pycraftcore decisions
+
+## 2026-12-11 — Configuration models are plain; the boundary is strict
+- **Context:** some configuration models carried pydantic in them (`__pydantic_config__` to refuse unknown keys, a pydantic discriminator on MCP tools), and only those refused a misspelled key; the others ignored it silently.
+- **Decision:** every model in `application_configuration/model` is a plain dataclass that checks its own rules in `__post_init__`; pydantic stays in the adapter's schema, which parses the YAML into the models and refuses unknown keys everywhere (`extra="forbid"` there, inherited by every nested model). A test keeps pydantic out of the models.
+- **Why:** the models are the library's domain: they shouldn't depend on a parsing framework, and one rule at the boundary is simpler than a flag per class.
+- **Alternatives:** keep the flag on a few models (inconsistent: a typo in an API connector went unnoticed); write a parser without pydantic (a lot of code for what the adapter already does well).
+- **Consequences:** 8.0.0, a major version: a config with a stray key now fails at load, with its path. An MCP tool error now says `McpTool` where it said `wrapper`.
 
 ## 2026-11-25 — MCP gets ports too, framework-free first
 - **Context:** [[Agent runtime]] and [[Agent toolbox]] both talked to the official MCP SDK directly, each with its own retry and session handling.

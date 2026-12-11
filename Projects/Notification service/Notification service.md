@@ -33,7 +33,7 @@ updated: 2026-12-11
 | Storage | PostgreSQL, schema `notification` in `homelab` | `notifications`, also the delivery queue ([[Homelab data]]) |
 | Messaging | Kafka `notifications` (+ `.dlq`) | [[Kafka]] |
 | Channels | Slack Web API over HTTPS; SMTP on 465/587 | Secrets `notification-slack` and `notification-smtp` |
-| Shared code | [[pycraftcore]] 7.3 | `chat` (Slack), `mail` (SMTP), `work_queue`, `scheduling`, `messaging`, the gateway identity middleware |
+| Shared code | [[pycraftcore]] 8.0 | `chat` (Slack), `mail` (SMTP), `work_queue`, `scheduling`, `messaging`, the gateway identity middleware |
 | Seen in | [[Homelab UI]]'s Tasker Events page | list, retry |
 | Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=notification-service` |
 

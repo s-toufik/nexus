@@ -3,7 +3,7 @@ type: concept
 domain: Architecture
 level: intermediate
 tags: [concept, architecture, messaging]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Transactional outbox
@@ -27,9 +27,8 @@ A service that saves a row and publishes an event does two writes to two systems
 - The other way to do it is change-data-capture (Debezium reads the database's log): no polling, but another system to run.
 
 ## In our projects
-- [[pycraftcore]] 7.2's `outbox` module: write the event with your data in `repository.transaction()`, and `OutboxRelay` publishes it through the `messaging` publisher.
-- [[tasker-api]]: run orders and cancellations (`tasker.outbox`), purged after 7 days ([[Tasker run lifecycle]]).
-- [[notification-service]]: notifications asked for over REST or MCP (`notification.outbox`) ([[Notification service delivery]]).
+- [[pycraftcore]]'s `outbox` module: write the event with your data in `repository.transaction()`, and `OutboxRelay` publishes it through the `messaging` publisher.
+- [[tasker-service]]: the notifications its cards ask for (`tasker.outbox`), purged after 7 days; Kafka can be down while a run goes on ([[Tasker run lifecycle]]).
 
 ## Pitfalls we met
 - **"Published" isn't "processed".** A row marked published only means Kafka accepted it; a run can still sit `QUEUED` if no executor reads the topic.

@@ -3,7 +3,7 @@ type: concept
 domain: Architecture
 level: intermediate
 tags: [concept, architecture, messaging]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Event-carried state transfer
@@ -24,8 +24,7 @@ With a bare-id event ("run 42 was requested"), every consumer calls the producer
 - **Only what readers need.** Not the whole database row: secrets and data the reader shouldn't see stay out.
 
 ## In our projects
-- [[Tasker]]: `task.run.requested` carries the whole sealed graph and the timeout, so [[tasker-executor]] never calls tasker-api; `task.block.finished` carries the block's output (over 256 KiB, a preview).
-- A Notification card carries the whole message, recipients already addressed, so [[Notification service]] needs nothing else ([[Tasker access and cards]]).
+- A Notification card's `notification.requested` carries the whole message: channel, target, subject, body, format, owner and where it came from, so [[Notification service]] never calls [[tasker-service]] ([[Tasker access and cards]]).
 - Chosen over reference-based events, which needed too many calls between services ([[Tasker decisions]]).
 
 ## Pitfalls we met
@@ -39,9 +38,9 @@ With a bare-id event ("run 42 was requested"), every consumer calls the producer
 2. What does a state-carrying event cost you?
 > [!success]- Answer
 > Bigger messages, copies of the same data in several services (which may be stale), and a shape that readers depend on, so it must evolve carefully.
-3. Why does a run use the graph as it was when requested, even if the task was edited a second later?
+3. A workflow's owner edits the Notification card's body while the notification waits in Kafka. Which body is sent?
 > [!success]- Answer
-> The order carries its own copy of the graph. The executor never reads the task, so the edit only affects the next run.
+> The one in the event: it carries its own copy of the message. notification-service never reads the workflow, so the edit only affects the next run.
 
 ## Go further
 - [Martin Fowler: What do you mean by "Event-Driven"?](https://martinfowler.com/articles/201701-event-driven.html)

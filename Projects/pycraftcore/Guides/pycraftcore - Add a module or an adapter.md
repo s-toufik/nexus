@@ -2,7 +2,7 @@
 type: guide
 project: "[[pycraftcore]]"
 tags: [guide, pycraftcore]
-updated: 2026-11-08
+updated: 2026-12-11
 ---
 
 # pycraftcore - Add a module or an adapter
@@ -30,7 +30,7 @@ Not every module needs every folder: add a folder when it has something to hold.
 
 - Services import the **port** and receive an adapter; they never construct a third-party client themselves.
 - Adapters are thin: they translate between the port and the library, and keep library types out of the port.
-- Settings are validated pydantic models; nothing reads environment variables except the configuration loader.
+- Configuration models are plain dataclasses that check their own rules in `__post_init__`; the loader's schema parses the YAML into them and refuses unknown keys. Nothing reads environment variables except the configuration loader.
 - Every public module is typed: `ty` runs in strict mode.
 
 ## Steps

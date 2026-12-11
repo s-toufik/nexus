@@ -3,7 +3,7 @@ type: architecture
 project: "[[pycraftcore]]"
 order: 1
 tags: [pycraftcore, architecture]
-updated: 2026-11-08
+updated: 2026-12-11
 ---
 
 # pycraftcore modules
@@ -28,7 +28,7 @@ A new backend is a new adapter; services using the port don't change. This is [[
 ## Design rules
 - Services import the **port** and receive an adapter; they never construct a third-party client themselves ([[Dependency injection]]).
 - Adapters are thin and keep library types out of the port.
-- Settings are pydantic models; **only the configuration loader reads environment variables**.
+- Configuration models are plain dataclasses that check their own rules; the loader's schema parses YAML into them and refuses unknown keys. **Only the configuration loader reads environment variables**.
 - Everything public is typed; `ty` runs in strict mode.
 
 ## Extras: install only what you use

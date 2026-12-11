@@ -4,7 +4,7 @@ track: Applications
 time: ~9 h
 projects: ["[[Homelab UI]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-11
 ---
 
 # Path - The frontend
@@ -133,10 +133,10 @@ constructor() {
 
 ### Learn
 **Definitions**
-- **Graph** — blocks (nodes) and connections (edges); the page edits it, tasker-executor runs it ([[Tasker]]).
+- **Graph** — cards (nodes) and connections (edges); the page edits it, tasker-service runs it ([[Tasker]]).
 - **Async generator** — `async function*`: a function that `yield`s values over time; the caller reads them with `for await`.
 - **Polling** — asking again at an interval until the answer settles; fine for one run on one page.
-- **Port (frontend)** — `CanvasEngine`, `RUN_REPOSITORY`: interfaces the page uses; Rete.js and tasker-api are their adapters ([[Homelab UI Tasker]]).
+- **Port (frontend)** — `CanvasEngine`, `RUN_REPOSITORY`: interfaces the page uses; Rete.js and tasker-service are their adapters ([[Homelab UI Tasker]]).
 
 **Example from our projects** — `RunLauncher.follow` (`features/tasker/application/run-launcher.ts`):
 ```ts

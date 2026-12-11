@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [homelab-ui]
 tags: [project, homelab-ui, frontend]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Homelab UI
@@ -52,8 +52,9 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[CSRF]] · [[Cookies and sessions]] · [[Prometheus and PromQL]] · [[Loki and LogQL]] · [[Model Context Protocol]]
 
-## Where it stands (2026-12-08)
-- **Built, not yet released:** v2.11.0 — Tasker runs on the server through [[Tasker]]: Run follows the run block by block, Cancel stops it; new Tasks, Events and Admin tabs; Agent and Notification blocks; Code blocks are Python. PostgREST left Status and the Map; tasker-api, tasker-executor and notification-service joined them ([[Homelab UI Tasker]]). Screenshots still to retake.
+## Where it stands (2026-12-11)
+- **Built, not yet released:** v2.12.0 — Tasker runs on the server through [[Tasker]] (tasker-service): cards drawn from the service's catalog, Run follows the run step by step, Cancel stops it; Workflows, Events and Admin tabs; Code cards are Python; notifications by Slack or email. PostgREST left Status and the Map; tasker-service and notification-service joined them ([[Homelab UI Tasker]]). v2.11.0 was never released. Screenshots still to retake.
+- **Drawing:** [[Homelab UI - Workflows page.excalidraw|Workflows page]], in `Excalidraw/`.
 - **Released:** v2.10.0 — every Ingredients view is paged, 50 rows at a time; Open Food Facts lists products before you type, and "Added here" reads **Custom** ([[Homelab UI page - Kitchen]]).
 - **Released:** v2.9.0 — the Ingredients page filters by source, and the Ingredients and Recipes pages scroll on wide screens again ([[Homelab UI page - Kitchen]]). v2.8.2 dropped the retired OTel Collector and kafka-exporter from Status and the Map.
 
