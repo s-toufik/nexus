@@ -9,6 +9,13 @@ updated: 2026-12-11
 
 Why Tasker is built this way, and what was turned down. Newest first.
 
+## 2026-12-11 — Agents are called with the HTTP card
+- **Context:** the Agent card ran on the agent's default model, the smallest one, and choosing a model meant a new field, a model list read from every agent's card and a pycraftcore release. An agent's A2A endpoint is a plain JSON-RPC `POST`.
+- **Decision:** no Agent card. An HTTP card posts `SendMessage` to `http://agent-<name>:8000/a2a`; the message's metadata carries `autoApprove` and the model, and the answer is read at `body.result.task.artifacts.0.parts.0.text` ([[Tasker - Call an agent from a workflow]]). The HTTP card may wait up to 600 seconds, and fills a JSON body's placeholders escaped.
+- **Why:** one card already does it, so Tasker needs no A2A client, agent list or model list of its own; every option the agent accepts is in reach without a Tasker release ([[Agent2Agent protocol]]).
+- **Alternatives:** a Model field on the Agent card, filled from each agent's card (more code for one option); a migration turning stored Agent cards into HTTP cards (turned down: only test workflows held them, deleted by hand).
+- **Consequences:** tasker-service 2.0.0 (a card kind leaves the API); a stored Agent card no longer loads. A finished agent task still answers `200`: a Condition card on `status.state` tells an answer from a question or a failure.
+
 ## 2026-12-11 — One service; runs wait in PostgreSQL, not Kafka
 - **Context:** tasker-api and tasker-executor, joined by three topics, were never deployed. The split cost a second service, three topics, sealing, a cancellation broadcast and order expiry, for a homelab that runs a few workflows an hour.
 - **Decision:** one tasker-service. A run is a row: `QUEUED`, claimed by a run worker with `FOR UPDATE SKIP LOCKED` and a lease (pycraftcore `work_queue`), walked in the same process, settled once. Cancelling sets `cancel_requested_at`; the worker holding the run sees it within a second. Only notifications leave, through the outbox to Kafka `notifications`.

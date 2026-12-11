@@ -17,9 +17,9 @@ updated: 2026-12-11
 |---|---|
 | `src/tasker_service/domain/model/` | `card/` (`Card` and one module per kind, `CardSpec`, `CardGraph`, `Connection`, `CardPath`), `workflow/` (`Workflow`, `WorkflowSchedule`), `run/` (`Run` and its transitions, `RunStep`, `RunTrigger`), `favorite/`, `owner/`, `access/` (`Requester`) |
 | `src/tasker_service/domain/service/` | `CardCatalog` (every spec; builds a card from JSON), `WorkflowRules`, `RunPlanner` (the next wave), `AccessPolicy` |
-| `src/tasker_service/application/` | one inbound port per use case, outbound ports (`WorkflowRepository`, `RunRepository`, `ScheduleBook`, `HttpCaller`, `CodeSandbox`, `AgentGateway`, `NotificationOutbox`, `Clock`…), helpers (`WorkflowAccess`, `CardGraphRunner`, `CardActionPerformer`, `RunCanceller`), use cases |
+| `src/tasker_service/application/` | one inbound port per use case, outbound ports (`WorkflowRepository`, `RunRepository`, `ScheduleBook`, `HttpCaller`, `CodeSandbox`, `NotificationOutbox`, `Clock`…), helpers (`WorkflowAccess`, `CardGraphRunner`, `CardActionPerformer`, `RunCanceller`), use cases |
 | `src/tasker_service/adapter/inbound/worker/` | `RunWorker`: claims a queued run and executes it |
-| `src/tasker_service/adapter/outbound/` | PostgreSQL repositories and the schedule book, the outbox writer, the httpx caller, the sandbox client, the A2A gateway, the clock |
+| `src/tasker_service/adapter/outbound/` | PostgreSQL repositories and the schedule book, the outbox writer, the httpx caller, the sandbox client, the clock |
 | `src/bootstrap/` | configuration, DI (`TaskerDI` with `CARD_KINDS`, storage, messaging), `TaskerContainer` (use cases, `boot()`), the FastAPI app and its routers |
 | `devops/docker/`, `devops/helm/values.yml` | the image (service and sandbox), and its chart values (port 8003, env, NetworkPolicy) |
 | `.importlinter` | the import rules between layers, checked by `make imports` |

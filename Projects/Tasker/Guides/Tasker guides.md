@@ -12,6 +12,10 @@ updated: 2026-12-11
 ## Run it
 - [[Tasker - Run it locally]]
 
+## Use it
+- [[Tasker - Call an agent from a workflow]]
+- [[Tasker - Watch the homelab every day]]
+
 ## Extend it
 - [[Tasker - Add a card kind]]
 

@@ -112,7 +112,7 @@
       "y": 260,
       "width": 340,
       "height": 130,
-      "text": "### Reached by cards\nHTTP: the internet on 80/443\nAgent: agents over A2A ([[Agent runtime]])"
+      "text": "### Reached by cards\nHTTP: the internet on 80/443, Prometheus's API, and agents over A2A ([[Agent runtime]])"
     }
   ],
   "edges": [

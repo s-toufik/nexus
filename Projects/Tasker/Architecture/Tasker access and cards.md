@@ -41,17 +41,16 @@ tasker-service: GatewayIdentityMiddleware (pycraftcore) ─► secret right? use
 ```text
 Card (Base: id, label, x, y; spec(), from_settings(), settings(), problems(), work())
  ├── TriggerCard        manual | schedule (cron, timezone)
- ├── HttpCallCard       ─► HttpCall work      ─► HttpCaller (httpx)
+ ├── HttpCallCard       ─► HttpRequest        ─► HttpCaller (httpx): APIs, Prometheus, agents (A2A)
  ├── CodeCard           ─► CodeExecution      ─► CodeSandbox (127.0.0.1:8090)
- ├── AgentCard          ─► AgentQuestion      ─► AgentGateway (A2A)
  ├── NotificationCard   ─► NotificationRequest ─► NotificationOutbox ─► Kafka "notifications"
  ├── TransformationCard · ConditionCard (ports true/false) · DelayCard · OutputCard
  └── GroupCard · ForEachCard   containers: their own cards and connections
 CardCatalog ─► GET /v1/cards: kind, label, category, ports, fields (type, required, choices, shown_when, pairs)
 ```
 1. **Built from JSON once.** `CardCatalog` turns a saved card's `config` into its subclass; a malformed card is refused (`422`), an unfinished one is kept and listed in `problems`.
-2. **Pure until it needs the world.** A card computes its own output, or returns a `work` value (an HTTP call, a code run, a question, a notification) that `CardActionPerformer` hands to the right outbound port.
-3. **Placeholders.** Text fields read `{{ input.path }}` or `{{ <card id>.path }}` from the run so far (pycraftcore `templating`).
+2. **Pure until it needs the world.** A card computes its own output, or returns a `work` value (an HTTP call, a code run, a notification, a wait) that `CardActionPerformer` hands to the right outbound port.
+3. **Placeholders.** Text fields read `{{ input.path }}` or `{{ <card id>.path }}` from the run so far (pycraftcore `templating`). An HTTP card whose `Content-Type` is `application/json` and whose body is JSON fills the placeholders inside its strings and escapes them, so an answer with quotes or line breaks can't break the request.
 4. **The UI follows the catalog.** The palette, the inspector's fields and the canvas's ports all come from `GET /v1/cards`: a new kind needs no UI code ([[Homelab UI Tasker]]).
 
 ## A Notification card leaves
@@ -66,7 +65,7 @@ notification-service: inserts it if the id is new, delivers it on its channel (S
 The channels a card offers come from `NOTIFICATION_CHANNELS`; notification-service decides where each target may go ([[Notification service delivery]]). The id makes a replayed event one notification, not two ([[Idempotent consumer]]).
 
 ## What the service can reach
-It runs your HTTP, code and agent cards, so its NetworkPolicy is the fence: PostgreSQL, Kafka, the agents' A2A port, DNS, telemetry, and the internet on 80 and 443 (not the home network, the tailnet or the cluster's other pods: an HTTP card can't call the gateway's `/api/…` routes). Code runs in the sandbox container: no secrets, read-only root, its own memory limit ([[AI agents and sandboxing]]).
+It runs your HTTP and code cards, so its NetworkPolicy is the fence: PostgreSQL, Kafka, the agents' A2A port, Prometheus's API, DNS, telemetry, and the internet on 80 and 443 (not the home network, the tailnet or the cluster's other pods: an HTTP card can't call the gateway's `/api/…` routes). Code runs in the sandbox container: no secrets, read-only root, its own memory limit ([[AI agents and sandboxing]]).
 
 ## Check yourself
 1. Why does tasker-service answer `404`, not `403`, when you open someone else's run?

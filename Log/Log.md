@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-11 Agents are called with the HTTP card]]
 - [[2026-12-11 Import contracts replace the architecture tests]]
 - [[2026-12-11 Tasker becomes one service, notifications on Slack]]
 - [[2026-12-08 Tasker runs on the server]]
