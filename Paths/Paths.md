@@ -1,7 +1,7 @@
 ---
 type: index
 tags: [index, path]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Paths
@@ -31,11 +31,11 @@ One per project: what it is and why, how it's built, how it connects to the othe
 ## Platform — the homelab and how it runs
 | Done | Path                                     | Time | You'll be able to                                                                      |
 | :--: | ---------------------------------------- | ---- | -------------------------------------------------------------------------------------- |
-|  ☐   | [[Path - Linux, Git and the server]]     | 5 h  | Say who runs what on the server, how it heals itself, how a change travels through git |
-|  ☐   | [[Path - Networks you can reason about]] | 6 h  | Trace a request from your browser to the server: name, address, HTTP, TLS, firewall    |
+|  ☐   | [[Path - Linux, Git and the servers]]    | 6 h  | Say who runs what on the servers, how they heal, how a change travels through git      |
+|  ☐   | [[Path - Networks you can reason about]] | 7 h  | Trace a request from your browser to an app: name, address, HTTP, TLS, what's allowed  |
 |  ☐   | [[Path - Containers and Kubernetes]]     | 8 h  | Read any pod's state and know the next command                                         |
 |  ☐   | [[Path - Shipping changes]]              | 7 h  | Change, release and roll back anything on the homelab                                  |
-|  ☐   | [[Path - The front door]]                | 7 h  | Explain single sign-on, sessions and the web attacks the gateway stops                 |
+|  ☐   | [[Path - The front door]]                | 7 h  | Explain single sign-on, tokens and the web attacks each layer stops                    |
 |  ☐   | [[Path - Data]]                          | 8 h  | Say where every byte lives, who may read it, and restore it                            |
 |  ☐   | [[Path - Seeing inside]]                 | 7 h  | Find the slow step of a request with metrics, logs and traces                          |
 

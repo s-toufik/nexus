@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 > **Goal:** read any pod's state and explain it; know what each Kubernetes object is for, how our charts use it, and which one to reach for.
 > **Time:** ~10 h over 3–4 sessions.
-> **Before:** [[Path - Linux, Git and the server]] · [[Path - Networks you can reason about]]. **Then:** [[Path - Shipping changes]] · [[Project - Follow a request]]. **All paths:** [[Paths]]
+> **Before:** [[Path - Linux, Git and the servers]] · [[Path - Networks you can reason about]]. **Then:** [[Path - Shipping changes]] · [[Project - Follow a request]]. **All paths:** [[Paths]]
 
 ## Principles → projects
 | Principle | Where it lives in our projects |

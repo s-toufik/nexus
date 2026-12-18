@@ -2,7 +2,7 @@
 type: index
 project: "[[Homelab UI]]"
 tags: [index, guide, homelab-ui]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab UI guides
@@ -15,8 +15,7 @@ updated: 2026-11-08
 
 ## Change it
 - [[Homelab UI - Add a page]]
-- [[Homelab UI - Extend a page]] — a new API through the gateway, a new answer detail, hiding the drawer.
-- [[Homelab UI - Add a status]] — the Status page and the menu's Infrastructure section.
+- [[Homelab UI - Extend a page]] — a new app's API, a new answer detail, hiding the drawer.
 
 ## People
 - [[Homelab UI - Give someone a page]] — add a person, give or take a page, make a page grantable, install on an iPhone.

@@ -16,14 +16,14 @@ tags: [home]
 - [[Conventions]] — how the nexus is kept: where a note goes.
 
 ## Projects
-- [[Homelab]], [[Homelab UI]] and [[Kitchen Atelier]] — the home server on Kubernetes, its front door, and the recipe API behind Kitchen.
+- [[Homelab]], [[Homelab UI]] and [[Kitchen Atelier]] — two home servers in one Kubernetes cluster, the portal, and the recipe API behind Kitchen.
 - [[Agent runtime]], [[Agent toolbox]] and [[Agent evaluation]] — the AI agent, its tools, and testing it from outside.
 - [[pycraftcore]] and [[Archetype]] — the foundation and the templates everything is built from.
 - [[Web framework benchmark]] · [[Pricelab]]
 - How they fit: [[Projects]].
 
 ## Learning
-- [[Paths]] — short standalone paths in four tracks (Platform, Applications, AI, Judgement) and five projects. Start with [[Path - Linux, Git and the server]] or [[Path - Python for services]].
+- [[Paths]] — short standalone paths in four tracks (Platform, Applications, AI, Judgement) and five projects. Start with [[Path - Linux, Git and the servers]] or [[Path - Python for services]].
 
 ## How to use it
 1. **Before working on a project**, read its note and its latest log entry.

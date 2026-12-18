@@ -4,195 +4,213 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Path - The front door
 
-> **Goal:** understand single sign-on end to end — the gateway, OIDC, sessions, the web attacks it stops — and manage accounts.
+> **Goal:** understand single sign-on end to end — the portal's address, OIDC, tokens, the web attacks each layer stops — and manage accounts.
 > **Time:** ~8 h.
 > **Before:** [[Path - Networks you can reason about]] · [[Path - Containers and Kubernetes]]. **Then:** [[Path - Security and failure]]. **All paths:** [[Paths]]
 
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| A reverse proxy as the only door | Caddy: every port, every route |
-| Forward authentication | `forward_auth oauth2-proxy:4180` snippets |
-| OpenID Connect with PKCE | oauth2-proxy ↔ Keycloak; Grafana's own client |
-| Never trust client identity headers | `strip_identity` |
-| Secure session cookies | `__Host-homelab`, 8 h, refreshed every 4 min |
-| CSRF defence | `X-Homelab-Request` + `SameSite=Lax`; `GatewayApi` adds the header |
-| Identity configured as code | Keycloak's `sync.sh` Job |
+| One address, routed by path | the Ingress `portal` at `homelab.<tailnet>`: `/` → homelab-ui, `/api/<app>` → each app |
+| A private door before any password | Tailscale Services: only tailnet members reach them, on 443 and 80 |
+| OpenID Connect with PKCE | homelab-ui as the public client `portal`; Grafana, Argo CD and OpenBao as confidential clients |
+| Every app checks the token itself | `BearerTokenMiddleware`: issuer, signature, audience `homelab-api`, `APP_REQUIRED_ROLE` |
+| Service to service with its own identity | the client-credentials grant: tasker-service, the supervisor, the agents → the toolbox |
+| Identity configured as code | the `keycloak` chart renders the realm from the apps registry |
 
 ## Warm-up (optional, from the paths before)
-1. Which header does Caddy use to pick a site?
+1. A new member joins the tailnet. Which addresses can they reach, on which ports?
 > [!success]- Answer
-> `Host` (and the TLS SNI).
+> Only the ingress proxies (`tag:k8s-ingress`), on 443 and 80: the web addresses, nothing else.
 
-## 1. The gateway · ~2 h
+## 1. The door · ~1.5 h
 
 ### Learn
 **Definitions**
 - **Reverse proxy** — receives clients' requests and forwards them to backends; terminates TLS ([[Reverse proxy]]).
-- **Route / matcher** — which requests a block handles (by path, method, header).
-- **Snippet** — a reusable Caddyfile block, `(name) { … }`, used with `import name`.
-- **Forward auth** — a subrequest to an auth service; 2xx = pass, else stop ([[Forward authentication]]).
+- **Ingress** — a Kubernetes object that maps a host and paths to Services; an **Ingress class** names who serves it, here `tailscale` ([[Tailscale Kubernetes operator]]).
+- **Path prefix** — a route that matches a path and everything under it: `/api/kitchen` matches `/api/kitchen/v1/recipes`.
+- **Resource server** — an API that answers only requests carrying a valid token ([[Access tokens and resource servers]]).
 
 **How it works**
-For every request on `:443`: strip identity headers → (for `/api/*`) ask oauth2-proxy, answer 401 if signed out → pick the tool's route → check its allowed paths → (writes) require `X-Homelab-Request` → (some) require the `admin` role → forward with clean headers.
+The `portal` chart renders one Ingress from the apps registry: every app with a `path` gets a route to its Service, and `/` goes to homelab-ui. The Tailscale `ingress` proxy serves it as `homelab.<tailnet>`, terminates TLS and forwards each request as it came. The proxy signs nobody in and adds no identity: each app decides from the `Authorization` header.
 
-**Example from our projects** — three snippets from `gateway/caddy/Caddyfile`:
-```text
-(strip_identity) {
-    request_header -Remote-User
-    request_header -X-Auth-Request-User
-    request_header -X-Gateway-Secret
-    …
-}
-
-(admin_only) {
-    forward_auth {args[0]} oauth2-proxy:4180 {
-        uri /oauth2/auth?allowed_groups=role:admin
-        …
-    }
-}
-
-(no_cross_site_writes) {
-    @cross_site_write {
-        not method GET HEAD OPTIONS
-        not header X-Homelab-Request 1
-    }
-    respond @cross_site_write "Missing X-Homelab-Request" 403
-}
+**Example from our projects** — an entry of the apps registry (`gitops/values.yaml`, excerpt) and the Ingress the portal chart renders from the registry (`gitops/local/portal/templates/ingress.yaml`):
+```yaml
+apps:
+  portal-service:
+    path: /api/portal
+    role: app:portal
+    database: true
 ```
-And a route using them:
 ```text
-handle_path /api/kafka/* {
-    @blocked not path /api/clusters /api/clusters/*
-    respond @blocked 404
-    import no_cross_site_writes
-    @kafka_write not method GET HEAD
-    import admin_only @kafka_write
-    reverse_proxy kafka-ui:8080 { … }
-}
+{{- range $name, $app := .Values.global.apps }}
+{{- with $app.path }}
+{{- $paths = append $paths (dict "path" . "service" $name "port" $.Values.servicePort) }}
+{{- end }}
+{{- end }}
+{{ include "lib.ingress" (dict "name" "portal" "namespace" .Release.Namespace "host" .Values.host "paths" $paths) }}
 ```
-Read: only Kafka UI's cluster API is reachable; any write needs the CSRF header *and* the `admin` role; reads need only a session.
+One registry line gives the app its address, its realm role and its database; nobody edits a proxy configuration.
 
-**Common mistake** — forgetting the allow-list when adding a route: the whole tool API, admin endpoints included, becomes reachable to every signed-in user.
+**Common mistake** — believing the door protects the app. The Ingress forwards every member's request, with or without a token: an app that skipped the token check would be open to the whole tailnet. Every app built on pycraftcore checks it on its API paths.
 
 ### Do
-1. 👀 Read the Caddyfile; for each `/api/<tool>/*` route, say what's allowed and who may write.
-2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' -H 'Remote-User: admin' https://<HOMELAB_DOMAIN>/api/prometheus/api/v1/query` → `401`.
+1. 👀 `kubectl --context homelab -n apps get ingress portal -o yaml` → the paths, one per app.
+2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-User: admin' https://homelab.<tailnet>/api/agents/supervisor/v1/models` → `401`.
 
 ### Check
-1. Why is `strip_identity` the most important snippet?
+1. Why can't a header like `X-Forwarded-User: admin` get you in?
 > [!success]- Answer
-> Backends trust `Remote-User`. If clients could send it, anyone on the tailnet could claim any identity; Caddy deletes it from every request and sets it only from oauth2-proxy's answer.
+> No app reads identity from a header the client could set. Each reads it from the signed access token, and only Keycloak holds the key that signs tokens; without a valid token the app answers 401, whatever else the request says.
 
 ## 2. Sign-in with OIDC · ~2.5 h
 
 ### Learn
 **Definitions**
 - **Identity provider (IdP)** — holds accounts and signs people in: Keycloak, realm `homelab` ([[OAuth 2.0 and OpenID Connect]]).
-- **Client** — an app that delegates sign-in to the IdP: `oauth2-proxy`, `grafana`.
-- **Authorization code** — a short-lived code the IdP gives the browser after sign-in, swapped server-side for tokens.
-- **PKCE** — the client sends a hash of a random verifier at the start and the verifier at the exchange; a stolen code is useless.
+- **Client** — an app that delegates sign-in to the IdP. A **public** client runs where it can't keep a secret (homelab-ui in your browser, `portal`); a **confidential** one runs on a server with a secret (Grafana, Argo CD, OpenBao).
+- **Authorization code** — a short-lived code the IdP gives the browser after sign-in, swapped for tokens.
+- **PKCE** — the client sends a hash of a random verifier at the start and the verifier at the exchange; a stolen code is useless without it.
 - **ID token / access token / refresh token** — who you are / permission to call APIs (5 min here) / get new ones.
 - **Issuer** — the IdP's base URL; its `/.well-known/openid-configuration` lists its endpoints.
 
 **How it works**
 ```text
-browser → Caddy (no cookie) → /oauth2/sign_in → Keycloak /auth?client_id=oauth2-proxy&code_challenge=…
-       → sign in (Argon2id check, lockout) → back to /oauth2/callback?code=…
-oauth2-proxy → Keycloak /token (code + verifier + client secret) → tokens → sets __Host-homelab → redirect to /
+browser ─► homelab.<tailnet>/ ─► homelab-ui reads /config.json (issuer, client id)
+        ─► keycloak.<tailnet>/realms/homelab/…/auth?client_id=portal&code_challenge=…
+        ─► password + TOTP ─► back to homelab.<tailnet>/?code=…
+homelab-ui ─► Keycloak /token (code + verifier, no secret) ─► ID and access tokens
+           ─► renewed in the background while the Keycloak session lasts (8 h)
 ```
 
-**Example from our projects** — oauth2-proxy's arguments (`gateway/oauth2-proxy/values.yaml.gotmpl`, excerpt):
+**Example from our projects** — the portal client in the realm (`gitops/local/keycloak/templates/realm.yaml`, excerpt):
 ```yaml
-args:
-  - --provider=keycloak-oidc
-  - --client-id=oauth2-proxy
-  - --oidc-issuer-url=https://{{ .Values.domain }}:8443/realms/homelab
-  - --redirect-url=https://{{ .Values.domain }}/oauth2/callback
-  - --code-challenge-method=S256
-  - --upstream=static://202
-  - --set-xauthrequest=true
-  - --cookie-name=__Host-homelab
-  - --cookie-expire=8h
-  - --cookie-refresh=4m
+- clientId: portal
+  publicClient: true
+  standardFlowEnabled: true
+  directAccessGrantsEnabled: false
+  redirectUris:
+    - https://homelab.<tailnet>/*
+    - http://localhost:4200/*
+  attributes:
+    pkce.code.challenge.method: S256
+  defaultClientScopes: [basic, profile, email, roles, groups, homelab-api]
 ```
-1. `upstream=static://202` — it proxies nothing: it only answers Caddy's question.
-2. `set-xauthrequest` — the 202 carries `X-Auth-Request-User/Email/Groups` for Caddy to copy.
-3. `cookie-refresh=4m` — refresh tokens before the 5-minute access tokens expire.
+1. `publicClient: true` — no secret: anything in a browser can be read.
+2. `directAccessGrantsEnabled: false` — the page can't take a password itself; only Keycloak's page sees it.
+3. `pkce.code.challenge.method: S256` — Keycloak refuses a sign-in without PKCE.
+4. `homelab-api` — the scope that puts the audience `homelab-api` in the access token.
 
-**Common mistake** — the issuer URL unreachable *from the pod*: the exchange fails and sign-in loops. Hence the CoreDNS rewrite to Caddy.
+**Common mistake** — a redirect URI not listed on the client: Keycloak answers "Invalid parameter: redirect_uri" and sign-in stops before the password page. That's why `http://localhost:4200` is listed for `make start`.
 
 ### Do
-1. Private window, network tab (preserve log): sign in; match each redirect to the flow above.
-2. 👀 `curl -s https://<HOMELAB_DOMAIN>:8443/realms/homelab/.well-known/openid-configuration | jq '.issuer, .authorization_endpoint, .token_endpoint'`.
-3. 👀 Read `gateway/keycloak/sync.sh`: password policy and lockout.
+1. Private window, network tab (preserve log): sign in to `https://homelab.<tailnet>`; match each request to the flow above.
+2. 👀 `curl -s https://keycloak.<tailnet>/realms/homelab/.well-known/openid-configuration | jq '.issuer, .authorization_endpoint, .token_endpoint'`.
+3. 👀 Read the realm template: password policy, lockout, the `portal` client and the platform clients.
 
 ### Check
-1. Why does the code go through your browser, but the token exchange happen server to server?
+1. Why does the portal need PKCE, when Grafana has a client secret?
 > [!success]- Answer
-> The browser is untrusted ground (history, extensions, URLs). It carries only a short-lived code; oauth2-proxy swaps it for tokens directly with Keycloak using its client secret and the PKCE verifier.
+> The portal is a public client: its code runs in your browser, where no secret stays secret. PKCE binds the code to the browser that started the sign-in, so a code stolen from a URL or a log can't be swapped for tokens. Grafana exchanges its code from its own server, with a secret nobody else sees.
 
-## 3. Sessions and cookies · ~1 h
+## 3. Tokens, checked by each app · ~1 h
 
 ### Learn
 **Definitions**
-- **Cookie attributes** — `Secure` (HTTPS only), `HttpOnly` (no JavaScript), `SameSite=Lax` (not on cross-site sub-requests), `__Host-` prefix (must be Secure, Path `/`, no Domain) ([[Cookies and sessions]]).
-- **Client-side session** — the session data encrypted inside the cookie with a server secret (oauth2-proxy's `cookie-secret`).
+- **Bearer token** — whoever holds it may use it: it travels in `Authorization: Bearer <token>`, over HTTPS only.
+- **JWT** — a token in three parts, `header.payload.signature`; the payload's **claims** say who issued it (`iss`), for whom (`aud`), until when (`exp`), and who you are (`preferred_username`, `groups`, `realm_access.roles`).
+- **JWKS** — the IdP's public keys, which verify the signature.
+- **Audience** — which APIs a token is meant for: `homelab-api` here.
 
-**How it works** — every request carries the cookie; oauth2-proxy decrypts it, checks expiry, refreshes tokens when needed.
+**How it works**
+Every API call from homelab-ui carries the access token. The app fetches Keycloak's JWKS in-cluster, then checks the signature, the issuer (the public name), the audience, the expiry and the role its registry entry names. The token lives 5 minutes; the page renews it in the background while your Keycloak session lasts (8 h), then a `401` asks you to sign in again.
 
-**Example from our projects** — signing everyone out (`make sessions-revoke`):
-```bash
-./scripts/secrets.sh rotate oauth2-proxy cookie-secret
-./scripts/users.sh logout-all
+**Example from our projects** — what the app chart gives every app (kube-charts `charts/app/templates/_helpers.tpl`, excerpt) and how kitchen-atelier uses it (`src/bootstrap/application/fastapi/fastapi_api.py`, excerpt):
+```text
+"OIDC_ISSUER" (printf "https://keycloak.%s/realms/homelab" $tailnet)
+"OIDC_JWKS_URL" (printf "%s/certs" $keycloak)
+"OIDC_AUDIENCE" "homelab-api"
+{{- with .Values.global.app.role }}{{ $_ := set $env "APP_REQUIRED_ROLE" . }}{{ end -}}
 ```
-A new cookie secret makes every existing cookie unreadable; Keycloak's sessions are ended too.
+```python
+Middleware(
+    BearerTokenMiddleware,
+    verifier=verifier,
+    protected=[f"{api.base_path}{API_PATH}"],
+    required_role=required_role,
+)
+```
+Health and readiness stay open for the probes; everything under the API path needs a token with the role.
 
-**Common mistake** — believing cookies are per port: `:3000` and `:9090` share the domain's cookies. Caddy removes `Cookie` before most backends (`header_up -Cookie`).
+**Common mistake** — decoding a JWT and trusting it. The payload is only base64: anyone can write one. Only the signature, checked against the JWKS, makes it a token.
 
 ### Do
-👀 Browser storage panel: `__Host-homelab` with `Secure`, `HttpOnly`, `SameSite=Lax`, Path `/`.
+1. 👀 Copy a token from the browser ([[Agent runtime - Call the API#Get a token]]), then read its claims: `jq -R 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson | {iss, aud, exp, groups, roles: .realm_access.roles}' <<< "$TOKEN"`.
+2. 👀 Five minutes later, call `/api/agents/supervisor/v1/models` with the same token → `401`.
+
+### Check
+1. Why does an app check the audience, when the signature already proves Keycloak issued the token?
+> [!success]- Answer
+> The signature proves who issued it, not for whom. Grafana and Argo CD get tokens from the same realm; without the audience check, a token issued to one of them could be replayed against the apps.
 
 ## 4. Web attacks it stops · ~1.5 h
 
 ### Learn
 **Definitions**
-- **CSRF** — another site making your browser send a request with your cookies ([[CSRF]]).
-- **CORS preflight** — an `OPTIONS` request the browser sends before a "non-simple" cross-origin request (custom headers, PUT/DELETE…); without approval, the real request isn't sent.
-- **Password hashing** — storing a slow salted hash (Argon2id), never the password ([[Password hashing]]).
+- **CSRF** — another site making your browser send a request that carries your credentials ([[CSRF]]).
+- **CORS preflight** — an `OPTIONS` request the browser sends before a "non-simple" cross-origin request (an `Authorization` header, PUT/DELETE…); without approval, the real request isn't sent.
+- **XSS** — someone else's script running in your page; it could read and use your token.
+- **Content-Security-Policy (CSP)** — a header that tells the browser where scripts may come from and where the page may connect.
+- **Password hashing** — storing a slow salted hash, never the password ([[Password hashing]]).
 
-**Example from our projects** — homelab-ui adds the header on every request (`shared/infrastructure/gateway-api.ts`):
+**How it works**
+The apps know you only by the `Authorization` header, which a browser never adds by itself: CSRF has nothing to ride on. What's left to protect is the token in the page, so homelab-ui's nginx sends a strict CSP.
+
+**Example from our projects** — homelab-ui adds the token itself (`shared/infrastructure/homelab-api.ts`, excerpt), and nginx sends the CSP (`devops/docker/default.conf.template`, excerpt):
 ```ts
 const headers: Record<string, string> = {
-  'X-Homelab-Request': '1',
+  Authorization: `Bearer ${await this.session.accessToken()}`,
   Accept: request.accept ?? 'application/json',
 };
 ```
+```text
+default-src 'self'; script-src 'self'; connect-src 'self' ${OIDC_ISSUER}/; frame-ancestors 'none'; object-src 'none'
+```
+Scripts only from the portal itself, calls only to the portal and Keycloak, and no other site may frame the page.
 
-**Common mistake** — changing state on GET: `SameSite=Lax` still sends cookies on top-level GET navigations, and a CSRF header check doesn't cover GET.
+**Common mistake** — loading a script from a CDN "just for one page". Every script in the page can read the token; `script-src 'self'` is what keeps that list to code you shipped.
 
 ### Check
-1. A page on another site runs `fetch('https://<HOMELAB_DOMAIN>/api/kube/…', {method: 'DELETE', credentials: 'include', headers: {'X-Homelab-Request': '1'}})`. What happens?
+1. A page on another site runs `fetch('https://homelab.<tailnet>/api/tasker/v1/…', {method: 'DELETE', credentials: 'include'})`. What happens?
 > [!success]- Answer
-> The custom header and DELETE make it non-simple: the browser sends a CORS preflight; Caddy doesn't approve other origins; the DELETE is never sent. `SameSite=Lax` would also keep the cookie off a cross-site fetch.
+> The request carries no `Authorization` header, and no cookie identifies you to the app, so tasker-service answers 401. To add your token the page would need to read it, which another origin can't; and the header would make the request non-simple, so the browser would first send a preflight that nobody approves.
 
 ## 5. Accounts in practice · ~1 h
 
 ### Learn
-**Example from our projects** — the realm's password and lockout policy (`gateway/keycloak/sync.sh`, excerpt):
-```bash
--s 'passwordPolicy=length(12) and passwordHistory(5) and forceExpiredPasswordChange(90)' \
--s bruteForceProtected=true -s permanentLockout=false -s failureFactor=5 \
--s ssoSessionIdleTimeout=28800 -s ssoSessionMaxLifespan=28800 -s accessTokenLifespan=300
+**Example from our projects** — the realm's password and lockout policy (`gitops/local/keycloak/templates/realm.yaml`, excerpt):
+```yaml
+bruteForceProtected: true
+permanentLockout: false
+failureFactor: 5
+waitIncrementSeconds: 60
+maxFailureWaitSeconds: 900
+passwordPolicy: length(12) and notUsername and passwordHistory(5)
+accessTokenLifespan: 300
+ssoSessionIdleTimeout: 28800
+ssoSessionMaxLifespan: 28800
 ```
-12+ characters, not one of the last 5, change every 90 days; 5 failures lock temporarily; sessions 8 h; access tokens 5 min.
+12+ characters, not the username, not one of the last 5; after 5 failures the account waits a minute, longer each time, up to 15 minutes; sessions 8 h; access tokens 5 min. Every account also sets up TOTP at its first sign-in.
 
 ### Do ✋
-`make user-add ACCOUNT=test-junior`; sign in with it in a private window (no Kubernetes page in its menu); `make user-remove ACCOUNT=test-junior`.
+1. `make user-add USER=test-junior GROUP=homelab-users` (raw: [[Homelab - Manage accounts#1. Create an account]]) → asks a first password.
+2. Sign in with it in a private window: set a new password and TOTP; Tasker, Kitchen and the assistant appear, Issues doesn't.
+3. Undo: `make user-disable USER=test-junior`, then delete the account in Keycloak's admin console.
 
-**Milestone:** you can explain SSO, sessions and CSRF defences to a colleague, and say what each line of the Caddyfile is for. Deep dive: [[Homelab gateway and sign-in]].
+**Milestone:** you can explain SSO, tokens and the web attacks each layer stops to a colleague, and say what each part of the realm and the portal is for. Deep dive: [[Homelab gateway and sign-in]].

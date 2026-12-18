@@ -12,7 +12,7 @@ updated: 2026-12-18
 
 Back: [[Homelab UI]] · Next: [[Homelab UI state and streaming]]
 
-**Do it:** [[Homelab UI - Add a page]] · [[Homelab UI - Add a status]]
+**Do it:** [[Homelab UI - Add a page]] · [[Homelab UI - Extend a page]]
 
 ## The three zones
 ```text

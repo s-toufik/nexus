@@ -2,12 +2,12 @@
 type: guide
 project: "[[Homelab UI]]"
 tags: [guide, homelab-ui]
-updated: 2026-11-18
+updated: 2026-12-18
 ---
 
 # Homelab UI - Add a page
 
-> Add a new page: its feature folder, component, route, registration in the menu and control center, and optionally a right-sidebar panel.
+> Add a new page: its feature folder, component, route, registration in the menu and on the Center, and optionally a right-sidebar panel.
 
 **Where:** on your Mac, in `homelab-ui` · **All guides:** [[Homelab UI guides]]
 
@@ -24,7 +24,7 @@ src/app/features/metrics/
 └── pages/metrics-page/
 ```
 
-Skip any of `domain`/`application`/`infrastructure` the page doesn't need yet — `alloy` has no `application`. Add a layer only when it actually has something to hold; an empty folder documents nothing.
+Skip any of `domain`/`application`/`infrastructure` the page doesn't need yet — `today` has only `domain` and `pages`. Add a layer only when it actually has something to hold; an empty folder documents nothing.
 
 ## 2. Build the page component
 
@@ -41,7 +41,7 @@ import { Component } from '@angular/core';
 export class MetricsPage {}
 ```
 
-Give the page's `:host` this shape so it fills the space the shell gives it (see `agent-page.scss`); a tool page wraps its content in `<div class="hl-page">` and starts with `<app-page-header>`:
+Give the page's `:host` this shape so it fills the space the shell gives it (see `assistant-page.scss`); a tool page wraps its content in `<div class="hl-page">` and starts with `<app-page-header>`:
 
 ```scss
 :host {
@@ -60,6 +60,7 @@ Give the page's `:host` this shape so it fills the space the shell gives it (see
 // app.routes.ts
 {
   path: 'metrics',
+  canMatch: [requireAccess('app:metrics')],
   loadComponent: () =>
     import('./features/metrics/pages/metrics-page/metrics-page').then((m) => m.MetricsPage),
 },
@@ -69,7 +70,7 @@ Lazy (`loadComponent`) keeps each page its own bundle chunk — a new page never
 
 ## 4. Register the feature
 
-The left nav and the control center list registered features. Add a registration next to the page:
+The left nav and the Center list registered features. Add a registration next to the page:
 
 ```ts
 // features/metrics/metrics.feature.ts
@@ -78,14 +79,15 @@ export function provideMetricsFeature(): Provider {
     id: 'metrics',
     label: 'Metrics',
     description: 'Host and container metrics.',
-    category: 'Observability', // or Platform / AI / Automation / Streaming / Life
+    category: 'Platform', // or AI / Automation / Life
+    access: 'app:metrics', // the role that opens it
     icon: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
     entry: { kind: 'page', path: '/metrics' },
   }));
 }
 ```
 
-and list it in `app.config.ts` (`provideMetricsFeature()`). If the page talks to a backend, give it `infrastructure/metrics.json` (with `api`), an API service on `GatewayApi`, and a `checkHealth` (see `features/kafka-ui`). `adminOnly: true` hides it from accounts without the `admin` role.
+and list it in `app.config.ts` (`provideMetricsFeature()`). If the page talks to an app, give it an API service on `HomelabApi` and a `checkHealth` (see `features/kitchen`). `adminOnly: true` hides it from accounts outside `homelab-admins`.
 
 ## 5. Give it a right-sidebar panel (optional)
 
@@ -118,11 +120,11 @@ Registering the template is enough for the mobile phone-bar's toggle, which show
   <!-- a settings icon -->
 </button>
 ```
-(`protected readonly layout = inject(LayoutStore);` in the component.) See the Assistant page's own header for a worked example. Skip this step and the page simply has no right sidebar — that's how `status` and the tool pages work.
+(`protected readonly layout = inject(LayoutStore);` in the component.) See the Assistant page's own header for a worked example. Skip this step and the page simply has no right sidebar — that's how `today` works.
 
 ## 6. Verify
 
-`make run`, open `http://localhost:4200`: the new page appears in the left nav and in the control center's apps, `/metrics` routes to it, the assistant button floats at the bottom right, and (if step 5 was done) its settings show in the right sidebar through a button you add to the page's own header — the shell no longer renders a global one ([[Homelab UI decisions]], 2026-11-18).
+`make start`, open `http://localhost:4200`: the new page appears in the left nav and on the Center, `/metrics` routes to it, the assistant button floats at the bottom right, and (if step 5 was done) its settings show in the right sidebar through a button you add to the page's own header — the shell no longer renders a global one ([[Homelab UI decisions]], 2026-11-18).
 
 ## If it goes wrong
 - The page calls a backend: [[Homelab UI - Extend a page#Call a new API]].

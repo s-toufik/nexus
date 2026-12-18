@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 3
 tags: [homelab-ui, architecture, frontend]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab UI Tasker
@@ -51,7 +51,7 @@ The page knows nothing about workers or Kafka: it starts a run and reads it. Tha
 ## Workflows, Events, Admin
 - **Workflows** — your workflows by state (active, paused, archived) with version, next and last run: edit, run now, pause, resume, archive, delete. A row opens its runs below; a run opens its step-by-step detail. It refreshes every 5 s while a run is going.
 - **Events** — your runs and your notifications, filtered by status; a failed notification can be retried.
-- **Admin** (admins only: route guard `requireAdmin`, Caddy's `admin_only` on `/v1/admin`) — one owner at a time: the same workflow table without Edit and Run now, and their runs. Admins pause, resume, archive, delete and cancel; never run or edit someone else's workflow. `WorkflowActions` serves both pages.
+- **Admin** (admins only: route guard `requireAdmin`, and tasker-service answers `/v1/admin` only to `homelab-admins`) — one owner at a time: the same workflow table without Edit and Run now, and their runs. Admins pause, resume, archive, delete and cancel; never run or edit someone else's workflow. `WorkflowActions` serves both pages.
 
 ## The canvas behind a port
 ```ts
@@ -69,7 +69,7 @@ Workflows and favourite cards go to `/api/tasker/v1/…` → tasker-service → 
 
 ## Edge cases
 - **Code cards are Python**, run in the service's sandbox (`result = input`). A workflow saved when code ran in the browser keeps its JavaScript: rewrite it.
-- **HTTP cards run on the server:** they reach what tasker-service's NetworkPolicy allows, not what your browser reaches.
+- **HTTP cards run in tasker-service:** they reach what its pod reaches, not what your browser reaches; calls to `.svc` addresses carry tasker-service's own token ([[Tasker access and cards]]).
 - **Leaving the page doesn't stop a run.** It goes on in tasker-service; find it on Workflows or Events.
 - **Groups and loops:** select cards and *Wrap into* a group or a for-each; their steps show indented under the container in the run detail.
 

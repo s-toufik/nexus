@@ -24,6 +24,6 @@ Replaces the Next list of [[2026-12-11 Tasker becomes one service, notifications
 - [ ] Create the Grafana `mcp` service account token; store `alerting`, `apps/notification-service`, `apps/agent-runtime` and `mcp/grafana` with `make secret-set`.
 - [ ] Remove the old Tailscale devices and the old Garage buckets and keys; delete the old kube contexts.
 - [ ] Add a restore switch to the `postgres` chart.
-- [ ] Drop the old cluster name from the app chart's default and description.
+- [x] Drop the old cluster name from the app chart's default and description ([[2026-12-18 App chart 1.0.1]]).
 - [ ] Rewrite the learning paths and Knowledge notes that still describe the previous homelab (helmfile, Caddy, oauth2-proxy, PostgREST, MongoDB).
 - [ ] Retake homelab-ui's screenshots once your account exists.

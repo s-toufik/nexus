@@ -191,7 +191,7 @@ Layers, each giving something to the ones above:
 | Principle | Concept | Where you saw it | Go deeper |
 |---|---|---|---|
 | The cluster follows git | [[GitOps and Argo CD]] | release tags, the apps registry | [[Path - Shipping changes]] |
-| Servers as code | [[Ansible]] | `make servers` | [[Path - Linux, Git and the server]] |
+| Servers as code | [[Ansible]] | `make servers` | [[Path - Linux, Git and the servers]] |
 | One home for secrets | [[OpenBao and External Secrets]] | generated passwords, `make secret-set` | [[Path - Security and failure]] |
 | Least privilege, defence in depth | [[Least privilege and defence in depth]] | tailnet grants, roles, NetworkPolicies, Pod Security | [[Path - Security and failure]] |
 | Private by network | [[Tailscale]], [[Tailscale Kubernetes operator]] | tailnet-only addresses | [[Path - Networks you can reason about]] |

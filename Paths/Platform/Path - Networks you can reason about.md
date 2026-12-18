@@ -4,28 +4,28 @@ track: Platform
 time: ~7 h
 projects: ["[[Homelab]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Path - Networks you can reason about
 
-> **Goal:** follow a request from your browser to the server — addresses, names, HTTP, encryption, and what's allowed through — and reason about any "it doesn't connect".
+> **Goal:** follow a request from your browser to an app on the homelab — addresses, names, HTTP, encryption, and what's allowed through — and reason about any "it doesn't connect".
 > **Time:** ~7 h.
-> **Before:** [[Path - Linux, Git and the server]]. **Then:** [[Path - Containers and Kubernetes]] · [[Path - The front door]]. **All paths:** [[Paths]]
+> **Before:** [[Path - Linux, Git and the servers]]. **Then:** [[Path - Containers and Kubernetes]] · [[Path - The front door]]. **All paths:** [[Paths]]
 
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| Address ranges (CIDR) | Tailscale `100.64/10`, pods `10.42/16`, Services `10.43/16`, node `<internal-ip>/32`; the toolbox's egress `except` list |
-| DNS, split horizon | MagicDNS for devices; CoreDNS rewrite of the domain to Caddy for pods |
-| HTTP semantics | 302/401/403/406/421 you'll meet on the homelab; `/v1/api2a` |
-| TLS and certificates | Caddy with the Tailscale-issued certificate |
-| A private network, a host firewall | Tailscale only; hostPorts on the Tailscale IP; the LAN guard |
+| Address ranges (CIDR) | Tailscale `100.64/10`, pods `10.42/16` (one `/24` per node), Services `10.43/16`, `internal0` `<internal-ip>/32` |
+| DNS, split horizon | MagicDNS for devices; CoreDNS for pods, which forwards `<tailnet>` to Tailscale |
+| HTTP semantics | 200/401/403/421/503 you'll meet on the homelab; `/v1/api2a` |
+| TLS and certificates | the Tailscale operator's ingress proxies, with Tailscale-issued certificates |
+| A private network, a host firewall | Tailscale grants by tag; nftables drops the rest; nothing published on the LAN |
 
 ## Warm-up (optional, from the paths before)
-1. Who can read `/etc/rancher/k3s/k3s.yaml`?
+1. Who can read `/etc/rancher/k3s/k3s.yaml` on the control plane?
 > [!success]- Answer
-> root and members of `k3s-admin`.
+> root only: k3s writes it with mode `0600` (`write-kubeconfig-mode`). From your Mac, `kubectl` goes through the Tailscale operator instead.
 
 ## 1. Addresses and ranges · ~1 h
 
@@ -34,31 +34,37 @@ updated: 2026-11-10
 - **IPv4 address** — 32 bits written as four numbers, `100.101.102.103`.
 - **CIDR** — `address/prefix`: the first *prefix* bits are fixed. `/32` = one address, `/24` = 256, `/16` = 65 536, `/10` = 4 194 304.
 - **Private ranges** — `10/8`, `172.16/12`, `192.168/16` (RFC 1918), `100.64/10` (carrier-grade NAT, used by Tailscale), `169.254/16` (link-local, cloud metadata).
-- **Interface** — a network attachment with its addresses (`eth0`, `wlan0`, `tailscale0`, `k3s0`, `cni0`).
+- **Interface** — a network attachment with its addresses (`eth0`, `wlan0`, `tailscale0`, `flannel.1`, `cni0`), real or virtual. A **dummy** interface is virtual and always up: an address with no cable.
 
 **How it works**
-A packet's destination address picks the route and the interface. Inside the cluster there are two virtual ranges: **pod IPs** (each pod gets one) and **Service IPs** (stable virtual addresses that forward to pods).
+A packet's destination address picks the route and the interface. Each server has a Tailscale address, and k3s uses it as the **node address**: the servers talk to each other only over the tailnet. Inside the cluster there are two virtual ranges: **pod IPs** (each node hands its pods addresses from its own `/24`) and **Service IPs** (stable virtual addresses that forward to pods).
 
-**Example from our projects** — the toolbox may reach the internet but no internal range (`apps/agent-toolbox/values.yaml.gotmpl`):
+**Example from our projects** — the k3s configuration Ansible writes on every node (`ansible/roles/k3s/templates/config.yaml.j2`, excerpt), and the dummy interface that gives each node the same private address for its local Garage (`ansible/roles/base/templates/internal.network.j2`):
 ```yaml
-- to:
-    - ipBlock:
-        cidr: 0.0.0.0/0
-        except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+node-ip: <tailscale-ip>
+flannel-iface: tailscale0
 ```
-`0.0.0.0/0` is every IPv4 address; the `except` list removes the pod and Service networks, your LAN, the tailnet and link-local.
+```ini
+[Network]
+Address=<internal-ip>/32
+ConfigureWithoutCarrier=yes
+```
+`/32` is exactly one address, on purpose: every node answers it for itself, so `<internal-ip>:3900` always reaches the Garage on the same node ([[Homelab servers]]).
 
 **Common mistake** — writing `100.64.0.0/16` for Tailscale: it covers only 65 536 of the 4 M addresses Tailscale may use.
 
 ### Do
-1. 👀 On the server: `ip -4 -br addr` → name each address: LAN, Tailscale, node, CNI.
-2. 👀 `kubectl get pods -A -o wide | head` (pod IPs `10.42.…`) and `kubectl get svc -A | head` (Service IPs `10.43.…`).
+1. 👀 On a server: `ip -4 -br addr` → name each address: LAN, `tailscale0`, `flannel.1`, `cni0`, `internal0`.
+2. 👀 `kubectl --context homelab get pods -A -o wide | head` → pod IPs `10.42.0.…` on one node, `10.42.1.…` on the other; `kubectl --context homelab get svc -A | head` → Service IPs `10.43.…`.
 3. Use [cidr.xyz](https://cidr.xyz/) on `100.64.0.0/10`.
 
 ### Check
 1. Is `100.127.255.254` a Tailscale address? `100.128.0.1`?
 > [!success]- Answer
 > `100.64.0.0/10` spans `100.64.0.0`–`100.127.255.255`: yes for the first, no for the second.
+2. Two pods have `10.42.0.17` and `10.42.1.9`. Are they on the same node?
+> [!success]- Answer
+> No: each node owns one `/24` of `10.42/16`, and the third number differs. Traffic between them leaves through `flannel.1` and crosses the tailnet.
 
 **You can now:** read any address or range on the homelab. Deep dive: [[IP addresses and CIDR]].
 
@@ -68,13 +74,13 @@ A packet's destination address picks the route and the interface. Inside the clu
 **Definitions**
 - **DNS** — turns names into addresses; a **resolver** asks on your behalf, answers are cached for their **TTL** ([[DNS]]).
 - **Record** — `A` (IPv4), `AAAA` (IPv6), `CNAME` (alias)…
-- **Search domain** — suffixes tried for short names: in a pod, `keycloak` → `keycloak.homelab.svc.cluster.local`.
-- **Split horizon** — the same name answered differently depending on who asks.
+- **Search domain** — suffixes tried for short names: in a pod of `identity`, `keycloak` → `keycloak.identity.svc.cluster.local`.
+- **Split horizon** — the same name answered differently, or only, depending on who asks.
 
 **How it works**
-Three resolvers answer for the homelab: **MagicDNS** on your devices (the domain → the server's Tailscale IP), **CoreDNS** in the cluster (Service names → Service IPs; the domain → Caddy's Service, by our rewrite; anything else → forwarded to the router).
+Two resolvers answer for the homelab. **MagicDNS** on your devices knows the tailnet: `homelab.<tailnet>` → the Tailscale address of the ingress proxy that serves it. **CoreDNS** in the cluster knows Service names (`<service>.<namespace>.svc.cluster.local` → a Service IP), forwards the zone `<tailnet>` to Tailscale's resolver on its node, and sends anything else to the node's upstream resolver.
 
-**Example from our projects** — the CoreDNS rewrite, deployed by the Caddy release:
+**Example from our projects** — the forward, deployed with the Tailscale proxy groups (`gitops/local/tailscale-config/templates/proxygroups.yaml`, excerpt):
 ```yaml
 apiVersion: v1
 kind: ConfigMap
@@ -82,22 +88,26 @@ metadata:
   name: coredns-custom
   namespace: kube-system
 data:
-  homelab.override: |
-    rewrite name exact <HOMELAB_DOMAIN> caddy.homelab.svc.cluster.local
+  tailnet.server: |
+    <tailnet>:53 {
+        errors
+        cache 30
+        forward . <tailscale-resolver>
+    }
 ```
-So oauth2-proxy and Grafana reach Keycloak at the *same* `https://<HOMELAB_DOMAIN>:8443` as browsers, and Caddy's certificate matches.
+`<tailscale-resolver>` is MagicDNS's fixed address, answered by `tailscaled` on every node. So Grafana, Argo CD and OpenBao reach Keycloak at the *same* `https://keycloak.<tailnet>` as browsers, and the tokens' issuer matches the name everyone uses.
 
-**Common mistake** — more than 3 nameservers on the host (Ethernet + Wi-Fi both listing the router): Linux keeps 3, Kubernetes warns `DNSConfigForming` every minute. Fixed by k3s' own one-line `resolv.conf`.
+**Common mistake** — expecting a pod to resolve a tailnet name without the forward. CoreDNS would ask the upstream resolver, which has never heard of `<tailnet>`: `NXDOMAIN`, and sign-in discovery fails in every platform tool at once.
 
 ### Do
-1. 👀 On your Mac: `dig +short <HOMELAB_DOMAIN>` → `100.x.y.z`.
-2. 👀 `kubectl -n homelab exec deploy/caddy -- nslookup keycloak` → a `10.43.x.x` and the full name.
-3. 👀 `kubectl -n kube-system get configmap coredns-custom -o yaml`; `cat /etc/rancher/k3s/resolv.conf`.
+1. 👀 On your Mac: `dig +short homelab.<tailnet>` → a `100.x.y.z` address.
+2. 👀 `kubectl --context homelab run dns-test --rm -it --restart=Never --image=busybox:1.37 -- nslookup keycloak.identity.svc.cluster.local` → a `10.43.x.x`; the same with `keycloak.<tailnet>` → a `100.x.y.z`.
+3. 👀 `kubectl --context homelab -n kube-system get configmap coredns-custom -o yaml`.
 
 ### Check
-1. A pod and your Mac both look up `<HOMELAB_DOMAIN>`. What does each get, and why on purpose?
+1. A pod and your Mac both look up `keycloak.<tailnet>`, then `keycloak.identity.svc.cluster.local`. What does each get?
 > [!success]- Answer
-> Your Mac gets the server's Tailscale IP (MagicDNS); a pod gets Caddy's Service (the rewrite). Pods then reach Keycloak by the same URL as browsers, with a matching certificate — sign-in works from both sides.
+> The tailnet name gives both the same Tailscale address: your Mac through its own MagicDNS, the pod through CoreDNS's forward to its node's `tailscaled`. The cluster name answers only in the pod: it exists in CoreDNS alone, so your Mac gets `NXDOMAIN`.
 
 **You can now:** say who answers a name, from where. Deep dive: [[CoreDNS]].
 
@@ -107,34 +117,34 @@ So oauth2-proxy and Grafana reach Keycloak at the *same* `https://<HOMELAB_DOMAI
 **Definitions**
 - **Request** — method (GET, POST…), path, headers, optional body. **Response** — status code, headers, optional body ([[HTTP]]).
 - **Status classes** — 2xx success, 3xx redirect, 4xx your request is wrong, 5xx the server failed.
-- **Header** — a `Name: value` line: `Host`, `Cookie`, `Authorization`, `Content-Type`, `Accept`…
+- **Header** — a `Name: value` line: `Host`, `Authorization`, `Content-Type`, `Accept`…
 
 **How it works**
-Caddy picks the site by port and `Host`, then the route by path; the gateway answers browsers and programs differently.
+The ingress proxy picks the Ingress by name, then the route by path: on `homelab.<tailnet>`, `/` goes to homelab-ui and `/api/<app>` to that app. The app itself decides who may do what, from the `Authorization` header ([[Access tokens and resource servers]]).
 
 **Example from our projects** — the codes you'll meet and what they mean here:
 | Code | When | Why |
 |---|---|---|
-| 302 | `GET /` signed out | redirect to the sign-in page |
-| 401 | `GET /api/…` signed out | APIs don't redirect |
-| 403 | a write without `X-Homelab-Request` | CSRF guard |
-| 404 | a path not in a route's allow-list | `@blocked … respond 404` |
-| 406 | asked JSON from an endpoint that returns text | the Kubernetes logs bug |
+| 3xx | `http://…` on port 80 | the ingress redirects to HTTPS |
+| 200 | `GET /` signed out | static files; the page itself sends you to Keycloak |
+| 401 | `GET /api/agents/supervisor/v1/models` without a token | APIs never redirect: no token, no answer |
+| 403 | a valid token without the app's role | `APP_REQUIRED_ROLE` |
+| 404 | a path the app doesn't have | |
 | 421 | wrong `Host` at the toolbox | DNS-rebinding guard |
-| 503 | `/health/readiness` before boot | not ready yet |
+| 503 | `/actuator/health/readiness` before the app is ready | not ready yet |
 
 **Common mistake** — reading only the status line. `curl -v` shows the request you *really* sent (headers included), which is usually where the bug is.
 
 ### Do (from your Mac)
-1. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://<HOMELAB_DOMAIN>/` → `302`.
-2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://<HOMELAB_DOMAIN>/api/prometheus/api/v1/query` → `401`.
-3. 👀 `curl -s http://<HOMELAB_DOMAIN>:8000/v1/models | jq` → the agent's models.
-4. 👀 `curl -sv http://<HOMELAB_DOMAIN>:8000/actuator/health 2>&1 | head -20` → every line of the exchange.
+1. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://homelab.<tailnet>/` → `200`.
+2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://homelab.<tailnet>/api/agents/supervisor/v1/models` → `401`.
+3. 👀 With a token ([[Agent runtime - Call the API#Get a token]]): `curl -s -H "Authorization: Bearer $TOKEN" https://homelab.<tailnet>/api/agents/supervisor/v1/models | jq` → the agent's models.
+4. 👀 `curl -sv https://homelab.<tailnet>/api/agents/supervisor/actuator/health/readiness 2>&1 | head -30` → every line of the exchange, TLS included.
 
 ### Check
-1. Why does `/` redirect but `/api/…` return 401?
+1. Why does `/` answer 200 signed out, but `/api/…` 401?
 > [!success]- Answer
-> `/` serves browsers: a redirect to sign in is useful. `/api/…` is called by the app's `fetch()`; a redirect would hand JavaScript an HTML page, a 401 lets the app react.
+> `/` is the page's static files: anyone on the tailnet may load them, and the page's own code sends you to Keycloak. `/api/…` is called by the page's `fetch()`; each call must carry a token, and a 401 lets the page react, where a redirect would hand JavaScript an HTML page.
 
 **You can now:** read any HTTP exchange and explain its status. Deep dives: [[HTTP]] · [[REST APIs and OpenAPI]].
 
@@ -144,82 +154,85 @@ Caddy picks the site by port and `Host`, then the route by path; the gateway ans
 **Definitions**
 - **TLS** — encrypts a connection and proves the server's identity with a **certificate** ([[TLS and certificates]]).
 - **Certificate** — a public key plus names (SAN) and dates, signed by a **CA** your device trusts.
-- **SNI** — the name the client asks for in the handshake, so one IP can serve several names.
-- **Termination** — where TLS is decrypted (Caddy); behind it traffic is plain inside the cluster.
-- **Unix socket** — a file two programs on the same machine talk through. `tailscaled` listens on `/run/tailscale/tailscaled.sock` and answers a small HTTP API there, the *LocalAPI* (`/localapi/v0/status`, `/localapi/v0/cert/<name>`).
-- **Bind mount** — what a `hostPath` volume is: a path of the host shown inside the container. It follows the **inode** (the file's identity on disk), not its name.
-- **Runtime directory** — a folder systemd makes in `/run` for a service (`RuntimeDirectory=tailscale`) and deletes when the service stops, unless `RuntimeDirectoryPreserve` says to keep it.
+- **SNI** — the name the client asks for in the handshake, so one address can serve several names.
+- **Termination** — where TLS is decrypted: here, the ingress proxy. Behind it, traffic is plain HTTP inside the cluster.
+- **WireGuard** — the encrypted tunnel under every tailnet hop, between devices that know each other's keys ([[Tailscale]]).
 
 **How it works**
-Tailscale obtains a Let's Encrypt certificate for the server's `ts.net` name. Caddy keeps no certificate file: at each handshake it reads the SNI and asks `tailscaled` for the pair (certificate + key) through the LocalAPI, over the socket mounted into the pod, then presents it on every HTTPS port. No answer from the socket → no certificate → the handshake ends with a TLS alert.
+Every address is a **Tailscale Service** served by the operator's `ingress` proxy group ([[Tailscale Kubernetes operator]]). Tailscale obtains a Let's Encrypt certificate for `<name>.<tailnet>`; the proxy presents it, decrypts, and forwards plain HTTP to the Service on port 80. Between the servers, that plain HTTP still travels encrypted: flannel's VXLAN rides `tailscale0`, inside WireGuard.
 
-**Example from our projects** — the mount in Caddy's values (`gateway/caddy/values.yaml.gotmpl`) is the *folder*, not the socket file:
+**Example from our projects** — the shared Ingress template every chart uses (`gitops/local/lib/templates`, `lib.ingress`, excerpt):
 ```yaml
-extraVolumes:
-  - name: tailscale
-    hostPath:
-      path: /run/tailscale
-      type: Directory
-extraVolumeMounts:
-  - name: tailscale
-    mountPath: /var/run/tailscale
+metadata:
+  annotations:
+    tailscale.com/proxy-group: ingress
+    tailscale.com/tags: tag:k8s-ingress
+    tailscale.com/http-redirect: "true"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - <name>.<tailnet>
 ```
-and tailscaled's drop-in keeps that folder when it restarts (`/etc/systemd/system/tailscaled.service.d/restart.conf`, excerpt):
-```ini
-[Service]
-Restart=always
-RuntimeDirectoryPreserve=restart
-```
-Both are needed: tailscaled deletes its socket and makes a new one at each restart, so a file mount would keep the dead one; and without `RuntimeDirectoryPreserve`, systemd would make a new folder too, so a folder mount would go stale the same way.
+The tag lets the tailnet policy approve the Service; the HTTP redirect lets the proxy advertise it before the certificate exists ([[Homelab gateway and sign-in]]).
 
-**Common mistake** — mounting the socket *file* (`type: Socket`). It worked until the Tailscale watchdog restarted `tailscaled`; then Caddy logged `dial unix /var/run/tailscale/tailscaled.sock: connect: connection refused` (the file is there, nobody listens), browsers got `tlsv1 alert internal error`, and Kubernetes saw nothing — the probes only check that port 443 opens. The other classic: MagicDNS or HTTPS certificates left off in the Tailscale admin console.
+**Common mistake** — leaving out `http-redirect`. In HTTPS-only mode the proxy waits for the certificate before advertising the Service, and the certificate waits for the Service to be approved, which needs it advertised: the address stays "waiting for approval" forever. The other classic: HTTPS certificates left off in the Tailscale admin console.
 
 ### Do
-👀 `openssl s_client -connect <HOMELAB_DOMAIN>:443 -servername <HOMELAB_DOMAIN> </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates` → your domain, Let's Encrypt, ~90 days.
+👀 `openssl s_client -connect homelab.<tailnet>:443 -servername homelab.<tailnet> </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates` → `homelab.<tailnet>`, Let's Encrypt, ~90 days.
 
 ### Check
-1. Where is TLS terminated for Grafana on `:3000`, and is Caddy → Grafana encrypted?
+1. Where is TLS terminated for Grafana, and is the hop from the proxy to Grafana encrypted?
 > [!success]- Answer
-> At Caddy; Caddy → Grafana is plain HTTP inside the cluster.
-2. `connection refused` on a Unix socket, and `no such file or directory`: what does each tell you?
+> At the `ingress` proxy. The hop to Grafana is plain HTTP; both run on the control plane, so it never leaves the node. A hop to a pod on the worker crosses the tailnet inside WireGuard.
+2. The certificate's subject is `homelab.<tailnet>`, but `curl https://<tailscale-ip>/` fails. Why?
 > [!success]- Answer
-> `connection refused`: the socket file exists but no program listens on it — a stale socket, here one left by a `tailscaled` that restarted. `no such file or directory`: there's no file at that path at all — tailscaled isn't running, or the path or mount is wrong.
+> The client checks that the name it asked for is in the certificate. The certificate names `homelab.<tailnet>`, not an address, so the check fails: `curl` refuses the connection, as a browser would warn.
 
 ## 5. What's allowed in · ~1.5 h
 
 ### Learn
 **Definitions**
 - **Tailscale** — a WireGuard mesh between your devices; addresses in `100.64/10`, names via MagicDNS ([[Tailscale]]).
-- **hostPort** — a pod port published on the node; with `hostIP`, only on that address. Implemented as NAT rules, not a listening socket ([[hostPort and hostNetwork]]).
+- **Tag and grant** — a **tag** names a kind of device (`tag:server`, `tag:k8s-ingress`); a **grant** in the tailnet policy says which source may reach which destination on which ports. Anything not granted is denied.
 - **Host firewall** — rules on the machine itself (nftables) ([[Firewall and nftables]]).
+- **hostPort** — a pod port published on the node itself ([[hostPort and hostNetwork]]); the homelab uses none.
 
 **How it works**
-Three layers keep the homelab private: (1) every published port binds only to the Tailscale IP; (2) the LAN guard drops Kubernetes' ports and the node address from the LAN; (3) nothing is forwarded on the router.
+Three layers keep the homelab private: (1) the **tailnet policy**: members reach only the ingress proxies, on 443 and 80; servers reach each other only on the cluster's ports; (2) the **host firewall**: each server drops every packet that doesn't arrive on the tailnet or the cluster's own interfaces; (3) **nothing is published on the LAN**: no ServiceLB, no hostPort, no router forwarding.
 
-**Example from our projects** — Caddy's published ports (`gateway/caddy/values.yaml.gotmpl`, excerpt) and how the `app` chart renders them:
-```yaml
-ports:
-  - { name: https, port: 443, hostPort: 443 }
-  - { name: signin, port: 8443, hostPort: 8443 }
+**Example from our projects** — the firewall Ansible writes on every server (`ansible/roles/firewall/templates`, rendered):
+```text
+table inet homelab {
+  chain input {
+    type filter hook input priority filter - 10; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iifname { "lo", "tailscale0", "cni0", "flannel.1" } accept
+    udp dport 41641 accept
+    ...
+  }
+}
 ```
-```yaml
-- name: https
-  containerPort: 443
-  hostPort: 443
-  hostIP: "<tailscale-ip>"
+and one grant of the tailnet policy (`tailscale/policy.hujson`):
+```json
+{ "src": ["autogroup:member"], "dst": ["tag:k8s-ingress"], "ip": ["tcp:443", "tcp:80"] }
 ```
-The chart refuses to render a `hostPort` without `global.hostIP`.
+`41641/udp` is Tailscale's own port, so WireGuard can reach the server from anywhere.
 
-**Common mistake** — looking for these ports with `ss -tlnp`: hostPorts are NAT rules, so `ss` doesn't show them.
+**Common mistake** — testing the firewall from the server itself. `lo` is trusted, so everything answers; test from another device on the LAN.
 
 ### Do
-1. 👀 `sudo iptables-save -t nat | grep CNI-HOSTPORT-DNAT | grep -- '--dport 443'` → a rule with `-d <tailscale-ip>/32`.
-2. 👀 From a device on the home Wi-Fi without Tailscale: `nc -vz -w 3 <lan-ip> 443` → times out.
-3. 👀 `make verify` → the published-ports check is ✓.
+1. 👀 On a server (a root shell over Tailscale SSH): `nft list table inet homelab` → `policy drop` and the trusted interfaces.
+2. 👀 From a device on the home Wi-Fi without Tailscale: `nc -vz -w 3 <lan-ip> 6443` → times out.
+3. 👀 In homelab-infra, read the `tests` of `tailscale/policy.hujson`: what may a server reach, and what not? The admin console refuses a policy whose tests fail.
 
 ### Check
 1. Name the three things that keep a guest on your Wi-Fi out.
 > [!success]- Answer
-> Ports bound only to the Tailscale address; the LAN guard; no router forwarding.
+> The firewall drops what doesn't come over the tailnet or the cluster's interfaces; the cluster publishes nothing on the LAN; the router forwards nothing.
+2. A new member joins your tailnet. What can they reach, and what do they still need?
+> [!success]- Answer
+> Only the ingress proxies, on 443 and 80: the web addresses, not the servers or the Kubernetes API. To use an app they still need a Keycloak account with TOTP and the app's role.
 
-**Milestone:** you can trace a request from your browser to Caddy — name, address, port, encryption, and why it's allowed — and debug "it doesn't connect" layer by layer.
+**Milestone:** you can trace a request from your browser to an app — name, address, port, encryption, and why it's allowed — and debug "it doesn't connect" layer by layer.

@@ -2,12 +2,17 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab UI decisions
 
 Newest first.
+
+## 2026-12-17 — 3.0: the portal of the rebuilt homelab
+- **Decision:** homelab-ui signs in with Keycloak itself (`oidc-client-ts`, public client `portal`, PKCE) and calls each app with a Bearer token; each app checks the token and its role. Preferences and issues move to portal-service; conversations are read from each agent. The operator pages — Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes, Map, People, Account — are removed.
+- **Why:** the rebuilt homelab has no gateway that signs users in and forwards headers: every app is a resource server behind the portal Ingress. The operator pages re-implemented Grafana, Kafka UI and Keycloak's consoles, each with its own proxy route and its own permissions; Grafana, Argo CD and Keycloak, on their own names with their own sign-in, now do that work, and the portal keeps what the family uses.
+- **Consequences:** a page is opened by a realm role from the apps registry; adding an account or a role is done in Keycloak ([[Homelab UI - Give someone a page]]). The page notes of the removed pages are gone; their pictures went with them.
 
 ## 2026-12-11 — The page draws cards from the service's catalog
 - **Context:** the page knew every block kind (labels, forms, defaults, ports), so a new kind meant a change in homelab-ui and in the backend, released together.
