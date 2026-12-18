@@ -18,7 +18,8 @@ Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 | Address | What | Who gets in |
 |---|---|---|
 | `https://homelab.<tailnet>` | the portal: homelab-ui at `/`, each app's API under `/api/…` | members, then a Keycloak account |
-| `https://keycloak.<tailnet>` | Keycloak, realm `homelab` | members |
+| `https://keycloak.<tailnet>/realms/homelab/account` | your account: password, TOTP, sessions | members, then a Keycloak account |
+| `https://keycloak.<tailnet>` | Keycloak's admin console, realm `master` | the bootstrap administrator only |
 | `https://argocd.<tailnet>` | Argo CD | `homelab-admins` |
 | `https://grafana.<tailnet>` | Grafana | everyone as Viewer, `homelab-admins` as Admin |
 | `https://bao.<tailnet>` | OpenBao | `homelab-admins` |
@@ -62,6 +63,8 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 ## Edge cases
 - **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.
 - **Platform tools reach Keycloak by its public name.** Grafana, Argo CD and OpenBao discover Keycloak at `https://keycloak.<tailnet>`, through their node's Tailscale ([[Homelab cluster and network]]). The policy allows `tag:server` → `tag:k8s-ingress:443` for this.
+- **Two realms, two doors.** Every account lives in the realm `homelab`. The bare Keycloak address redirects to `/admin/`, the console of the realm `master`, where only the bootstrap administrator (`keycloak/admin` in OpenBao) exists: a homelab account gets "Invalid username or password" there.
+- **An account is created whole or not at all.** `make user-add` sends the account and its temporary password in one request, so a password the realm's policy refuses (12 characters or more, not the username, none of the last 5) leaves nothing behind ([[Homelab - Manage accounts]]).
 - **An old Service keeps its name.** Deleting an Ingress removes its Service. Recreating it soon after can reuse the name only once the old one is gone.
 
 ## Check yourself

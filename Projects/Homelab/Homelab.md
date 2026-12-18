@@ -61,6 +61,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Secrets from OpenBao to a pod.excalidraw]]
 - [[Homelab - How an Ingress becomes a tailnet address.excalidraw]]
 - [[Homelab - Restore PostgreSQL from a backup.excalidraw]]
+- [[Homelab - Create an account in one step.excalidraw]]
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]

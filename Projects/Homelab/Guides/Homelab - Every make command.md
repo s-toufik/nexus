@@ -25,8 +25,9 @@ updated: 2026-12-18
 | `make login` | `BAO_ADDR=https://bao.<tailnet> bao login -method=oidc` |
 | `make secret-set SECRET=<path> KEYS="…"` | asks each value, then `bao kv put` or `bao kv patch -mount=kv <path> …` |
 | `make secret-rotate SECRET=<path> [KEY=<key>]` | `bao kv patch -mount=kv <path> <key>=<40 random characters>` |
-| `make user-add USER=<name> GROUP=<group>` | `kcadm.sh create users …` and `set-password --temporary` in the Keycloak pod |
+| `make user-add USER=<name> GROUP=<group>` | `yq` builds the account with its temporary password; `kcadm.sh create users -f -` in the Keycloak pod reads it on stdin |
 | `make user-disable USER=<name>` | `kcadm.sh update users/<id> -s enabled=false` in the Keycloak pod |
+| `make user-delete USER=<name>` | `kcadm.sh delete users/<id>` in the Keycloak pod |
 | `make kafka-consume TOPIC=<t> APP=<app>` | `kafka-console-consumer.sh` in `kafka-combined-0` with the app's SCRAM credentials |
 | `make render` | `uv run python tools/render.py --registry ghcr.io/<owner>` |
 | `make lint` | yamllint, ansible-lint, ruff, ty, `helm lint` of every chart |

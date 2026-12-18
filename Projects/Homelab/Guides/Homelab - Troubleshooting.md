@@ -14,6 +14,7 @@ updated: 2026-12-18
 | Symptom | Look | Fix |
 |---|---|---|
 | An address doesn't answer | `kubectl --context homelab get ingress -A`; the Service in the Tailscale admin console | host `<name>.<tailnet>`, the `lib.ingress` annotations; delete the Ingress and Argo CD recreates it |
+| `Invalid username or password` on Keycloak | the address bar shows `/admin/master/` | sign in at `https://keycloak.<tailnet>/realms/homelab/account` or on the portal |
 | A Service waits for approval | the admin console, Services | its tag must be in `autoApprovers.services` |
 | An application is `Degraded` | `kubectl --context homelab -n argocd get application <app> -o jsonpath='{.status.health}'` | usually a missing secret: [[Homelab - Manage secrets]] |
 | `CreateContainerConfigError` | `kubectl --context homelab -n <ns> describe pod <pod>` | the Secret it names is missing |
