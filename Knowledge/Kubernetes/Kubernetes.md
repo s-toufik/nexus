@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: beginner
 tags: [concept, kubernetes]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Kubernetes
@@ -11,7 +11,7 @@ updated: 2026-11-08
 > A system that keeps your containers running the way you described them: you write the desired state ("3 copies of this image, with this config, reachable on this name"), and Kubernetes' controllers work non-stop to make reality match.
 
 ## Why it matters
-Without it, you start containers by hand or with scripts, and when one dies, the server reboots, or you change a setting, *you* fix it. Kubernetes turns operations into data: files you can review, diff, version and re-apply. It's the standard way companies run software, so its vocabulary (pod, deployment, service) is the shared language of infrastructure.
+Without it, you start containers by hand or with scripts, and when one dies, a machine reboots, or you change a setting, *you* fix it. Kubernetes turns operations into data: files you can review, diff, version and re-apply. It's the standard way companies run software, so its vocabulary (pod, deployment, service) is the shared language of infrastructure.
 
 ## How it works
 - **The API server** is the front door: every object (Pod, Deployment, Secret…) is a YAML/JSON document stored in a database (etcd; in k3s, SQLite or etcd).
@@ -29,16 +29,16 @@ you ── YAML ──► API server ──► etcd (desired state)
 
 The main objects, each with its own note: [[Pod]], [[Deployment and StatefulSet]], [[Service]], [[ConfigMap and Secret]], [[Volumes]], [[Probes]], [[Jobs and CronJobs]], [[NetworkPolicy]], [[RBAC]], [[Operator]].
 
-Objects live in **namespaces** (folders for objects); **labels** (`app.kubernetes.io/name: caddy`) tie them together — a Service finds its pods by label, not by name.
+Objects live in **namespaces** (folders for objects); **labels** (`app.kubernetes.io/name: tasker-service`) tie them together — a Service finds its pods by label, not by name.
 
 ## In our projects
-- [[Homelab]] runs on single-node [[k3s]]; everything is in namespace `homelab` (operators in `cnpg-system`, `reloader`).
-- You rarely write raw YAML: the [[Helm]] chart `app` renders it from values ([[kube-charts]]).
-- `kubectl get pods -n homelab`, `kubectl describe`, `kubectl logs` are your eyes ([[Homelab failure modes]]).
+- One [[k3s]] cluster over two servers runs the whole [[Homelab]] ([[Homelab cluster and network]]).
+- You rarely write raw YAML: [[Helm]] charts render it ([[kube-charts]] for the apps, `gitops/` for the platform), and [[GitOps and Argo CD|Argo CD]] applies it.
+- `kubectl --context homelab get pods -A`, `describe`, `logs` are your eyes; Argo CD's applications say what is out of step ([[Homelab - Check the homelab]], [[Homelab failure modes]]).
 
 ## Pitfalls we met
-- Deleting a pod doesn't "stop" a service: its Deployment makes a new one. To stop, scale to 0 or uninstall the release.
-- `kubectl edit` on the cluster is undone at the next deploy — change the files in git instead.
+- Deleting a pod doesn't "stop" a service: its Deployment makes a new one. To stop one, scale it in git ([[Homelab - Stop, start and scale]]).
+- `kubectl edit` on the cluster is undone within minutes: Argo CD heals drift back to git. Change the files in git instead.
 
 ## Check yourself
 1. Explain the reconciliation loop with the example of a pod that crashes.

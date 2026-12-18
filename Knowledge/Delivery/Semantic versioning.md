@@ -3,7 +3,7 @@ type: concept
 domain: Delivery
 level: beginner
 tags: [concept, delivery]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Semantic versioning
@@ -20,12 +20,13 @@ A version is how you say *exactly* what runs, roll back to a known state, and de
 - A **git tag** `vX.Y.Z` marks the commit; CI builds artefacts from it. Tags must be **immutable**: once published, never move them.
 
 ## In our projects
-- App release = tag `vX.Y.Z` → image and chart `X.Y.Z` ([[Homelab deployment]]).
-- `environments/versions.yaml` pins every chart, image and app version — the release train.
+- App release = tag `vX.Y.Z` on `main` → image and chart `X.Y.Z`; a snapshot `vX.Y.Z-snapshot.N` on `develop` → `X.Y.Z-snapshot.N`, a SemVer pre-release that sorts before `X.Y.Z` ([[Homelab deployment]]).
+- `gitops/releases/<chart>.yaml` holds the deployed version of one app; `gitops/versions.yaml` the versions of the third-party charts, kept current by Renovate.
+- homelab-infra is tagged on every merge to `main`: the version in `pyproject.toml` when it's newer than the last tag, else the next patch. Argo CD follows the newest tag.
 - kube-charts bumps a chart's `version` in `Chart.yaml` to publish it.
 
 ## Pitfalls we met
-- Re-tagging `v1.1.2` after a fix meant clearing two caches on the server; tagging `v1.1.3` would have taken one command.
+- Re-tagging a version after a fix leaves caches holding the old content under the same name; tagging the next patch takes one command.
 
 ## Check yourself
 1. You add an optional field to an API response. Which part do you bump? You rename an endpoint?

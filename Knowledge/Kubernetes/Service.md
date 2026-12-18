@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: beginner
 tags: [concept, kubernetes, networking]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Service
@@ -20,13 +20,13 @@ Pods get new IPs every time they're replaced. A Service gives clients one fixed 
 - `kube-proxy` (or equivalent) programs the node so traffic to the virtual IP reaches a pod.
 
 ## In our projects
-- Every release gets a `ClusterIP` Service named after it — that's why configs say `postgres-rw:5432`, `loki:3100`, `alloy:4318`.
-- Nothing uses `LoadBalancer`: ServiceLB is disabled in [[k3s]]; ports reach the outside world as [[hostPort and hostNetwork|hostPorts]] on the Tailscale address.
+- Every app gets a `ClusterIP` Service named after it on port 80, so other pods call `http://<app>.apps.svc`. Platform Services follow the same idea: `postgres-rw.databases.svc:5432`, `kafka-kafka-bootstrap.kafka.svc:9092`, `llm.llm.svc:8080`.
+- Nothing uses `LoadBalancer` or `NodePort`: ServiceLB is disabled in [[k3s]]. What people reach goes through an Ingress that the [[Tailscale Kubernetes operator]] turns into a tailnet address.
 - CloudNativePG creates `postgres-rw` (primary), `postgres-ro`, `postgres-r`.
 
 ## Pitfalls we met
 - A Service with no Ready pods behind it accepts the connection nowhere: "connection refused" or a timeout. Check `kubectl get endpointslices`.
-- Kubernetes injects `<SERVICE>_PORT`-style env variables for every Service into pods; Kafka's image misreads them as settings → `enableServiceLinks: false` in the chart.
+- Kubernetes injects `<SERVICE>_PORT`-style env variables for every Service of the namespace into pods; an image that reads `KAFKA_*` or `POSTGRES_*` variables as settings can misread them → `enableServiceLinks: false`.
 
 ## Check yourself
 1. Why does a pod that's Running but not Ready get no traffic?

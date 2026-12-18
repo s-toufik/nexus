@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: beginner
 tags: [concept, security]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Least privilege and defence in depth
@@ -22,16 +22,16 @@ Every system has bugs. The question isn't "can it be broken?" but "what can an a
 
 ## In our projects
 Look at one example from every layer in [[Homelab security model]]. Two highlights:
-- Issue reports: Caddy's sign-in, *plus* a gateway secret checked in PostgreSQL, *plus* row-level security ([[Row-level security]]). Tasker's data: Caddy's sign-in and page role, *plus* the gateway secret checked by tasker-service, *plus* its owner-or-admin rule, *plus* a database role that can't change the schema ([[Tasker access and cards]]).
-- The agent's code: NetworkPolicy fence, *plus* read-only database accounts, *plus* read-only MCP server modes ([[Homelab LLM and agent]]).
+- Tasker's data: the tailnet lets only members reach the portal, *plus* Keycloak's password and TOTP, *plus* the `app:tasker` role checked by tasker-service on every token ([[Access tokens and resource servers]]), *plus* its owner-or-admin rule, *plus* a NetworkPolicy that admits only the namespaces `tailscale`, `apps` and `monitoring`, *plus* a database role that reaches only its own database ([[Tasker access and cards]]).
+- The agents: a specialist's client holds only `tool:use`, *plus* read-only database access for `postgres-mcp` (`pg_read_all_data`, restricted mode), *plus* a Grafana Viewer token for `grafana-mcp` ([[Homelab LLM and agent]]).
 
 ## Check yourself
 1. Find a place in the homelab where removing one layer would still leave the data protected.
 > [!success]- Answer
-> The issue reports: remove Caddy's sign-in and a direct call still fails the gateway secret check in PostgreSQL; remove that and RLS still refuses a report filed under someone else's name. Or the agent: remove the NetworkPolicy fence and the MCP accounts are still read-only.
+> Tasker's data: remove the NetworkPolicy and a pod that calls tasker-service directly still needs a valid token with `app:tasker`; with a token, the owner-or-admin rule still hides other people's workflows. Or the agents: steer one into a bad SQL query and `postgres-mcp` still runs it with read-only rights.
 2. What's the blast radius of a compromised homelab-ui container?
 > [!success]- Answer
-> It's an unprivileged nginx serving static files, with no Secrets and no Kubernetes token, so on the server itself it can do little. But it serves the JavaScript every user runs: a tampered bundle runs in signed-in browsers and can call every `/api/*` route with their session, as them, admin routes included for an admin. And it has no NetworkPolicy, so it can reach other Services in the cluster directly (those without auth, like Prometheus or Kafka).
+> It's an unprivileged nginx serving static files, with no Secrets and no Kubernetes token, under Pod Security `restricted`: on the cluster itself it can do little. But it serves the JavaScript every user runs. A tampered bundle runs in signed-in browsers and can call every `/api/…` route with their token, as them, admin routes included for an admin. That's why the image is built by CI from a reviewed tag, never by hand.
 
 ## Go further
 - [OWASP: principle of least privilege](https://community.owasp.org/Access_Control).

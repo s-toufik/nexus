@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: intermediate
 tags: [concept, ai, agents]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # LangGraph
@@ -17,7 +17,7 @@ updated: 2026-11-08
 - Built by the LangChain team; works with or without LangChain models.
 
 ## In our projects
-agent-runtime runs its steps as a LangGraph graph **generated from `TurnPolicy`**, with a MongoDB checkpointer (SQLite fallback), keyed by `request_id`. LangGraph is an adapter: the same steps also run on a plain loop in tests ([[Agent runtime turn]], [[Agent runtime decisions]]).
+agent-runtime runs its steps as a LangGraph graph **generated from `TurnPolicy`**, with the PostgreSQL checkpointer (`AsyncPostgresSaver`) in the agent's own database, keyed by the conversation's id. A conversation idle for longer than its retention is forgotten with `adelete_thread`. The agent refuses to start when PostgreSQL is out of reach, so replicas never keep separate memories. LangGraph is an adapter: the same steps also run on a plain loop in tests ([[Agent runtime turn]], [[Agent runtime decisions]]).
 
 ## Check yourself
 1. What does the checkpointer give a chat agent?

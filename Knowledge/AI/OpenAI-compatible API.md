@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: beginner
 tags: [concept, ai, api]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # OpenAI-compatible API
@@ -27,14 +27,14 @@ POST /v1/chat/completions
 - Auth: `Authorization: Bearer <key>`.
 
 ## In our projects
-- llama-swap exposes it at `http://llm:8080/v1`, and Caddy at `https://<domain>:8090/v1` (signed in, or the `llm-gateway` key) ([[Homelab LLM and agent]]).
-- agent-runtime talks to NVIDIA's hosted API or the local `llm` with the same code — only `llmBaseUrl` changes.
-- Caddy streams it (`flush_interval -1`).
+- llama-swap exposes it inside the cluster at `http://llm.llm.svc:8080/v1` ([[Homelab LLM and agent]]). It has no Ingress: only pods reach it.
+- agent-runtime talks to NVIDIA's hosted API or the local `llm` with the same code: two connectors that differ only by `NVIDIA_LLM_BASE_URL` and `HOMELAB_LLM_BASE_URL`, and the key.
+- agent-runtime streams its own answers to homelab-ui as [[Server-sent events]].
 
 ## Check yourself
 1. What changes in a client to move from a hosted provider to `llm`?
 > [!success]- Answer
-> Only the base URL, the API key and the model's name. The request and response shapes, streaming and tool calls stay the same; in agent-runtime only `llmBaseUrl` changes.
+> Only the base URL, the API key and the model's name. The request and response shapes, streaming and tool calls stay the same; in agent-runtime only the connector's base URL changes.
 2. Walk through one tool call round trip.
 > [!success]- Answer
 > 1. The client sends the messages plus `tools` (name, description, JSON schema). 2. The model answers with `tool_calls`: a name and JSON arguments, no text. 3. The client runs that tool. 4. It appends the assistant message and a `tool` message with the result and that call's id. 5. It calls the model again, which answers or asks for another tool.

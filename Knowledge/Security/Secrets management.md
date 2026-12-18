@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: intermediate
 tags: [concept, security, kubernetes]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Secrets management
@@ -23,22 +23,23 @@ Leaked secrets are one of the most common causes of breaches, usually by acciden
 - **Scanning**: tools like gitleaks catch secrets before they're pushed.
 
 ## In our projects
-- `scripts/secrets.sh` holds `SPECS`: each Secret, its type and keys; `password:24` = generate 24 chars, `token?` = you type it at a hidden prompt ([[homelab-infra]]).
-- `make secrets` creates what's missing; `make secret-rotate` / `secret-set` change one; `make show-secrets` reveals them (keep the output private).
-- k3s encrypts Secrets at rest; [[RBAC]] limits who reads them; every release's presync hook checks its Secrets exist.
-- **Reloader** restarts pods whose Secret changed; CloudNativePG re-applies role passwords (`cnpg.io/reload`).
+- The [[Homelab]] uses an external store: [[OpenBao and External Secrets|OpenBao]] holds every credential, and External Secrets copies each one into the Kubernetes Secret its consumer reads ([[Homelab secrets]]).
+- The cluster generates what it can: a `Password` generator and a `PushSecret` create each database, Kafka and Keycloak client password and push it once to OpenBao. You give only what comes from outside, with `make secret-set SECRET=<path> KEYS="…"`; `make secret-rotate` gives a key a new random value.
+- k3s encrypts Secrets at rest; [[RBAC]] limits who reads them; OpenBao's policies give External Secrets `kv/*` and nothing else, and its audit log lands in Loki.
+- **Reloader** restarts pods whose Secret changed; CloudNativePG re-applies role passwords from its `role-<consumer>` Secrets.
 
 ## Pitfalls we met
-- A rebuilt server gets *new* secrets; restored data keeps old passwords → re-set them.
+- A fresh cluster shows red until OpenBao is initialised and configured with `make openbao`: every `ExternalSecret` waits for the store.
+- Losing the seal key and the recovery keys loses OpenBao. The recovery file goes to a password manager.
 - Base64 isn't encryption ([[ConfigMap and Secret]]).
 
 ## Check yourself
-1. Trace a password from `make secrets` to the PostgREST process. Where is it encrypted, where is it plain?
+1. Trace tasker-service's database password from its birth to the process. Where is it encrypted, where is it plain?
 > [!success]- Answer
-> `make secrets` generates it in `secrets.sh`'s memory and creates Secret `pg-role-postgrest` through the API. k3s stores it encrypted at rest. The API server decrypts it to hand it to the kubelet over TLS, which sets it as `POSTGREST_PASSWORD` in the PostgREST container's environment: plain there, in that process's memory. PostgREST connects to `postgres-rw` with it over TLS (`sslmode=require`). CloudNativePG reads the same Secret and sets the role's password, which PostgreSQL stores as a SCRAM hash.
-2. When would you move to SOPS or External Secrets?
+> The `postgres` chart's generator creates it in the cluster, and a `PushSecret` writes it once to OpenBao at `postgres/tasker-service`: encrypted in OpenBao's Raft storage. An `ExternalSecret` reads it back over HTTPS and writes the Secret `tasker-service-postgres`, encrypted at rest by k3s. The kubelet gets it from the API server over TLS and sets it as `DATABASE_PASSWORD` in the container: plain there, in that process's memory. The app connects to `postgres-rw` with `sslmode=require`. CloudNativePG reads the same value from `role-tasker-service` and sets the role's password, which PostgreSQL stores as a SCRAM hash.
+2. Why generate passwords in the cluster rather than type them?
 > [!success]- Answer
-> When secrets must be rebuilt from git with the rest (a reproducible server, or more than one), when they need review and history, or when several people or clusters share them. SOPS or Sealed Secrets put them in git encrypted; External Secrets syncs them from a vault or a cloud manager.
+> Nobody ever sees them, they are random and long, and a rebuilt cluster can create its own. Only what an outside service hands you (an SMTP password, a Slack token) must be typed, and those go straight to OpenBao.
 
 ## Go further
 - [OWASP secrets management cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).

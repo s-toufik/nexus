@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: intermediate
 tags: [concept, ai, mcp]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Model Context Protocol
@@ -20,12 +20,12 @@ Without a standard, every agent integrates every tool its own way. MCP is to age
 - **Security**: servers should validate `Host`/`Origin` (DNS-rebinding protection), authenticate clients, and expose the least they can; tools can be read-only or destructive.
 
 ## In our projects
-- **agent-toolbox** is an MCP server (streamable HTTP, `:8001/mcp`): file tools, Python executor, and the tools of **grafana-mcp**, **mongodb-mcp** (streamable HTTP) and **postgres-mcp** (SSE), republished as `grafana_*`, `mongodb_*`, `postgres_*` ([[Homelab LLM and agent]]).
-- **agent-runtime** is the client; the **MCP Inspector** (`:6274`) lets you list and call tools in a browser.
-- homelab-ui's Tools page calls `/api/toolbox/mcp`.
+- **agent-toolbox** is an MCP server (streamable HTTP, `http://agent-toolbox.apps.svc/mcp`): file tools, Python executor, and the tools of **grafana-mcp** (streamable HTTP) and **postgres-mcp** (SSE, read-only role `mcp`, restricted mode), republished as `grafana_*` and `postgres_*` ([[Homelab LLM and agent]]).
+- **agent-runtime** is the client: each agent lists the toolbox's tools and calls them with a Keycloak token that carries `tool:use`.
+- Behind the portal, the toolbox answers at `https://homelab.<tailnet>/api/toolbox/mcp`, for callers with the `tool:use` role.
 
 ## Pitfalls we met
-- `403 host not allowed`: DNS-rebinding protection — grafana-mcp needed `--allowed-hosts=grafana-mcp:8000`; Caddy rewrites `Host` and drops `Origin` for the toolbox.
+- `403 host not allowed`: DNS-rebinding protection. The toolbox accepts only the hosts in `TOOLBOX_ALLOWED_HOSTS`: `homelab.<tailnet>` (through the portal) and `agent-toolbox.apps.svc` (inside the cluster).
 - Tool names like `list-databases` aren't valid Python identifiers → prefixed and sanitised by the toolbox.
 
 ## Check yourself
@@ -38,4 +38,4 @@ Without a standard, every agent integrates every tool its own way. MCP is to age
 
 ## Go further
 - [modelcontextprotocol.io](https://modelcontextprotocol.io/) — introduction, [specification](https://modelcontextprotocol.io/specification).
-- Servers we run: [mcp-grafana](https://github.com/grafana/mcp-grafana), [mongodb-mcp-server](https://github.com/mongodb-js/mongodb-mcp-server), [postgres-mcp](https://github.com/crystaldba/postgres-mcp).
+- Servers we run: [mcp-grafana](https://github.com/grafana/mcp-grafana), [postgres-mcp](https://github.com/crystaldba/postgres-mcp).

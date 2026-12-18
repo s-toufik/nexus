@@ -3,7 +3,7 @@ type: concept
 domain: Delivery
 level: beginner
 tags: [concept, delivery, containers]
-updated: 2026-11-12
+updated: 2026-12-18
 ---
 
 # Container image
@@ -22,13 +22,12 @@ updated: 2026-11-12
 - Registries: Docker Hub, GHCR (GitHub), Quay. Charts can live in registries too, as **OCI artifacts**.
 
 ## In our projects
-- Apps are built by GitHub Actions on a tag and pushed to Docker Hub as `toufik142/<app>:X.Y.Z`; a tag on `develop` pushes a pre-release `X.Y.Z-rc.N`; `latest` and `dev` follow the last release and pre-release ([[CI with GitHub Actions]]).
-- k3s pulls with a Docker Hub read-only login (`registries.yaml`) to avoid anonymous rate limits.
-- Image versions of every service are in `environments/versions.yaml` ([[Homelab deployment]]).
+- Every app is built by the shared `release` workflow of the `ci-workflows` repository on a tag: `vX.Y.Z` on `main` is a release, `vX.Y.Z-snapshot.N` on `develop` a snapshot. The image goes to `ghcr.io/<owner>/<app>:<version>`, is scanned by Trivy (a HIGH or CRITICAL fix available fails the build) and signed with cosign ([[CI with GitHub Actions]]).
+- Images run as non-root with a read-only root file system, so the Dockerfiles build on minimal, maintained bases and drop pip from the runtime image.
+- The deployed version of each app is its chart's version in `gitops/releases/<chart>.yaml`; the image tag is the chart's `appVersion` ([[Homelab deployment]]).
 
 ## Pitfalls we met
-- **Rebuilt same tag, old code runs**: `IfNotPresent` keeps the cached image. Never reuse a tag; or remove it with `sudo k3s crictl rmi`.
-- **`dev` tag**: same trap; deploy `X.Y.Z-rc.N`, which never moves.
+- **Rebuilt same tag, old code runs**: `IfNotPresent` keeps the cached image. Never reuse a tag: the release workflow refuses a tag that doesn't match the declared version, and a snapshot gets a new `N` every time.
 - Check what really runs: the pod's `imageID` digest.
 
 ## Check yourself

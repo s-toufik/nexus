@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: beginner
 tags: [concept, security, web]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Cookies and sessions
@@ -25,23 +25,25 @@ Cookies carry your identity, so their attributes decide who can steal or misuse 
 | `__Host-` prefix | Browser enforces `Secure`, `Path=/`, no `Domain`: pinned to this exact host |
 | `Max-Age` / `Expires` | Lifetime |
 
-- **Server-side session** (an ID pointing to stored data) vs **client-side** (the data itself, encrypted and signed in the cookie — oauth2-proxy's way, keyed by `cookie-secret`).
+- **Server-side session** (an ID pointing to stored data) vs **client-side** (the data itself, encrypted and signed in the cookie).
+- A **token in the page** is the alternative: the app keeps an access token in the tab and sends it in a header. No cookie, so the browser never attaches it on its own.
 
 ## In our projects
-- oauth2-proxy's `__Host-homelab`: `Secure`, `SameSite=Lax`, 8 h, refreshed every 4 min ([[Homelab gateway and sign-in]]).
-- One cookie for every tool, because they're the same host (different ports share cookies — cookies aren't port-specific).
-- `make sessions-revoke` rotates the cookie secret: every existing cookie becomes unreadable.
+- **Keycloak** keeps the sign-in session in its own cookies, on `keycloak.<tailnet>` only. They last eight hours, so a second app signs in without asking again: that's single sign-on ([[Homelab gateway and sign-in]]).
+- **homelab-ui** keeps no session cookie. `oidc-client-ts` stores the tokens in the tab's session storage and sends `Authorization: Bearer` on every `/api/…` call ([[Access tokens and resource servers]]).
+- **Grafana, Argo CD and OpenBao** each keep their own session cookie on their own host, after signing in through Keycloak.
 
 ## Pitfalls we met
-- Cookies ignore ports: `:3000` and `:9090` see the same cookies. Caddy drops `Cookie` before most backends (`header_up -Cookie`) so tools never receive the session.
+- Cookies ignore ports but not host names. Every tool has its own `<name>.<tailnet>`, so no tool ever receives another tool's cookie.
+- Disabling an account in Keycloak ends its sessions there, but a tool's own session cookie lives until it expires. Short sessions bound the delay.
 
 ## Check yourself
 1. Why does the `__Host-` prefix matter, and what does it forbid?
 > [!success]- Answer
 > The browser enforces it: the cookie must be `Secure`, have `Path=/` and no `Domain`, so it's pinned to this exact host. A sibling subdomain or a page over plain HTTP can't set or overwrite it with a cookie of the same name.
-2. How does rotating a secret sign everyone out without touching their browsers?
+2. You sign in to homelab-ui, then open Grafana in another tab. Why aren't you asked for your password again?
 > [!success]- Answer
-> oauth2-proxy's session lives in the cookie itself, encrypted and signed with `cookie-secret`. With a new secret, oauth2-proxy can't read any existing cookie, so every one counts as no session and everyone signs in again.
+> Both send you to Keycloak, and Keycloak finds its own session cookie on `keycloak.<tailnet>`. It issues Grafana a code at once. The apps never share a cookie: they share the identity provider's session.
 
 ## Go further
 - [MDN: using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).

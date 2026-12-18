@@ -3,7 +3,7 @@ type: concept
 domain: Data
 level: intermediate
 tags: [concept, data, postgresql, security]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Row-level security
@@ -27,13 +27,12 @@ CREATE POLICY owner_only ON t FOR ALL TO app_role
 - The "who" can be the database user, or — for a web app with one connection role — a value set per request (a setting, a JWT claim).
 
 ## In our projects
-- The issue reports: `reporter = issues.current_username()` on insert, for role `issues_web`; reading is open to that role and kept to admins by Caddy ([[Homelab data]]).
-- `current_username()` reads `remote-user` from PostgREST's `request.headers` — set by Caddy, from the signed-in session; `check_request()` first proves the request came through Caddy (the gateway secret).
-- `reporter` defaults to the current user, so the UI never sends it.
-- Tasker had owner-only policies until tasker-service took its tables (migration `013` dropped them): the owner-or-admin rule now lives in the service ([[Tasker access and cards]]).
+- **No service of the homelab uses RLS today.** Each app has its own database and checks ownership in its own code: [[Tasker]]'s owner-or-admin rule lives in tasker-service, and portal-service shows an issue only to its reporter or to `homelab-admins` ([[Tasker access and cards]]).
+- Both used to rely on RLS, when a generic REST layer exposed their tables and the database was the only place a rule could live. Once a service of their own sat in front of the tables, the rule moved into the service, next to the rest of its domain.
+- RLS is still the tool for a database shared by several applications, or reached by SQL that no service controls.
 
 ## Pitfalls we met
-- An RLS policy is only as trustworthy as the identity it reads: that's why the gateway secret exists.
+- An RLS policy is only as trustworthy as the identity it reads: a policy keyed on a request header trusts whatever set that header.
 
 ## Check yourself
 1. Why `FORCE ROW LEVEL SECURITY`?
@@ -45,4 +44,3 @@ CREATE POLICY owner_only ON t FOR ALL TO app_role
 
 ## Go further
 - [Row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html), [CREATE POLICY](https://www.postgresql.org/docs/current/sql-createpolicy.html).
-- [PostgREST: row level security](https://docs.postgrest.org/en/stable/explanations/db_authz.html).

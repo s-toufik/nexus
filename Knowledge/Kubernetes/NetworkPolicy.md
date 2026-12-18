@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, security, networking]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # NetworkPolicy
@@ -21,13 +21,12 @@ By default every pod can reach every other pod. If one is compromised, it can re
 - Enforced by the network plugin (k3s ships a policy controller with Flannel). A cluster without one ignores policies silently.
 
 ## In our projects
-- The chart's `networkPolicy: { ingress, egress }` renders one policy per release ([[kube-charts]]).
-- **agent-toolbox**: in from agent-runtime, MCP Inspector, Caddy, tailnet devices; out to DNS, Alloy's OTLP receivers (an `ipBlock` on the node address: a pod selector doesn't match a host-network pod), the three MCP servers, and the internet *except* private ranges — the fence in [[Homelab LLM and agent]].
-- **kube-api**: in from Caddy and Headlamp only. The **MCP servers**: in from agent-toolbox only, out to their backend.
-- `make verify` tests the fences from inside the pods: the toolbox must *fail* to reach PostgreSQL.
+- The app chart renders one policy per app: ingress on its `http` port, only from the namespaces in `ingressFrom`, by default `tailscale` (the portal's proxy), `apps` (the other apps) and `monitoring` (Prometheus) ([[kube-charts]]).
+- So a pod in `databases`, `kafka` or `llm` can't call an app, and an app that should only be called by its peers can narrow the list in its values.
+- The policy is ingress only. What an app may *call* is bounded by what it has credentials for: its database role, its Kafka ACLs, the roles of its Keycloak client ([[Homelab security model]]).
 
 ## Pitfalls we met
-- Traffic from the node itself (kubelet probes, hostNetwork pods like Alloy, hostPort traffic) arrives from the node's addresses — `<internal-ip>` and the CNI gateway `10.42.0.1` had to be allowed explicitly for agent-toolbox.
+- Traffic from the node itself (kubelet probes, host-network pods like node-exporter) arrives from the node's addresses, not from a namespace. Probes still work because the kubelet's traffic to its own pods is always allowed.
 - A timeout (not "refused") is the signature of a NetworkPolicy drop.
 
 ## Check yourself
@@ -48,9 +47,9 @@ By default every pod can reach every other pod. If one is compromised, it can re
 2. Why does an egress policy without a DNS rule break *everything*?
 > [!success]- Answer
 > Every connection starts with a name lookup. With egress restricted and no rule to `kube-dns` on port 53, lookups time out, so nothing can be reached by name, even destinations the policy allows.
-3. Why use `except` for private ranges instead of listing allowed internet hosts?
+3. Why does the app chart allow namespaces rather than single pods?
 > [!success]- Answer
-> The internet is too big and changes too often to list what the agent may need. What must be protected is known: the cluster and the home network. Allowing the internet except private ranges fences those off without breaking ordinary fetches.
+> The callers of an app change: a new app in `apps`, a new proxy in `tailscale`. Namespaces are stable, named after what they hold, and their label `kubernetes.io/metadata.name` is set by Kubernetes itself, so a pod can't fake it. Single pods can still be named when one app must be fenced tighter.
 
 ## Go further
 - [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).

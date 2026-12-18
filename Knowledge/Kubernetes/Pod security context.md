@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, security]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Pod security context
@@ -26,19 +26,19 @@ Containers share the node's kernel. A container running as root with every capab
 Kubernetes' **Pod Security Standards** (`privileged`, `baseline`, `restricted`) bundle these levels.
 
 ## In our projects
-- The `app` chart sets `RuntimeDefault` seccomp, no privilege escalation and `drop: [ALL]` on every container; releases add their user and `readOnlyRootFilesystem` ([[kube-charts]]).
-- **Caddy** adds back exactly one capability, `NET_BIND_SERVICE`, to listen on 443 (ports under 1024 need it).
-- **Backups** run as root (to write the root-only `/var/backups/homelab`) — a deliberate exception.
-- User IDs come from each image (Keycloak 1000, PostgREST 1000, oauth2-proxy 65532, MongoDB 999, Headlamp 100).
+- Every namespace has a **Pod Security** level, enforced at admission: `restricted` everywhere except `tailscale`, `monitoring` and `telemetry`, which need host access ([[Homelab security model]]). A pod that asks for more is refused before it exists.
+- The `app` chart sets `runAsNonRoot` with the app's `user` (1000 by default), `RuntimeDefault` seccomp, no privilege escalation, `drop: [ALL]`, a read-only root file system and no service-account token on every container ([[kube-charts]]).
+- The homelab's own charts do the same: Keycloak runs as 1000, llama-swap and the MCP servers as 10001, the OpenBao snapshot as 65532.
+- homelab-ui's nginx listens on 8080 as user 101, so it needs no capability at all; the Service maps port 80 to it.
 
 ## Pitfalls we met
-- `readOnlyRootFilesystem` breaks apps that write to `/tmp` or `$HOME` → mount an `emptyDir`, or `HOME: /tmp` (postgres-mcp).
-- The wrong `runAsUser` gives "permission denied" on a volume created by another UID.
+- `readOnlyRootFilesystem` breaks apps that write to `/tmp` or `$HOME` → the app chart's `writablePaths` mounts an `emptyDir` on each (`/tmp` by default; nginx also needs `/etc/nginx/conf.d`).
+- The wrong `runAsUser` gives "permission denied" on a volume created by another UID; `fsGroup` makes the volume writable by the pod's group.
 
 ## Check yourself
-1. Why does Caddy need `NET_BIND_SERVICE`, and why is adding one capability better than running privileged?
+1. homelab-ui serves HTTP. Why does it listen on 8080 rather than 80, and what would 80 cost?
 > [!success]- Answer
-> Listening on a port below 1024, like 443, is a privileged operation, and the chart drops all capabilities. Adding back only `NET_BIND_SERVICE` gives Caddy exactly that power; `privileged` would give it every capability and the node's devices, so a bug in Caddy would be one step from the node.
+> Listening on a port below 1024 is a privileged operation, and the chart drops every capability. On 80 it would need `NET_BIND_SERVICE` back, one more power for an attacker who breaks in. On 8080 it needs none, and the Service still offers port 80 to its callers.
 2. What does `readOnlyRootFilesystem` protect against?
 > [!success]- Answer
 > Changes to the image's files: an attacker or a bug can't replace binaries, drop tools or alter config inside the container. Only the paths you mount as writable can change.

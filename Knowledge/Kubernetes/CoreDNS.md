@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, networking, dns]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # CoreDNS
@@ -14,25 +14,26 @@ updated: 2026-11-08
 Every connection between services starts with a DNS lookup. When DNS is wrong, everything fails in confusing ways — timeouts, wrong certificates, sign-in loops. Knowing who answers what is half of network debugging ([[DNS]]).
 
 ## How it works
-- Each pod's `/etc/resolv.conf` points to CoreDNS' Service, with **search domains** (`homelab.svc.cluster.local`, `svc.cluster.local`, …) so `keycloak` expands to the full name.
+- Each pod's `/etc/resolv.conf` points to CoreDNS' Service, with **search domains** (`identity.svc.cluster.local`, `svc.cluster.local`, …) so `keycloak` expands to the full name.
 - CoreDNS answers cluster names itself (the `kubernetes` plugin) and `forward`s the rest to the upstream servers it read from the node's resolv.conf (or the file k3s' `resolv-conf` names).
 - Config is a Corefile; [[k3s]] lets you add server blocks / rewrites through the `coredns-custom` ConfigMap in `kube-system`.
 
 ## In our projects
-- **The rewrite:** `rewrite name exact <domain> caddy.homelab.svc.cluster.local`. Pods asking for the server's Tailscale name get Caddy's Service, so oauth2-proxy and Grafana reach Keycloak at the same `https://<domain>:8443` as browsers, with a certificate that matches. Deployed by the Caddy release ([[Homelab gateway and sign-in]]).
-- **The upstream:** k3s reads `/etc/rancher/k3s/resolv.conf`, one line `nameserver <router-ip>`.
+- **The tailnet's zone:** the `tailscale-config` chart writes `coredns-custom` with a server block for `<tailnet>` that forwards to Tailscale's resolver. The node's `tailscaled` answers it, so a pod resolves `keycloak.<tailnet>` to a Tailscale address and reaches it through its node ([[Homelab cluster and network]]).
+- That's how Grafana, Argo CD and OpenBao discover Keycloak at the same public name as browsers, with a certificate that matches ([[Homelab gateway and sign-in]]).
+- **Placement:** CoreDNS runs on the control plane. When the control plane is down, pods on the worker can't resolve names, and new connections fail.
 
 ## Pitfalls we met
-- **`DNSConfigForming` / `Nameserver limits were exceeded`**: with Ethernet and Wi-Fi up, the host's resolv.conf lists the router twice plus others; glibc uses at most 3 nameservers, so kubelet drops some and warns every minute. A dedicated one-line file fixes it.
-- `ndots:5` in pods: names with fewer than 5 dots are tried with every search domain first — external lookups do several queries. Harmless here, a latency classic elsewhere.
+- **A forward that isn't synced.** If the `tailscale-config` Application isn't synced, the server block is missing and pods can't resolve tailnet names: sign-in discovery and the blackbox probes fail first.
+- `ndots:5` in pods: names with fewer than 5 dots are tried with every search domain first — external lookups do several queries. Write a trailing dot, or the full name, when it matters.
 
 ## Check yourself
-1. Trace what happens when oauth2-proxy resolves `<domain>`, with and without the rewrite.
+1. Trace what happens when Grafana's pod resolves `keycloak.<tailnet>`.
 > [!success]- Answer
-> oauth2-proxy asks CoreDNS for `<domain>` (after trying the search domains). Without the rewrite, CoreDNS forwards it to the router, which answers the server's Tailscale address: the pod would leave the cluster, maybe fail to reach that address, or get there by another path. With the rewrite, CoreDNS answers with `caddy.homelab.svc.cluster.local`'s Service IP: the pod reaches Caddy directly, which presents the certificate for `<domain>` and proxies to Keycloak.
-2. Why did two network interfaces cause a DNS warning in Kubernetes?
+> It asks CoreDNS, after trying the search domains. The `<tailnet>` server block forwards the question to Tailscale's resolver, which the node's `tailscaled` answers with the address of the `ingress` proxy group. Grafana connects to it; the node routes the packet into `tailscale0`, it leaves as `tag:server`, and the policy lets `tag:server` reach `tag:k8s-ingress` on 443. The proxy presents the certificate for `keycloak.<tailnet>` and passes the request to Keycloak.
+2. Why not let the pod join the tailnet itself?
 > [!success]- Answer
-> With both interfaces up, the host's resolv.conf listed the router twice plus other servers, more than glibc's limit of 3. kubelet builds pods' resolv.conf from it, drops the extra ones and warns (`DNSConfigForming`) every minute. A dedicated one-line file for k3s fixed it.
+> Every pod would need its own Tailscale identity, key and sidecar, and the policy would have to know them all. Using the node's Tailscale keeps one identity per server, `tag:server`, with a small, fixed set of grants.
 
 ## Go further
 - [Customizing DNS service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/).

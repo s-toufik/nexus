@@ -3,7 +3,7 @@ type: concept
 domain: Delivery
 level: beginner
 tags: [concept, delivery, kubernetes]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Helm
@@ -23,12 +23,13 @@ Raw YAML doesn't scale: the same 200 lines repeated per service, with a few valu
 - **helm-diff** plugin: shows what an upgrade would change.
 
 ## In our projects
-- kube-charts holds `app`, `pg-cluster`, `homelab-lib` ([[kube-charts]]).
-- Each app's CI publishes a chart named after it: `app` + the app's `values.yml` baked in.
-- You use Helm through [[helmfile]]; `make releases` = `helm list -A`, `make rollback R=…` = `helm rollback`.
+- kube-charts holds `app`, the base chart every app is built on ([[kube-charts]]).
+- Each app's release publishes a chart named after it: `app` at the version the app's CI names, plus the app's `devops/helm/values.yml` baked in, to `oci://ghcr.io/<owner>/charts`.
+- homelab-infra's `gitops/` is itself a Helm chart that renders only Argo CD objects; its `local/` charts (`postgres`, `kafka`, `keycloak`, `portal`…) are the homelab's own ([[Homelab deployment]]).
+- You don't run `helm install` or `helm upgrade`: [[GitOps and Argo CD|Argo CD]] renders every chart and applies the result. `make render` renders them all locally, as CI does.
 
 ## Pitfalls we met
-- `another operation (install/upgrade/rollback) is in progress`: an interrupted upgrade leaves the release `pending-upgrade`; roll back.
+- Argo CD renders with `helm template`, so there are no Helm releases in the cluster: `helm list` shows nothing, and a rollback is a git change ([[Homelab - Roll back]]).
 - Templates with `{{ }}` in data (Grafana dashboards) must not be re-rendered: the chart's `configFiles.template` is off by default.
 - A values typo is silently ignored without a schema — `values.schema.json` makes it an error.
 
@@ -36,9 +37,9 @@ Raw YAML doesn't scale: the same 200 lines repeated per service, with a few valu
 1. What's the difference between a chart's `version` and `appVersion`?
 > [!success]- Answer
 > `version` is the chart's own version: it changes when the templates or defaults change. `appVersion` is the version of the application the chart deploys, usually the image tag. They move independently.
-2. Where does Helm keep a release's history, and what does `rollback` actually re-apply?
+2. Helm keeps a release's history in the cluster. Why is there none in the homelab, and where is the history instead?
 > [!success]- Answer
-> In the release's namespace, as one Secret per revision (`sh.helm.release.v1.<name>.v<N>`), holding the rendered manifests and values. `rollback` re-applies that old revision's manifests as a new revision; it doesn't touch data in volumes or databases.
+> Argo CD only uses Helm to render manifests, then applies them itself, so no Helm release exists. The history is git: every version of every value is a commit, every deployment a tag, and rolling back means deploying an older version or tag.
 
 ## Go further
 - [Using Helm](https://helm.sh/docs/intro/using_helm/), [Charts](https://helm.sh/docs/topics/charts/), [Chart template guide](https://helm.sh/docs/chart_template_guide/).

@@ -3,12 +3,12 @@ type: concept
 domain: Delivery
 level: beginner
 tags: [concept, delivery]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # YAML and templating
 
-> **YAML** is the configuration format of Kubernetes, Helm, helmfile, CI and our services: indentation-based maps and lists. **Templating** (Go templates in Helm and helmfile, `${oc.env:…}` in OmegaConf) fills values into it before it's used.
+> **YAML** is the configuration format of Kubernetes, Helm, Argo CD, Ansible, CI and our services: indentation-based maps and lists. **Templating** (Go templates in Helm, Jinja2 in Ansible, `${oc.env:…}` in OmegaConf) fills values into it before it's used.
 
 ## How it works
 ```yaml
@@ -19,13 +19,13 @@ ports:                   # a list of maps
 args: [--transport=sse]  # flow style list
 ```
 - **Gotchas:** indentation is structure; `yes`/`no`/`on` may become booleans and `0123` octal — quote strings (`"0123"`); a tab breaks it.
-- **Go templates:** `{{ .Values.images.caddy | quote }}`, `{{- if not .Values.mcp.grafana.write }}…{{- end }}`, `{{ readFile "Caddyfile" | nindent 8 }}`; `-` trims whitespace; `nindent` indents a block.
-- **Two passes in helmfile:** the helmfile itself is rendered first, so templates meant for later are escaped: `` {{`{{ .Release.Name }}`}} `` ([[helmfile]]).
+- **Go templates:** `{{ index .Values.global.images "grafana-mcp" }}`, `{{- if .Values.persistence }}…{{- end }}`, `{{ toYaml .Values.args | nindent 12 }}`; `-` trims whitespace; `nindent` indents a block.
+- **Two passes with `tpl`:** homelab-infra's `gitops/values/<component>.yaml` files are themselves templates. The gitops chart renders them with `tpl`, so `externalUrl: https://grafana.{{ .site.tailnet }}` gets the tailnet's name before Argo CD hands the values to the third-party chart ([[GitOps and Argo CD]]).
 - **OmegaConf:** `${oc.env:WEB_DOCS,false}` reads an env variable with a default; `${connector.weather}` points at another entry ([[pycraftcore configuration]]).
-- `make template R=…` shows what Helm really renders — debug the output, not the template.
+- `make render` in homelab-infra writes what every chart really renders to `.cache/render` — debug the output, not the template.
 
 ## In our projects
-Every `values.yaml.gotmpl` in homelab-infra; `config/` in every Python service.
+`gitops/values.yaml`, `gitops/values/` and every chart of `gitops/local/` in homelab-infra; the inventory and roles of its `ansible/`; `devops/helm/values.yml` and `config/` in every Python service.
 
 ## Check yourself
 1. Why quote `"0640"` in a k3s config?

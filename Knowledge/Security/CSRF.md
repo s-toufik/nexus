@@ -3,7 +3,7 @@ type: concept
 domain: Security
 level: intermediate
 tags: [concept, security, web]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # CSRF
@@ -23,17 +23,17 @@ Cookie-based sessions are sent automatically. Without a defence, any web page yo
 - Never change state on `GET`.
 
 ## In our projects
-- Caddy's `no_cross_site_writes`: every non-GET to `/api/*` must carry `X-Homelab-Request: 1`, else 403. homelab-ui's API client adds it ([[Homelab gateway and sign-in]]).
-- Plus `SameSite=Lax` on the session cookie — two independent layers.
-- `read_only` routes refuse writes outright.
+- The homelab's APIs are called with `Authorization: Bearer`, not a cookie ([[Access tokens and resource servers]]). A browser never adds that header on its own, so a page on another site can't make your browser call `/api/…` as you: CSRF has nothing to ride on.
+- **Keycloak** uses cookies for its own sign-in pages, and protects its forms with the `state` parameter and its own form tokens.
+- The `state` parameter of the OIDC flow is the same defence for the redirect back to homelab-ui: it ties the answer to the request that started it ([[OAuth 2.0 and OpenID Connect]]).
 
 ## Check yourself
-1. Why is a custom header a CSRF defence even though anyone can write `fetch(url, {headers: …})`?
+1. Why are APIs that take a bearer token safe from CSRF, and what would bring the risk back?
 > [!success]- Answer
-> A page on another site can only send a custom header cross-site after a CORS preflight that the target allows. Ours never allows it, so the browser refuses to send the request at all. Only our own page, on the same origin, can add `X-Homelab-Request: 1`.
+> CSRF works because the browser attaches cookies automatically. A bearer token sits in the page's storage, and only the page's own code adds it to a request. Moving the token into a cookie, or accepting a cookie as an alternative, would bring the risk back.
 2. Why must `GET` never change state?
 > [!success]- Answer
-> Browsers and other sites send GETs freely: links, images, prefetching, crawlers, a cross-site navigation that carries the `SameSite=Lax` cookie. A GET that changes state can be triggered by any of them, and none of the write defences apply.
+> Browsers and other sites send GETs freely: links, images, prefetching, crawlers, a cross-site navigation that carries a `SameSite=Lax` cookie. A GET that changes state can be triggered by any of them, and none of the write defences apply.
 
 ## Go further
 - [OWASP: CSRF](https://community.owasp.org/attacks/csrf), [CSRF prevention cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).

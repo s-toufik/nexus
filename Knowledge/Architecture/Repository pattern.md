@@ -3,7 +3,7 @@ type: concept
 domain: Architecture
 level: beginner
 tags: [concept, architecture, data]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Repository pattern
@@ -21,7 +21,8 @@ SQL scattered through use cases ties them to one database and makes them hard to
 ## In our projects
 - pycraftcore `repository`: `SqliteRepositoryFactory`, `PostgresRepositoryFactory`, `MongoRepositoryFactory` behind `AsyncRepository` ([[pycraftcore - Use databases and SQL]]).
 - The benchmark's shop: SQLite repositories behind the shop's ports ([[Web framework benchmark design]]).
-- Homelab UI Tasker: repository interfaces in `domain/repositories.ts`, PostgREST adapters ([[Homelab UI Tasker]]).
+- Homelab UI Tasker: repository interfaces in `domain/repositories.ts`, implemented in `infrastructure/api/` over tasker-service's HTTP API ([[Homelab UI Tasker]]).
+- Every service of the homelab ([[Tasker]], [[Kitchen Atelier]], [[Notification service]], the agents) keeps its data in PostgreSQL through pycraftcore's `PostgresRepositoryFactory`, behind its own ports.
 
 ## Check yourself
 1. Where do the repository interface and its implementation each live?
