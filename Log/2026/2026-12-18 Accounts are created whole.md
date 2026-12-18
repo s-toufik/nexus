@@ -17,4 +17,5 @@ tags: [log, homelab, keycloak]
 - [[OAuth 2.0 and OpenID Connect]]: Keycloak's admin API applies the password policy inside the create request and rolls the whole user back when it fails.
 
 ## Next
-- [ ] Merge `fix/user-add` into develop, then release homelab-infra 2.1.0.
+- [x] Merge `fix/user-add` into develop.
+- [ ] Release homelab-infra 2.1.0 (develop → main).
