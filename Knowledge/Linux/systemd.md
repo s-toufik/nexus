@@ -23,7 +23,7 @@ Everything on the host that isn't a pod — k3s itself, Tailscale, the LAN guard
 - **Watchdog**: `RuntimeWatchdogSec=30s` — systemd pings the hardware watchdog; if systemd freezes, the hardware reboots the machine.
 
 ## In our projects
-- `multi-user.target` as default (no desktop); sleep targets masked; logind drop-in ignores the lid ([[Homelab server]]).
+- `multi-user.target` as default (no desktop); sleep targets masked; logind drop-in ignores the lid ([[Homelab servers]]).
 - Services/timers: `k3s`, `tailscaled`, `k3s-lan-guard` (oneshot, before k3s), `tailscale-watchdog.timer` (every 2 min), `heartbeat.timer` (every 5 min), the speed test (every 2 h).
 - Persistent journal, to read what happened before a watchdog reboot.
 

@@ -1,92 +1,81 @@
 ---
 type: architecture
 project: "[[Homelab]]"
-order: 3
+order: 5
 tags: [homelab, architecture, networking, security]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Homelab gateway and sign-in
 
-> Every browser request enters through one door, Caddy. Caddy asks oauth2-proxy "is this browser signed in?"; oauth2-proxy knows because Keycloak signed it in. One sign-in opens every tool.
+> Every address is a Tailscale Service with its own certificate: only tailnet members can even reach it. One of them, homelab, routes paths to the apps. Keycloak signs everyone in, and each app checks the token's role.
 
-Previous: [[Homelab deployment]] · Next: [[Homelab data]]
+Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 
-**Do it:** [[Homelab - Manage accounts]] · [[Homelab - Deploy a change]] (a route in the Caddyfile)
+**Do it:** [[Homelab - Manage accounts]] · [[Homelab - Add an app]] · [[Homelab - Troubleshooting]]
 
-## The actors
-| Who | Is | Its job here |
+## The addresses
+| Address | What | Who gets in |
 |---|---|---|
-| **Tailscale** | A private network between your devices ([[Tailscale]]) | The only way to reach the server; also gives it a name `<machine>.<tailnet>.ts.net` and a real HTTPS certificate |
-| **Caddy** | A web server / [[Reverse proxy]] | Terminates HTTPS, routes each URL to a service, enforces sign-in, strips forged headers |
-| **oauth2-proxy** | An authentication proxy ([[Forward authentication]]) | Holds the session cookie; answers Caddy's "signed in?" with 202 or 401 |
-| **Keycloak** | An identity provider ([[OAuth 2.0 and OpenID Connect]]) | Accounts, passwords, the sign-in page, roles (`admin`) |
-| **PostgreSQL** | The database | Keycloak's accounts (database `keycloak`) |
+| `https://homelab.<tailnet>` | the portal: homelab-ui at `/`, each app's API under `/api/…` | members, then a Keycloak account |
+| `https://keycloak.<tailnet>` | Keycloak, realm `homelab` | members |
+| `https://argocd.<tailnet>` | Argo CD | `homelab-admins` |
+| `https://grafana.<tailnet>` | Grafana | everyone as Viewer, `homelab-admins` as Admin |
+| `https://bao.<tailnet>` | OpenBao | `homelab-admins` |
+| `homelab-api.<tailnet>` | Kubernetes API | tailnet admins |
 
-## Follow one request
-You open `https://<domain>/status` for the first time today.
+## How an Ingress becomes an address
+![[Homelab - How an Ingress becomes a tailnet address.excalidraw]]
 
-1. **DNS.** MagicDNS on your device resolves `<domain>` to the server's Tailscale address `100.x.y.z` ([[DNS]]).
-2. **TCP + TLS.** Your browser connects to `100.x.y.z:443`. That port is a [[hostPort and hostNetwork|hostPort]] of the Caddy pod, bound to the Tailscale address only. Caddy presents a certificate for `<domain>` that it got from `tailscaled` through its socket, mounted into the pod ([[TLS and certificates]]).
-3. **Strip identity.** Caddy deletes any `Remote-User`, `X-Auth-Request-*`, `X-Gateway-Secret` header the browser sent. Only Caddy may set them. (Without this, anyone could send `Remote-User: admin`.)
-4. **Ask.** `forward_auth`: Caddy sends the request's headers (with your cookie) to `oauth2-proxy:4180/oauth2/auth`.
-5. **No cookie → 401** → Caddy redirects you to `https://<domain>/oauth2/sign_in?rd=<where you were going>`.
-6. **oauth2-proxy starts an OIDC login**: it redirects you to Keycloak (`:8443/realms/homelab/...`) with a PKCE challenge.
-7. **Keycloak** shows the sign-in page, checks your password (Argon2id hash), applies the lockout policy, and redirects back to `https://<domain>/oauth2/callback?code=…`.
-8. **oauth2-proxy exchanges the code** for tokens with Keycloak — server to server. From inside the cluster `<domain>` must reach Caddy, not your device: a [[CoreDNS]] rewrite answers `<domain>` with the `caddy` Service, so pods use the same name and certificate as browsers.
-9. **Cookie.** oauth2-proxy sets `__Host-homelab` (encrypted, `Secure`, `SameSite=Lax`, 8 h, refreshed every 4 min) and redirects to `/status` ([[Cookies and sessions]]).
-10. **Ask again → 202** with headers `X-Auth-Request-Preferred-Username`, `-Email`, `-Groups`. Caddy copies them to `Remote-User` / `Remote-Email` and proxies to `homelab-ui:8080`.
+1. A chart renders an Ingress with the shared template `lib.ingress`: class `tailscale`, host `<name>.<tailnet>`, and three annotations: proxy group `ingress`, tag `tag:k8s-ingress`, HTTP redirect.
+2. The [[Tailscale Kubernetes operator]] configures the `ingress` proxy group to serve it.
+3. The proxy advertises the Tailscale Service `svc:<name>` on 443 and 80.
+4. The tailnet policy's `autoApprovers.services` approves it, because the proxy carries `tag:k8s-ingress`.
+5. Tailscale issues a certificate for `<name>.<tailnet>` ([[TLS and certificates]]).
+6. A member opens `https://<name>.<tailnet>`. Port 80 answers with a redirect to HTTPS.
 
-Next tool you open (Grafana on `:3000`, Prometheus on `:9090`…): the cookie is already there, step 4 answers 202 directly. That's single sign-on.
+**Why the redirect annotation matters.** In HTTPS-only mode, the proxy advertises the Service only once it holds the certificate. The certificate needs the name to be approved, and approval happens only when the Service is advertised. That is a loop with no way out. In redirect mode, the proxy advertises at once and the loop never starts.
 
-## The Caddyfile in five patterns
-Read `gateway/caddy/Caddyfile` with these in mind:
-| Snippet | Means |
-|---|---|
-| `strip_identity` | Remove identity headers from the client |
-| `signed_in_page` | `forward_auth`; on 401, redirect to the sign-in page (for browsers) |
-| `signed_in_api` | Same, but on 401 answer `401` (for `fetch()` calls: a redirect would be useless) |
-| `admin_only` | `forward_auth` to `/oauth2/auth?allowed_groups=role:admin`: 403 unless your Keycloak roles include `admin` |
-| `no_cross_site_writes` | Any write (POST, PUT, DELETE…) must carry `X-Homelab-Request: 1` — a page on another site can't add custom headers without CORS approval ([[CSRF]]) |
-| `read_only` | Only GET and HEAD |
+## The portal
+The `portal` chart renders one Ingress, `homelab`, from the apps registry: `/` → homelab-ui, and each app's `path` → its Service in the `apps` namespace. One name, one certificate and one sign-in cover every app.
 
-And one habit: every `/api/<tool>/*` route lists **the exact paths allowed** (`@blocked not path …` → 404). homelab-ui needs `/api/v1/query` from Prometheus, not its admin endpoints; so only that is reachable. The flip side: a new API endpoint stays a 404 from the browser until its route lists it (kitchen-atelier's `/v1/products`, 2026-12-06).
+## Signing in
+```text
+ browser ──► https://homelab.<tailnet>/  homelab-ui (public client "portal", PKCE)
+    │  redirect                                     ▲ access token (audience homelab-api,
+    ▼                                               │ realm roles, groups)
+ https://keycloak.<tailnet>/realms/homelab ─────────┘
+    password + TOTP
 
-## The ports
-- `:443` — homelab-ui, and its `/api/*` routes to every tool's API.
-- `:8443` — Keycloak (sign-in, account pages); `/admin` is blocked: accounts are managed from the terminal (`make user-*`).
-- `:3000` Grafana — the only tool that signs in **with Keycloak itself** (its own OIDC client), so its users and roles map to Keycloak's.
-- `:9090 :8080 :12345 :3100 :3200 :6274` — Prometheus, Kafka UI, Alloy, Loki, Tempo, MCP Inspector, each behind `signed_in_page`.
-- `:4466` Headlamp — signed in **and** `admin_only`.
-- `:8090` the LLM — signed in, *or* `Authorization: Bearer <llm-gateway key>` for programs.
-- `:8100` the agent's API docs over HTTPS.
+ homelab-ui ──Bearer token──► /api/<app> ──► app
+                                     checks: issuer, signature (JWKS, in-cluster),
+                                     audience homelab-api, APP_REQUIRED_ROLE
+```
 
-## Keycloak as code
-Nobody clicks in Keycloak's console. `gateway/keycloak/sync.sh` runs as a [[Jobs and CronJobs|Job]] after every Keycloak deploy and makes the realm match: password policy (`length(12)`, history 5, expiry 90 days), brute-force lockout (5 failures), session lengths (8 h), the `admin` role, and the two clients (`oauth2-proxy`, `grafana`) with their secrets from Kubernetes Secrets. It's idempotent: run it ten times, same result.
+- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:`, the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients `argocd`, `grafana` and `openbao`, and the public client `portal`.
+- **Every app gets the same settings** from the app chart: `OIDC_ISSUER` (the public name), `OIDC_JWKS_URL` and `OIDC_TOKEN_URL` (Keycloak's in-cluster Service), `OIDC_AUDIENCE`, and `APP_REQUIRED_ROLE` from its `role`.
+- **Service to service.** An app with `client.roles` gets `<app>-oidc`. It asks Keycloak for a token with the client-credentials grant and calls the other app with it.
+- **Accounts.** `make user-add` creates a user with a temporary password. At first sign-in they set their own password and TOTP. Sessions last eight hours.
+
+See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 
 ## Edge cases
-- **Endless redirect / error after sign-in**: almost always step 8 — pods can't reach `<domain>`. Check the `coredns-custom` ConfigMap (deployed by the Caddy release).
-- **Programs vs browsers**: MongoDB, Kafka, OTLP, the supervisor (agent-supervisor) `:8000`, agent-toolbox `:8001` are *not* behind the sign-in — their clients can't do a browser login. They're reachable from the tailnet only. Never forward them on the router.
-- **The cookie is `__Host-`**: the browser only accepts it with `Secure`, `Path=/` and no `Domain` — it can't leak to another subdomain.
-- **Signing everyone out**: `make sessions-revoke` rotates oauth2-proxy's cookie secret (every cookie becomes unreadable) and ends Keycloak sessions.
-- **Safari web apps upgrade `http://` to `https://`**: that's why the agent's docs moved from `:8000` (plain HTTP) to `:8100` (HTTPS through Caddy).
+- **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.
+- **Platform tools reach Keycloak by its public name.** Grafana, Argo CD and OpenBao discover Keycloak at `https://keycloak.<tailnet>`, through their node's Tailscale ([[Homelab cluster and network]]). The policy allows `tag:server` → `tag:k8s-ingress:443` for this.
+- **An old Service keeps its name.** Deleting an Ingress removes its Service. Recreating it soon after can reuse the name only once the old one is gone.
 
 ## Check yourself
-1. Draw the 10 steps from memory. Which steps happen in your browser, which inside the cluster?
+1. Someone outside your tailnet gets the address of the portal. What stops them?
 > [!success]- Answer
-> In your browser and device: 1 (MagicDNS), 2 (TCP and TLS to Caddy), 5 (following the redirect to sign-in), 6 (following the redirect to Keycloak), 7 (the sign-in page; Keycloak checks the password on its side), 9 (receiving the cookie and the redirect back). Inside the cluster: 3 (Caddy strips headers), 4 and 10 (Caddy asks oauth2-proxy), 8 (oauth2-proxy exchanges the code with Keycloak, through the CoreDNS rewrite).
-2. Why must Caddy strip `Remote-User` from incoming requests? What would an attacker on your tailnet do without it?
+> The address resolves only inside the tailnet, and the Tailscale Service accepts connections only from devices the policy allows: members, on 443 and 80. Outside, there is nothing to connect to. Inside, they still need a Keycloak account with TOTP and the app's role.
+2. Why does an app check the audience `homelab-api` and not just the signature?
 > [!success]- Answer
-> Backends trust `Remote-User` as the signed-in account. Without stripping, anyone on the tailnet could send `Remote-User: admin` (or another person's name) and act as them to every backend that trusts the header. Caddy deletes it and sets it only from oauth2-proxy's answer.
-3. Why does `/api/*` use `signed_in_api` (401) instead of `signed_in_page` (redirect)?
+> A valid signature only proves that Keycloak issued the token. The audience proves it was issued *for these APIs*. Without that check, a token issued to Grafana or Argo CD could be replayed against the apps.
+3. A new web tool's Service shows "waiting for approval" forever. What do you check first?
 > [!success]- Answer
-> `/api/*` is called by `fetch()` in the page, not opened by a person: a redirect would hand the script the sign-in page's HTML, which it can't use. A 401 is clear, and the page can send the user to sign in itself.
-4. You add a new web tool on port 7000. List the three places you edit.
-> [!success]- Answer
-> The tool's own release (in `helmfile.yaml.gotmpl` and its `<group>/<release>/values.yaml.gotmpl`); a site block for `:7000` in `gateway/caddy/Caddyfile`, with `strip_identity`, `signed_in_page` and `reverse_proxy`; and `7000` in `ports:` of Caddy's values file, so it's published as a hostPort on the Tailscale address. If the tool has a NetworkPolicy, it must also let Caddy in.
+> Its Ingress: the three `lib.ingress` annotations, especially `tag:k8s-ingress` and HTTP redirect, and a full `<name>.<tailnet>` host. Without the tag, the policy has nothing to approve by. Without the redirect, the proxy may never advertise.
 
 ## Go further
-- [Caddy: forward_auth](https://caddyserver.com/docs/caddyfile/directives/forward_auth) — the exact mechanism.
-- [oauth2-proxy: overview](https://oauth2-proxy.github.io/oauth2-proxy/) — and its `/oauth2/auth` endpoint.
-- [OpenID Connect, how it works](https://openid.net/developers/how-connect-works/).
-- [Tailscale HTTPS certificates](https://tailscale.com/docs/how-to/set-up-https-certificates).
+- [Tailscale Services](https://tailscale.com/kb/1552/tailscale-services)
+- [Tailscale operator: ingress with ProxyGroup](https://tailscale.com/kb/1439/kubernetes-operator-cluster-ingress)
+- [Keycloak: server administration](https://www.keycloak.org/docs/latest/server_admin/)

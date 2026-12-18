@@ -1,114 +1,67 @@
 ---
 type: architecture
 project: "[[Homelab]]"
-order: 5
+order: 7
 tags: [homelab, architecture, observability]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Homelab observability
 
-> Three kinds of signal — metrics, logs, traces — each with its own store (Prometheus, Loki, Tempo), one collector feeding them (Alloy: your apps' OTLP, the server, every container, Kafka and every pod's logs), and Grafana showing all three linked.
+> Metrics in Prometheus, logs in Loki, traces in Tempo, all in Grafana on the control plane. Alloy collects logs on every node and receives OpenTelemetry from the apps. Probes call each address over the tailnet, and Alertmanager tells you when something breaks.
 
 Previous: [[Homelab data]] · Next: [[Homelab LLM and agent]]
 
 **Do it:** [[Homelab - Use observability]] · [[Homelab - Check the homelab]]
 
-Start with [[Observability]] if "metric, log, trace" isn't yet clear.
-
-## The pipeline
+## Three signals, one place
 ```text
-YOUR APPS (agent-runtime, agent-toolbox, …)
-  OTLP (gRPC :4317 / HTTP :4318)
-        │
-        ▼
-  Alloy ─┬─ OTLP: memory_limiter → transform (deployment.environment) → batch
-         │    ├─ traces ──► Tempo ── span metrics, service graph ──► Prometheus
-         │    ├─ metrics ─► Prometheus (/api/v1/otlp)
-         │    └─ logs ────► Loki (/otlp)
-         ├─ host metrics (/proc, /sys) ──────────┐
-         ├─ cAdvisor: every container's CPU,     │ remote_write
-         │  memory, network                      ├──────────► Prometheus
-         ├─ Kafka: topics, consumer groups ──────┘
-         └─ every pod's stdout logs ─────────────────────────► Loki
-
-  Prometheus also SCRAPES pods annotated prometheus.io/scrape, and the LLM per model.
-  Each source is collected once: by Alloy or by Prometheus, never both.
-
-                    Grafana ── Prometheus · Loki · Tempo, linked by trace_id and exemplars
+ every node: node-exporter ──────────────────────────────┐
+ kube-state-metrics, ServiceMonitors ────────────────────┼──► Prometheus  15 days, 18 GB
+ apps: OTLP gRPC :4317 / HTTP :4318 ─► Alloy receiver ───┤
+                                          │ traces ──────┼──► Tempo        7 days
+                                          │ logs ────────┼──► Loki        30 days
+ every node: Alloy logs (pod logs) ──────────────────────┘        ▲
+ Alloy singleton (cluster events) ────────────────────────────────┘
+                                                   Grafana reads all three
 ```
 
-## Each piece, and why it's there
-| Piece | Kind | Why |
-|---|---|---|
-| **[[Prometheus and PromQL\|Prometheus]]** | Metrics database | Numbers over time: CPU, request rates, `cnpg_collector_up`. 30 days / 50 GB. Receives pushes (remote write, OTLP) *and* scrapes. |
-| **[[Loki and LogQL\|Loki]]** | Log database | Indexes only labels (`namespace`, `pod`, `service_name`), not the text: cheap. 30 days. |
-| **[[Distributed tracing and Tempo\|Tempo]]** | Trace database | One trace = one request across services. 7 days. Also *generates* metrics from spans (rate, errors, duration per service) and a service graph. |
-| **[[Grafana Alloy\|Alloy]]** | The one collector | Receives your apps' [[OpenTelemetry\|OTLP]]: batches it, protects itself (`memory_limiter`), tags it (`deployment.environment=homelab`) and fans it out, so apps don't know where data ends up. Also collects what apps don't send themselves: the server's metrics, every container's metrics, Kafka's metrics, every pod's logs. Runs with `hostNetwork` and a service account allowed to read nodes and pods. |
-| **mongodb-exporter** | Exporter | Translates MongoDB's internals into Prometheus metrics. Kafka's come from Alloy's built-in exporter; PostgreSQL has one built into CloudNativePG (port 9187). |
-| **llm-sd** | Tiny Python service | Tells Prometheus which LLM models are loaded right now ([[Homelab LLM and agent]]). |
-| **[[Grafana]]** | UI | Dashboards (as JSON files in git), Explore, and the links between signals. |
+- The `k8s-monitoring` chart runs [[Grafana Alloy]] in three shapes: a DaemonSet for logs, a receiver for OpenTelemetry, and a singleton for cluster-wide data.
+- Every app gets `OTEL_EXPORTER_OTLP_ENDPOINT` and its service name from the app chart, so instrumented code needs no settings ([[OpenTelemetry]]).
+- Everything that stores or shows data runs on the control plane. When the worker breaks, the history of how it broke survives.
 
-## How a pod gets scraped
-The `app` chart's `metrics: { port, path }` adds the annotations `prometheus.io/scrape: "true"`, `prometheus.io/port`, `prometheus.io/path` to the pod. Prometheus' `pods` job uses **Kubernetes service discovery**: it lists pods in `homelab`, keeps the annotated, Running ones, and rewrites the address to the annotated port. Labels `job` (from `app.kubernetes.io/name`), `namespace`, `pod` are added by relabelling. No list of targets to maintain by hand.
+## Probes and alerts
+The blackbox exporter calls each address: `argocd`, `grafana`, `bao`, `keycloak` and `homelab`. It goes over the tailnet, exactly as a member would.
 
-Discovery returns one target per container port, so a pod with five ports appears five times. After relabelling they are identical (same labels, same URL), and Prometheus keeps one scrape loop per identical target, so each pod is scraped once. Alloy does the same for pod logs: one reader per container.
+| Alert | Fires when |
+|---|---|
+| `EndpointDown` | an address stops answering |
+| `ApplicationOutOfSync` | an Argo CD application drifts from git |
+| `ApplicationUnhealthy` | an Argo CD application degrades |
+| `ExternalSecretFailing` | a Secret can't be read from OpenBao |
+| `OpenBaoSealed` | OpenBao is sealed |
+| `GarageNodeDown` | a Garage node is unreachable |
+| `PostgresBackupStale` | no PostgreSQL backup for too long |
+| `OpenBaoSnapshotStale` | no OpenBao snapshot for too long |
 
-## How the three signals link
-- **Log → trace**: Loki's *derived field* finds `trace_id=…` in a log line and makes it a link to Tempo.
-- **Trace → logs / metrics**: Tempo's data source links a span to the logs and metrics of the same service and time.
-- **Metric → trace**: *exemplars* — a sample trace ID attached to a histogram bucket. On a latency spike in a graph, click the dot, open the slow trace.
-
-That's the senior skill here: you don't search three tools, you *pivot* from symptom (metric) to example (trace) to detail (log).
-
-## Where the data lives
-| Store | Volume | Kept | What deletes old data |
-|---|---|---|---|
-| Prometheus | `data-data-prometheus-0`, 60 GiB | 30 days or 50 GB, whichever comes first | Prometheus itself (`--storage.tsdb.retention.time`, `.size`) |
-| Loki | `data-data-loki-0`, 50 GiB | 30 days | Loki's compactor, every 10 minutes (`retention_enabled`, `retention_period: 720h`) |
-| Tempo | `data-data-tempo-0`, 20 GiB | 7 days | Tempo's compactor (`block_retention: 168h`) |
-| Alloy | `alloy-data`, 1 GiB | — | its write-ahead log and where it stopped reading each pod's log |
-
-Every store is on a persistent volume, so a restart loses nothing; `emptyDir` is only `/tmp` scratch space. The volumes are folders on the server's disk (k3s's local-path), which doesn't enforce their size: time is the real limit, and Prometheus also has a size limit. `make verify` checks that each retention actually runs.
-
-## Instrumenting a new app
-Set two variables and the app's telemetry appears:
-```yaml
-env:
-  OTEL_SERVICE_NAME: myapi
-  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
-```
-Its stdout logs are collected anyway by Alloy. Pods annotated `homelab.io/logs: otlp` are skipped by Alloy, because they already send logs through OTLP — otherwise every line would be stored twice. The chart gives this annotation to the release's Jobs and CronJobs too.
-
-An app behind a [[NetworkPolicy]] needs an egress rule to Alloy. Alloy is on the host network, so the rule names the node address, not a pod: `ipBlock: { cidr: 10.250.0.1/32 }` on ports 4317 and 4318.
+Alertmanager sends alerts by email and to Slack, using the `alerting` secret. It also pings a heartbeat URL on a healthchecks service. If the pings stop because the whole homelab is down, the outside service tells you.
 
 ## Edge cases
-- **Out-of-order samples**: pushes can arrive late; Prometheus accepts samples up to 30 min old (`out_of_order_time_window`).
-- **Scraping keeps a model awake**: llama-swap unloads a model after `ttl` seconds idle, but a scrape counts as activity. llm-sd lists an on-demand model only during its first `ttl` seconds, and always-on models all the time. A monitoring system that changes what it monitors — a classic trap.
-- **High cardinality kills Prometheus**: a label with unbounded values (user ID, request ID) creates a new time series per value. Put those in logs or traces, never in metric labels.
-- **Alloy listens only where it must**: its UI on the node address `10.250.0.1:12346`, OTLP on the node address and the Tailscale address. With `hostNetwork`, listening on every address would put it on the LAN.
-- **Kafka not up when Alloy starts** (after a reboot): the Kafka exporter can't connect and stays unhealthy; Alloy's `/-/healthy` answers 500 and the liveness probe restarts Alloy until it can.
-- **A target is down** in `make targets`: usually the pod's `metrics.port` isn't the port its metrics are on.
+- **The heartbeat is the only alert that works when everything is down.** Set `healthchecksUrl` first.
+- **Probes measure the real path.** A failing probe can mean the app, the proxy, the certificate or the policy. Open the address yourself to see which.
+- **Garage metrics come from the control plane's local admin port**, and they report the health of every node.
 
 ## Check yourself
-1. Your API is slow since 10:00. Which signal do you open first, and how do you get to a log line of one slow request?
+1. Why do Prometheus, Loki and Tempo run on the control plane and not on the bigger worker?
 > [!success]- Answer
-> Metrics first: the API's latency panel shows when and how much. Click an exemplar on the spike to open a slow request's trace in Tempo; from a span, follow the link to Loki's logs for that service and time (or the trace's `trace_id`), and read the line.
-2. Why does Loki index labels but not the log text? What does that cost you when searching?
+> To survive the worker's failure. The worker runs the heavy and risky workloads. If observation ran there too, the outage would also take away the dashboards, logs and alerts that explain it.
+2. An app emits traces but Tempo shows nothing. Where do you look?
 > [!success]- Answer
-> Indexing only a few labels keeps the index small and storage cheap. The cost: searching text means scanning every line of the streams you selected, so a search is fast only once labels and a short time range narrow it down.
-3. Why do apps send to Alloy instead of straight to Tempo/Prometheus/Loki?
+> In order: the app's environment (`OTEL_EXPORTER_OTLP_ENDPOINT` points to the Alloy receiver), the receiver's logs in `telemetry`, then Tempo. The app's NetworkPolicy doesn't matter here: it controls traffic *into* the app, not out of it.
+3. Why is the heartbeat an outside service rather than another Prometheus rule?
 > [!success]- Answer
-> They speak one protocol to one address. Alloy batches, protects itself with `memory_limiter`, adds `deployment.environment=homelab` and fans out to the three stores. Changing a backend, or adding one, is an Alloy config change; no app is touched.
-4. You add `user_id` as a label on a request counter. What happens after a month?
-> [!success]- Answer
-> Every user creates new series, multiplied by the other labels' values, and they're kept for 30 days. After a month Prometheus holds far more series: memory and disk grow, queries slow down, and it can run out of memory. Put `user_id` in logs or traces instead.
-5. agent-toolbox's NetworkPolicy allows `podSelector: alloy` on 4318, yet its traces never arrive. Why?
-> [!success]- Answer
-> Alloy runs on the host network: its pod's address is the node's, and a pod selector doesn't match traffic to a host-network pod. The rule has to name the node address (`ipBlock 10.250.0.1/32`) on 4317 and 4318.
+> A rule can't fire when Prometheus or Alertmanager is down. The heartbeat inverts the logic: silence is the alarm, and the service that notices it runs elsewhere.
 
 ## Go further
-- [OpenTelemetry: observability primer](https://opentelemetry.io/docs/concepts/observability-primer/).
-- [Google SRE book: monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/) — the four golden signals.
-- [Prometheus: configuration, kubernetes_sd_config](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#kubernetes_sd_config).
-- [Grafana: exemplars](https://grafana.com/docs/grafana/latest/fundamentals/exemplars/).
+- [Grafana k8s-monitoring chart](https://github.com/grafana/k8s-monitoring-helm)
+- [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack)

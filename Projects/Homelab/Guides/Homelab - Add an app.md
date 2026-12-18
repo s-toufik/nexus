@@ -2,45 +2,45 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Homelab - Add an app
 
-> Run a new API or app of your own on the homelab: its repository, its release, its Secrets, its route.
+> Give a new app everything it needs: route, role, database, Kafka, client, secrets.
 
-**Where:** on your Mac (a new repository, homelab-infra), then on the server · **All guides:** [[Homelab guides]]
+**Where:** the app's repository, then homelab-infra · **All guides:** [[Homelab guides]]
 
-## In a new repository (start from `templates/myapi-a`)
-1. `devops/docker/Dockerfile` and `devops/helm/values.yml` (port, env, the Secrets it reads, probes, resources).
-2. `.github/workflows/cicd.yml`: copy agent-toolbox's, change the image name and the `chart` job's `name` and `image`.
-3. GitHub: [[Homelab - Set up GitHub|Set up GitHub]] → **Each app repository** (environment rule, tag `v1.0.0`, package public).
+## 1. Make it deployable
+1. In the app, write `devops/helm/values.yml` with only the keys it needs ([[kube-charts]]).
+2. Release it, so its image and chart are on GHCR ([[Homelab - Release an app]], step 1).
 
-## In homelab-infra
-4. If it reads Secrets: add them to `SPECS` in `scripts/secrets.sh`.
-5. In `environments/versions.yaml`, under `apps`: `<appName>: 1.0.0`.
-6. In `helmfile.yaml.gotmpl`, a release in its group:
+## 2. Declare it
+1. Add it under `apps:` in `gitops/values.yaml`:
+
    ```yaml
-     - name: <app>
-       inherit: [{ template: homelab }]
-       chart: homelab/<app>
-       version: {{ .Values.apps.<appName> }}
-       labels: { group: apps }
+   orders-api:
+     path: /api/orders
+     role: app:orders
+     database: true
+     kafka:
+       write: [orders]
+     secrets: true
    ```
-7. `apps/<app>/values.yaml.gotmpl`: what this server adds (often nothing: copy `apps/homelab-ui/values.yaml.gotmpl`).
-8. A web page behind the sign-in: a route in `gateway/caddy/Caddyfile` ([gateway/caddy/README.md](https://github.com/s-toufik/homelab-infra/blob/develop/gateway/caddy/README.md), Adding a route or a tool).
-9. Commit, push.
 
-## On the server
-10. `git pull`, `make secrets` (if it reads Secrets), `make validate`, `make apply R=<app>`.
-11. `make status` → `Running`; `make logs R=<app>`.
+2. Add `gitops/releases/<chart>.yaml` with `version: <X.Y.Z>`.
+3. New topic: add it under `topics:` in `gitops/local/kafka/values.yaml`.
+4. Check: `make check` → passes; `.cache/render` has an Application for it.
 
-## If it needs PostgreSQL
-- Give it its own user: [[Homelab - Connect to the databases#Give an app its own PostgreSQL user]].
+## 3. Ship it
+1. Release the change ([[Homelab - Deploy a change]]).
+2. If it has `secrets:`, store them: `make secret-set SECRET=apps/<name> KEYS="…"`
+3. Check: `kubectl --context homelab -n argocd get application <app>` → `Synced`, `Healthy`; `https://homelab.<tailnet><path>` answers.
 
-## If it should send telemetry
-- Add `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318` to its `env:`.
+## If it goes wrong
+- `CreateContainerConfigError`: a Secret it reads is missing. See [[Homelab - Manage secrets]].
 
 ## Why it works
-- [[Homelab change cookbook]] — the recipe, file by file.
-- [[kube-charts]] · [[Reverse proxy]] · [[OpenTelemetry]]
+- [[Homelab deployment]] — the apps registry.
+- [[Homelab gateway and sign-in]] — routes and roles.
+- [[Homelab data]] — databases and Kafka users.

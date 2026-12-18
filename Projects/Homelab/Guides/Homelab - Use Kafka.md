@@ -2,23 +2,27 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Use Kafka
 
-> List, create, describe and read topics; see consumer groups and their lag.
+> List topics and read what an app sees.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac · **All guides:** [[Homelab guides]]
 
-- Topics: `make topics` — raw: `kubectl -n homelab exec -it kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list`
-- Create one: `make topic-create TOPIC=<name> [PARTITIONS=3]` — raw: `kubectl -n homelab exec -it kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic <name> --partitions 3 --replication-factor 1`
-- Describe it: `make topic-describe TOPIC=<name>` — raw: `kubectl -n homelab exec -it kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic <name>`
-- Read it from the start: `make consume TOPIC=<name>` — raw: `kubectl -n homelab exec -it kafka-0 -- /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic <name> --from-beginning`
-- Consumer groups and lag: `make groups` — raw: `kubectl -n homelab exec -it kafka-0 -- /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups`
-- In the browser: `https://<HOMELAB_DOMAIN>:8080` (Kafka UI, signed in).
-- From a tailnet device: bootstrap server `<HOMELAB_DOMAIN>:9094`.
+## 1. Topics
+1. `kubectl --context homelab -n kafka get kafkatopics`
+
+## 2. Read a topic as an app
+1. Run:
+   - `make kafka-consume TOPIC=<topic> APP=<app>`
+   - raw: `kubectl --context homelab -n kafka get secret kafka-user-<app> -o jsonpath='{.data.password}' | base64 -d | kubectl --context homelab -n kafka exec -i kafka-combined-0 -- sh -ec 'config=/tmp/consumer-$$.properties; printf "security.protocol=SASL_PLAINTEXT\nsasl.mechanism=SCRAM-SHA-512\nsasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username=\"<app>\" password=\"%s\";\n" "$(cat)" > $config; /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --consumer.config $config --topic <topic> --from-beginning --timeout-ms 10000'`
+2. Check: the messages print, then it stops after 10 seconds of silence.
+
+## If it goes wrong
+- `TopicAuthorizationException`: the app's `kafka.read` doesn't list the topic.
 
 ## Why it works
-- [[Kafka]] — topics, partitions, consumer groups, listeners.
-- [[Homelab data]]
+- [[Homelab data]] — topics, users, ACLs.
+- [[Kafka]].

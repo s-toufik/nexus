@@ -2,45 +2,39 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Set up GitHub
 
-> Make the charts and app images public on GitHub so the server pulls them without a login. Once for kube-charts, once per app repository.
+> Once per repository: secrets, the release bot, and the rules that protect main.
 
-**Where:** on your Mac and on github.com; the checks on the server · **All guides:** [[Homelab guides]]
+**Where:** github.com, the homelab-infra repository's settings · **All guides:** [[Homelab guides]]
 
-Once. Charts and images must be public, so the server pulls them without a login.
+## 1. Branches and the release bot
+1. Create the branches `main` and `develop`.
+2. Create a GitHub App with `Contents` and `Pull requests` set to read and write, and install it on the repository.
 
-## kube-charts (on your Mac)
-1. On github.com: **New repository** `kube-charts`, **Public**, nothing else.
-2. ```bash
-   cd ~/SandBox/kube-charts
-   git init -b main
-   git add .
-   git commit -m "feat: homelab charts"
-   git remote add origin git@github.com:s-toufik/kube-charts.git
-   git push -u origin main
-   ```
-3. **Actions → Charts**: CHECK and PUBLISH are green.
-4. [github.com/s-toufik?tab=packages](https://github.com/s-toufik?tab=packages) → `charts/app` → **Package settings → Change visibility → Public**. Same for `charts/pg-cluster`.
-5. Check on the server: `helm show chart oci://ghcr.io/s-toufik/charts/app --version 0.1.0` → `name: app`.
+## 2. Secrets and variables
+1. In Settings, Secrets and variables, Actions, add the secrets:
 
-## Each app repository: homelab-ui, agent-toolbox, agent-runtime
-1. **Settings → Environments → production → Deployment branches and tags**: if it is restricted, **Add deployment branch or tag rule** → **Tag** `v*`.
-2. Merge the release to `main`, then tag it (on your Mac, in the app repository):
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-3. **Actions**: PUBLISH and CHART are green.
-4. Packages → `charts/<app>` → **Change visibility → Public**.
-5. Check on the server: `helm show chart oci://ghcr.io/s-toufik/charts/<app> --version 1.0.0` → `name: <app>`.
+   | Secret | Value |
+   |---|---|
+   | `TS_POLICY_OAUTH_CLIENT_ID` | the policy client's ID |
+   | `TS_POLICY_OAUTH_SECRET` | the policy client's secret |
+   | `TS_TAILNET` | the tailnet's name |
+   | `RELEASE_APP_PRIVATE_KEY` | the GitHub App's private key |
+
+2. Add the variable `RELEASE_APP_CLIENT_ID` with the GitHub App's client ID.
+
+## 3. Rules
+1. In Settings, General, turn on "Allow auto-merge" and "Allow GitHub Actions to create and approve pull requests".
+2. In Settings, Rules, create the ruleset "Protect main" on `main`: block deletion and force pushes, require a pull request, and require the checks `Lint and validate` and `Test the tailnet policy`.
+3. Check: open a test pull request to main → both checks run.
 
 ## If it goes wrong
-- A chart not found, or `ImagePullBackOff`: [[Homelab - Troubleshooting]].
+- `Test the tailnet policy` fails with 401: the policy client's secret or `TS_TAILNET` is wrong.
+- A deployment pull request doesn't merge itself: auto-merge isn't allowed in the repository.
 
 ## Why it works
-- [[CI with GitHub Actions]] — what PUBLISH and CHART do.
-- [[kube-charts]] · [[Container image]] · [[Homelab deployment]]
+- [[Homelab deployment]] — the workflows and what each one needs.

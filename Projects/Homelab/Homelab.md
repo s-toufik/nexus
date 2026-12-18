@@ -40,7 +40,7 @@ The platform runs on [[k3s]], a small [[Kubernetes]]. Every service is a Helm re
 ## Read it in this order
 The architecture notes walk through the homelab one layer at a time. Each links the concepts it needs; read those when a word is new.
 
-1. [[Homelab server]] — the machine: why a laptop, how it never sleeps, survives network changes and freezes.
+1. [[Homelab servers]] — the machine: why a laptop, how it never sleeps, survives network changes and freezes.
 2. [[Homelab deployment]] — how a change goes from git to a running pod: the release train, the settings layers, `make apply` step by step.
 3. [[Homelab gateway and sign-in]] — one request, from the browser to a pod and back, and how single sign-on works.
 4. [[Homelab data]] — PostgreSQL, row-level security, MongoDB, migrations, backups.

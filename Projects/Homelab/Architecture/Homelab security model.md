@@ -1,80 +1,54 @@
 ---
 type: architecture
 project: "[[Homelab]]"
-order: 7
+order: 9
 tags: [homelab, architecture, security]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab security model
 
-> No single wall: layers, each assuming the one before it can fail. Network (who can connect), identity (who you are), authorisation (what you may do), the pod (what a broken process can do), data (what a bad query can see), secrets (where passwords live), and checks that prove it all holds.
+> Defence in layers: the tailnet decides who can reach anything, Keycloak who you are, roles what you may call, Pod Security and NetworkPolicies what a pod may do, OpenBao where every secret lives, and the firewall what reaches a server at all.
 
 Previous: [[Homelab LLM and agent]] · Next: [[Homelab failure modes]]
 
-**Do it:** [[Homelab - Manage secrets]] · [[Homelab - Manage accounts]] · [[Homelab - Check the homelab]] (`make verify`)
+**Do it:** [[Homelab - Manage accounts]] · [[Homelab - Manage secrets]]
 
-Read [[Least privilege and defence in depth]] first: this note is that idea applied.
+## Layers, outside in
+| Layer | Control | Stops |
+|---|---|---|
+| Reach | tailnet policy: members → ingress 443 and 80; admins → API and SSH; servers → cluster ports | anyone outside the tailnet; members reaching servers or the API |
+| Servers | nftables drops what isn't tailnet or cluster traffic; no OpenSSH; Tailscale SSH for admins only | LAN attackers; password guessing |
+| Transport | HTTPS with Tailscale certificates; WireGuard between nodes | eavesdropping on any network |
+| Identity | Keycloak: password and TOTP, eight-hour sessions | stolen passwords alone |
+| Authorisation | one realm role per app; tokens with audience `homelab-api`; Argo CD and OpenBao only for `homelab-admins` | users and services calling what they shouldn't |
+| Workloads | Pod Security `restricted` for apps; non-root, read-only root, no capabilities, no service account token; NetworkPolicy per app | a compromised app escalating or wandering |
+| Secrets | generated in the cluster, stored in OpenBao, least-privilege policies, audit log; Secrets encrypted in etcd | secrets in git, shared passwords, silent access |
+| Change | everything through git; protected main; signed charts | unreviewed changes |
+| Updates | unattended security upgrades; Renovate for charts | known vulnerabilities staying open |
 
-## Who are we defending against?
-A **threat model** names them, so each control has a reason:
-| Threat | Example |
+See [[Least privilege and defence in depth]] for the principle.
+
+## Who can do what
+| Who | Can |
 |---|---|
-| Someone on the home network | A guest's phone, a compromised smart TV |
-| A malicious web page you visit | It tries to make your browser call `https://<domain>/api/...` |
-| A compromised or buggy app | A dependency of homelab-ui is backdoored |
-| Code the agent writes | A prompt injection makes it run `curl` against the database |
-| You, by mistake | `kubectl delete` on the wrong thing, a password in git |
-| The internet | Not reachable at all: no port is forwarded on the router |
+| tailnet admins | SSH to servers as root, use the Kubernetes API as cluster admin |
+| `homelab-admins` | everything in the apps, Argo CD admin, OpenBao admin, Grafana Admin |
+| `homelab-users` | the apps their roles allow, Grafana Viewer |
+| an app | its own database, Kafka ACLs, the roles of its client |
+| External Secrets | create, read, update `kv/*` in OpenBao, nothing else |
 
-## The layers
-| Layer | Control | Stops | Concept |
-|---|---|---|---|
-| **Network** | Every port binds to the Tailscale address; nftables drops Kubernetes' ports from the LAN; nothing forwarded on the router | Home network, internet | [[Tailscale]], [[Firewall and nftables]] |
-| **Transport** | HTTPS with a real certificate for every web tool | Eavesdropping on the tailnet path (and it's needed for `Secure` cookies) | [[TLS and certificates]] |
-| **Identity** | Keycloak: Argon2id hashes, 12+ chars, history 5, lockout after 5 failures; admin console blocked; accounts from the terminal | Password guessing, stolen hash cracking | [[Password hashing]], [[OAuth 2.0 and OpenID Connect]] |
-| **Session** | `__Host-` cookie, `Secure`, `SameSite=Lax`, 8 h; identity headers stripped and set by Caddy only | Forged identity, cookie theft across sites | [[Cookies and sessions]], [[Forward authentication]] |
-| **Request** | Writes need `X-Homelab-Request: 1`; API paths allow-listed; `read_only` where possible | Cross-site request forgery, reaching admin endpoints | [[CSRF]] |
-| **Authorisation** | `admin` role for Kubernetes, Headlamp, Kafka writes, model unload | A normal account doing admin things | [[RBAC]] |
-| **Pod** | seccomp `RuntimeDefault`, no privilege escalation, all capabilities dropped, non-root, read-only root FS, no API token unless granted | A compromised process escalating to the node | [[Pod security context]] |
-| **Network inside** | NetworkPolicies on agent-toolbox, MCP servers, MCP Inspector, kube-api | Agent code reaching data; lateral movement | [[NetworkPolicy]] |
-| **Data** | One role per app with minimal rights; RLS on the issue reports; gateway secret checked in the database (issues) or in the app (tasker-service, notification-service) | One app reading another's data; UI bugs leaking rows | [[PostgreSQL roles and privileges]], [[Row-level security]] |
-| **Secrets** | Kubernetes Secrets, encrypted on disk by k3s; generated by `make secrets`; typed at a hidden prompt; never in git, never on a command line | Leaks via git, shell history, `ps` | [[Secrets management]] |
-| **Recovery** | Nightly backups outside the cluster, root-only | Data loss, ransomware inside the cluster | [[Backups and restores]] |
-| **Proof** | `make validate` before, `make verify` after | Drift: a control you *think* is there but isn't | |
-
-## Why passwords never go on a command line
-A command line is visible to every user via `ps`, stays in `~/.bash_history`, and often ends in logs. So `make user-add` asks at a hidden prompt and sends the password on **stdin** to `kcadm.sh` inside the Keycloak pod; `make secret-set` reads the value the same way.
-
-## kube-api: admin power, carefully exposed
-homelab-ui's Kubernetes page and Headlamp need the Kubernetes API with full rights. Instead of giving a browser a token:
-- `kube-api` runs `kubectl proxy` with a **cluster-admin** service account; the proxy adds the credentials.
-- Its NetworkPolicy lets in **only Caddy and Headlamp**.
-- Caddy's `/api/kube/*` and `:4466` require the `admin` role and `X-Homelab-Request` on writes, and drop the client's `Authorization` header.
-The power is real, so it sits behind every layer at once.
-
-## What's deliberately outside the sign-in
-MongoDB `:27017` (its own password), Kafka `:9094` and OTLP `:4317/4318` (no auth), the supervisor (agent-supervisor) `:8000`, agent-toolbox `:8001`. Their clients are programs. They rely on the **network layer only** — tailnet devices. Known trade-off: any device on your tailnet can produce to Kafka. Tailscale ACLs could narrow it further.
-
-## Known limits (honest list)
-- **One node, one disk**: backups are on the same machine. A dead SSD loses both. An off-site copy is the missing piece.
-- **Forced 90-day password expiry** is in the policy, though current NIST guidance advises *against* periodic forced changes (it pushes people to predictable passwords). Worth revisiting.
-- **No MFA** on Keycloak yet: one password protects admin powers.
-- **Tailnet = trust**: a stolen, signed-in laptop on your tailnet reaches the non-sign-in ports.
+## Where privilege is needed, and why
+Only `tailscale`, `monitoring` and `telemetry` run as Pod Security `privileged`: proxies need `NET_ADMIN`, and node-exporter and the log collector read the host. Everything they run is declared in git and placed on known nodes.
 
 ## Check yourself
-1. Pick three threats from the table and name every layer that stands in each one's way.
+1. A member's laptop is stolen, unlocked. What can the thief reach, and what stops them going further?
 > [!success]- Answer
-> For example. A malicious web page: Session (`SameSite=Lax`), Request (`X-Homelab-Request`, allow-listed paths, `read_only`), Authorisation (the `admin` role for anything powerful). Code the agent writes: Network inside (the toolbox's NetworkPolicy), Pod (hardened, no API token), Data (read-only MCP roles, RLS), Secrets (none in its pod). Someone on the home network: Network (ports bound to the Tailscale address only, nftables dropping Kubernetes' ports), then Identity and Session if they ever got onto the tailnet.
-2. Why is `X-Homelab-Request: 1` enough against CSRF, when any site can put any header in `fetch()`?
+> The tailnet addresses, as that device. They still need the member's Keycloak password and TOTP to get past the sign-in, and the member's roles bound what they can call. Remove the device in the Tailscale admin console and disable the account with `make user-disable` to cut both.
+2. Why does every Ingress share one tag instead of each app having its own?
 > [!success]- Answer
-> A cross-site page can only send a custom header after a CORS preflight that the server approves, and Caddy never approves it, so the browser refuses to send the request. Only homelab-ui's own page, on the same origin, can add the header.
-3. What would you add first: off-site backups, MFA, or Tailscale ACLs? Argue it.
-> [!success]- Answer
-> A defensible answer: off-site backups first. A dead SSD loses the data and its backups together, and that loss is permanent; MFA and ACLs reduce risks that other layers already cover (access only from the tailnet, lockout after 5 failures). MFA would come next, since one password protects admin powers.
+> The policy grants the same thing to all of them: members on 443 and 80, approved automatically. One tag keeps the policy small and the approval automatic. Per-app access is enforced by Keycloak roles behind it, where it can be finer than a network rule.
 
 ## Go further
-- [OWASP Top 10](https://owasp.org/projects/top-ten) — the common web risks.
-- [Kubernetes: security overview](https://kubernetes.io/docs/concepts/security/).
-- [NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html) — modern password guidance.
-- [Tailscale ACLs](https://tailscale.com/docs/features/access-control/acls).
+- [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
+- [Tailscale: grants](https://tailscale.com/kb/1324/grants)

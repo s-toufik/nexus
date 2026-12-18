@@ -2,30 +2,33 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Change a chart
 
-> Change kube-charts' `app` or `pg-cluster` chart, publish it, and deploy it.
+> Change a third-party chart, one of the homelab's own charts, or the base chart of every app.
 
-**Where:** on your Mac (kube-charts, homelab-infra), then on the server · **All guides:** [[Homelab guides]]
+**Where:** your Mac · **All guides:** [[Homelab guides]]
 
-## On your Mac, in kube-charts
-1. Edit the chart; raise its `version` in `charts/<chart>/Chart.yaml` (e.g. `0.1.0` → `0.1.1`).
-2. Check:
-   - `make check`
-   - raw: `./scripts/check.sh`
-3. Commit and push to `main`. **Actions → Charts**: PUBLISH is green.
+## 1. A third-party chart
+1. New version: change it under `charts:` in `gitops/versions.yaml`, or merge Renovate's pull request.
+2. New settings: edit `gitops/values/<component>.yaml`. Use `{{ .site.tailnet }}` for the tailnet name.
+3. Check: `make check` → passes. Then [[Homelab - Deploy a change]].
 
-## In homelab-infra
-4. The new version in `environments/versions.yaml` (`charts.app` or `charts.pgCluster`), commit, push.
+## 2. One of the homelab's charts
+1. Edit `gitops/local/<chart>/`. Shared templates live in `gitops/local/lib/`.
+2. Check: `make check`. Then [[Homelab - Deploy a change]].
 
-## On the server
-5. `git pull`, `make diff`, `make apply`.
+## 3. The base chart of every app
+1. In kube-charts, change `charts/app/` and bump `version` in its `Chart.yaml`.
+2. Check: `make check` → every test values file renders and validates.
+3. Merge to develop, then to main: CI publishes it.
+4. In each app, raise `app-chart-version` in its CI and release it ([[Homelab - Release an app]]).
 
-Apps get the new `app` chart with their next release (their CI builds on the latest one).
+## If it goes wrong
+- `helm lint` fails on a value: the template needs a default, or `tools/lint-values.yaml` needs the value.
 
 ## Why it works
-- [[kube-charts]] — what the charts give every pod.
-- [[Helm]] · [[Semantic versioning]]
+- [[Homelab deployment]] — the gitops chart.
+- [[kube-charts]] — the base chart.

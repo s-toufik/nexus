@@ -290,7 +290,7 @@
 		{
 			"id": "read",
 			"type": "text",
-			"text": "## Read in order\n1. [[Homelab server]]\n2. [[Homelab deployment]]\n3. [[Homelab gateway and sign-in]]\n4. [[Homelab data]]\n5. [[Homelab observability]]\n6. [[Homelab LLM and agent]]\n7. [[Homelab security model]]\n8. [[Homelab failure modes]]\n9. [[Homelab change cookbook]]\n\n[[Homelab decisions]] · [[Homelab guides]] · [[Paths]]",
+			"text": "## Read in order\n1. [[Homelab servers]]\n2. [[Homelab deployment]]\n3. [[Homelab gateway and sign-in]]\n4. [[Homelab data]]\n5. [[Homelab observability]]\n6. [[Homelab LLM and agent]]\n7. [[Homelab security model]]\n8. [[Homelab failure modes]]\n9. [[Homelab change cookbook]]\n\n[[Homelab decisions]] · [[Homelab guides]] · [[Paths]]",
 			"x": -1940,
 			"y": -1055,
 			"width": 300,

@@ -23,7 +23,7 @@ Containers, Kubernetes security contexts, the `k3s-admin` group, root-only backu
 - **Exit codes:** 0 = success; anything else = failure; scripts use `set -e` to stop on failure.
 
 ## In our projects
-- The kubeconfig is readable by group `k3s-admin` ([[Homelab - Install Kubernetes]]).
+- The kubeconfig is readable by group `k3s-admin` ([[Homelab - Build the homelab from zero]]).
 - `/var/backups/homelab` is root-only `0700`.
 - Pods run as non-root UIDs ([[Pod security context]]).
 - `make user-add` sends passwords on stdin ([[Homelab security model]]).

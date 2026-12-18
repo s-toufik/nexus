@@ -2,22 +2,31 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Reset the homelab
 
-> Delete every release, Secret and volume of the homelab and start over. All data goes; the operators and the backups stay.
+> Wipe the cluster and build it again, with the Tailscale side cleaned up first.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac · **All guides:** [[Homelab guides]]
 
-Deletes all data: databases, accounts, Secrets, volumes. The operators (`cnpg`, `reloader`) and the backups in `/var/backups/homelab` stay.
+## 1. Clean the tailnet side
+1. Stop Argo CD's controller: `kubectl --context homelab -n argocd scale statefulset argo-cd-argocd-application-controller --replicas 0`
+2. Delete the Ingresses: `kubectl --context homelab delete ingress -A --all`
+3. Delete the proxy groups: `kubectl --context homelab delete proxygroups --all`
+4. Check: the Services are gone from the Tailscale admin console.
 
-1. `make backup` (if anything is worth keeping)
-2. `kubectl delete namespace homelab` (waits until everything in it is gone)
-3. `kubectl -n kube-system delete configmap coredns-custom`
-4. `kubectl get pv` → nothing left from `homelab`.
-5. Follow [[Homelab - First deploy|First deploy]] from step 3.
+## 2. Wipe the servers
+1. On every server: `ssh root@<server>.<tailnet> 'systemctl disable --now k3s && systemctl reboot'`
+2. Then: `ssh root@<server>.<tailnet> 'rm -rf /var/lib/rancher/k3s /etc/rancher/k3s /var/lib/kubelet /var/lib/cni /run/flannel /run/k3s'`
+3. On the Mac: `kubectl config delete-context homelab`
+
+## 3. Build it again
+1. Follow [[Homelab - Build the homelab from zero]] from part 2. OpenBao starts empty: you'll store your secrets again.
+
+## If it goes wrong
+- A Service lingers in the admin console: delete it there, with its proxy devices.
 
 ## Why it works
-- [[Homelab deployment]] · [[Volumes]] · [[Secrets management]]
+- [[Homelab gateway and sign-in]] — the operator owns the Services it creates.

@@ -20,7 +20,7 @@ Listening on an address doesn't mean you want everyone on that network to connec
 - `nft list ruleset` shows everything (k3s' and Tailscale's tables too). iptables commands are translated into nftables on modern systems.
 
 ## In our projects
-`/etc/homelab/k3s-lan-guard.nft`, loaded by its own `k3s-lan-guard` service *before* k3s ([[Homelab server]]):
+`/etc/homelab/k3s-lan-guard.nft`, loaded by its own `k3s-lan-guard` service *before* k3s ([[Homelab servers]]):
 - accept anything from `lo`, `tailscale0`, `k3s0`, `cni0`, `flannel.1`;
 - drop the Kubernetes API (6443), kubelet (10250), Flannel VXLAN (8472/udp) from everywhere else — i.e. the LAN;
 - drop traffic to the node address `10.250.0.1` arriving from the LAN.

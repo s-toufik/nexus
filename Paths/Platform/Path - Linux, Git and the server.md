@@ -183,4 +183,4 @@ table inet homelab_lan_guard {
 > [!success]- Answer
 > The real IP changes between Ethernet and Wi-Fi; Kubernetes stores the node IP in certificates and its database, so a change would break it. `k3s0` keeps `10.250.0.1/32` whatever network is up.
 
-**Milestone:** you can explain how the server boots, heals itself and stays private — to someone who has never seen it. Deep dive: [[Homelab server]].
+**Milestone:** you can explain how the server boots, heals itself and stays private — to someone who has never seen it. Deep dive: [[Homelab servers]].

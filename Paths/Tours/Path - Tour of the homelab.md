@@ -113,7 +113,7 @@ tls-san:
 > [!success]- Answer
 > Published ports bind only to the Tailscale address; the LAN guard drops Kubernetes' ports and the node address from the LAN; nothing is forwarded on the router.
 
-**You can now:** explain why the server stays reachable, private and alive. Deep dive: [[Homelab server]].
+**You can now:** explain why the server stays reachable, private and alive. Deep dive: [[Homelab servers]].
 
 ## 3. How a change reaches the server · ~1 h
 

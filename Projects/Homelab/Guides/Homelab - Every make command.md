@@ -2,62 +2,39 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Every make command
 
-> Every `make` command and the raw command it runs. `make help` prints the list on the server.
+> Every target of homelab-infra's Makefile and the commands it runs.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac, in homelab-infra · **All guides:** [[Homelab guides]]
 
-| make | Raw command |
+| Command | Raw command |
 |---|---|
-| `make local` | `./scripts/local.sh` |
-| `make secrets` | `./scripts/secrets.sh` |
-| `make secrets-list` | `./scripts/secrets.sh list` |
-| `make show-secrets` | `./scripts/secrets.sh show` |
-| `make secret-set SECRET=… KEY=…` | `./scripts/secrets.sh set <secret> <key>` |
-| `make secret-rotate SECRET=… KEY=…` | `./scripts/secrets.sh rotate <secret> <key>` |
-| `make validate` | `./scripts/validate.sh` |
-| `make diff [R=…\|G=…\|S=…]` | `helmfile [-l name=<release>\|-l group=<group>\|-l scope=<scope>] diff` |
-| `make apply [R=…\|G=…\|S=…]` | `helmfile [-l name=<release>\|-l group=<group>\|-l scope=<scope>] apply` |
-| `make sync [R=…\|G=…\|S=…]` | `helmfile [-l name=<release>\|-l group=<group>\|-l scope=<scope>] sync` |
-| `make template [R=…\|G=…\|S=…]` | `helmfile [-l name=<release>\|-l group=<group>\|-l scope=<scope>] template` |
-| `make releases` | `helm list -A` |
-| `make rollback R=…` | `helm -n homelab rollback <release>` |
-| `make pull R=…\|G=…\|S=…` | `./scripts/rollout.sh pull <label>`: `sudo k3s crictl pull <image>` for each image of the releases, once each |
-| `make restart R=…\|G=…\|S=…` | `./scripts/rollout.sh restart <label>`: `kubectl -n homelab rollout restart deploy/<release>` (or `statefulset/…`) for each release, then `kubectl -n homelab rollout status …` |
-| `make status` · `make ps` | `kubectl -n homelab get pods -o wide` |
-| `make logs R=… [TAIL=…]` | `kubectl -n homelab logs -f --tail=200 -l app.kubernetes.io/instance=<release> --all-containers --prefix` |
-| `make events` | `kubectl -n homelab get events --sort-by=.lastTimestamp \| tail -n 40` |
-| `make top` | `kubectl -n homelab top pods` |
-| `make verify` | `./scripts/verify.sh` |
-| `make users` | `./scripts/users.sh list` |
-| `make user-add ACCOUNT=…` | `./scripts/users.sh add <name>` |
-| `make user-password ACCOUNT=…` | `./scripts/users.sh password <name>` |
-| `make user-admin ACCOUNT=…` | `./scripts/users.sh admin <name>` |
-| `make user-unadmin ACCOUNT=…` | `./scripts/users.sh unadmin <name>` |
-| `make user-disable ACCOUNT=…` | `./scripts/users.sh disable <name>` |
-| `make user-enable ACCOUNT=…` | `./scripts/users.sh enable <name>` |
-| `make user-unlock ACCOUNT=…` | `./scripts/users.sh unlock <name>` |
-| `make user-remove ACCOUNT=…` | `./scripts/users.sh remove <name>` |
-| `make sessions-revoke` | `./scripts/secrets.sh rotate oauth2-proxy cookie-secret && ./scripts/users.sh logout-all` |
-| `make sh R=…` | `kubectl -n homelab exec -it <release's running pod> -- sh` |
-| `make psql` | `kubectl -n homelab exec -it <postgres primary pod> -c postgres -- psql -d homelab` |
-| `make mongosh` | `kubectl -n homelab exec -it mongodb-0 -- sh -c 'mongosh -u … -p … --authenticationDatabase admin'` |
-| `make migration-new NAME=…` | create `repository/db-migrate/migrations/<NNN>_<name>.sql` |
-| `make migrate` | `helmfile -l name=db-migrate sync`, then `NOTIFY pgrst, 'reload schema'` in psql |
-| `make migrate-status` | `./scripts/dbmate.sh status` |
-| `make migrate-rollback` | `./scripts/dbmate.sh rollback` |
-| `make topics` · `topic-create` · `topic-describe` · `consume` · `groups` | see [[Homelab - Use Kafka\|Use Kafka]] |
-| `make targets` | `kubectl -n homelab exec deploy/caddy -c caddy -- wget -q -O - http://prometheus:9090/api/v1/targets` |
-| `make llm-status` · `llm-running` · `llm-ask` · `llm-models` · `llm-download` · `llm-down` · `llm-up` | see [[Homelab - Run the LLM and agent\|Run the LLM and agent]] |
-| `make backup` | `./scripts/backups.sh now` |
-| `make backups` | `./scripts/backups.sh list` |
-| `make restore-postgres FILE=…` | `./scripts/backups.sh restore-postgres <file>` |
-| `make restore-mongo FILE=…` | `./scripts/backups.sh restore-mongo <file>` |
-| `make destroy` | `helmfile destroy` |
+| `make deps` | `uv sync && uv run ansible-galaxy collection install -r ansible/requirements.yml -p ansible/collections` |
+| `make servers [LIMIT=<host>]` | `cd ansible && uv run ansible-playbook playbooks/servers.yml [--limit <host>]` |
+| `make bootstrap [REVISION=<ref>]` | `cd ansible && uv run ansible-playbook playbooks/bootstrap.yml -e 'cluster_bootstrap_revision=<ref or *>'` |
+| `make openbao` | `cd ansible && uv run ansible-playbook playbooks/openbao.yml` |
+| `make pin VERSION=<ref>` | `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=<ref>'` |
+| `make unpin` | `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=*'` |
+| `make kubeconfig` | `tailscale configure kubeconfig homelab-api && kubectl config rename-context homelab-api.<tailnet> homelab` |
+| `make status` | `kubectl --context homelab get nodes`, then the applications with their sync, health and revision |
+| `make deploy APP=<chart> VERSION=<v>` | `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<v>` |
+| `make login` | `BAO_ADDR=https://bao.<tailnet> bao login -method=oidc` |
+| `make secret-set SECRET=<path> KEYS="…"` | asks each value, then `bao kv put` or `bao kv patch -mount=kv <path> …` |
+| `make secret-rotate SECRET=<path> [KEY=<key>]` | `bao kv patch -mount=kv <path> <key>=<40 random characters>` |
+| `make user-add USER=<name> GROUP=<group>` | `kcadm.sh create users …` and `set-password --temporary` in the Keycloak pod |
+| `make user-disable USER=<name>` | `kcadm.sh update users/<id> -s enabled=false` in the Keycloak pod |
+| `make kafka-consume TOPIC=<t> APP=<app>` | `kafka-console-consumer.sh` in `kafka-combined-0` with the app's SCRAM credentials |
+| `make render` | `uv run python tools/render.py --registry ghcr.io/<owner>` |
+| `make lint` | yamllint, ansible-lint, ruff, ty, `helm lint` of every chart |
+| `make validate` | `make render`, kubeconform on `.cache/render`, `uv run python tools/policy.py tailscale/policy.hujson` |
+| `make check` | `make lint` and `make validate` |
+
+## If it goes wrong
+- A target says a variable is required: give it, as in the left column.
 
 ## Why it works
-- [[homelab-infra]] — the scripts behind them.
+- [[Homelab guides]].

@@ -1,132 +1,103 @@
 ---
 type: architecture
 project: "[[Homelab]]"
-order: 2
+order: 3
 tags: [homelab, architecture, delivery]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab deployment
 
-> Git says what should run; one command makes the server match. Every service is a [[Helm]] release, [[helmfile]] lists them all with their order and versions — the *release train* — and `make apply` deploys only what changed.
+> Git is the only way in. Branches stack up in develop, develop goes to main, and every merge to main is tagged. Argo CD follows the newest tag and turns one Helm chart into one Application per component and per app.
 
-Previous: [[Homelab server]] · Next: [[Homelab gateway and sign-in]]
+Previous: [[Homelab cluster and network]] · Next: [[Homelab secrets]]
 
-**Do it:** [[Homelab - Deploy a change]] · [[Homelab - Release an app]] · [[Homelab - Roll back]] · [[Homelab - Change a chart]] · [[Homelab - First deploy]]
+**Do it:** [[Homelab - Deploy a change]] · [[Homelab - Release an app]] · [[Homelab - Roll back]] · [[Homelab - Add an app]] · [[Homelab - Change a chart]]
 
-## The mental model: desired state
-You never "start a container" by hand. You **describe** what you want (this image, this config, these ports) in files, and a tool makes reality match. If reality drifts (a pod dies), [[Kubernetes]] repairs it. If the files change, `make apply` pushes the difference. This is *declarative* infrastructure — the most important idea in this whole project.
+## From a commit to the cluster
+![[Homelab - From a commit to the cluster.excalidraw]]
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | `feature/…`, `fix/…`, `docs/…` | work, branched from develop ([[Git flow]]) |
+| 2 | pull request → `develop` | the Check workflow runs `make check` |
+| 3 | pull request `develop` → `main` | the ruleset "Protect main" requires `Lint and validate` and `Test the tailnet policy` |
+| 4 | push to `main` | the Release workflow applies the tailnet policy, tags `vX.Y.Z` and merges main back into develop |
+| 5 | cluster | the root Application follows `targetRevision: "*"`, which means the newest semver tag |
+
+The tag is the `version` in `pyproject.toml` when it is newer than the last tag. Otherwise it is the next patch ([[Semantic versioning]]).
+
+## An app has its own path in
+App repositories release themselves. A tag `vX.Y.Z` on their main publishes an image and a chart to GHCR, and `vX.Y.Z-snapshot.N` on develop publishes a snapshot. The chart is built from [[kube-charts]]' `app` chart and the app's `values.yml`.
+
+`make deploy APP=<chart> VERSION=<version>` starts the Promote workflow:
+1. It checks that the version exists on GHCR and that an app uses that chart.
+2. It writes `gitops/releases/<chart>.yaml` on a branch `promote/<chart>-<version>`.
+3. It opens the pull request `deploy(<chart>): <version>`, sets it to auto-merge, and closes any older one for the same chart.
+4. CI passes, it merges, and the release tags it. Argo CD deploys it.
+
+One file per chart means two deployments never conflict.
+
+## The gitops chart
+`gitops/` is a [[Helm]] chart that renders only Argo CD objects ([[GitOps and Argo CD]]):
 
 ```text
- git (homelab-infra)      helmfile             Helm                 Kubernetes
- ───────────────────      ─────────            ────                 ──────────
- versions.yaml       ─┐   renders every        installs/upgrades    controllers make
- default.yaml         ├─► release, diffs   ─►  one release =    ─►  pods match the
- <group>/<release>/   │   against the          a set of             manifests, and
-   values.yaml.gotmpl ┘   cluster              manifests            keep them so
+gitops/values.yaml ──┬─ components:  name → namespace, wave, chart, keepOnDelete
+                     ├─ apps:        name → path, role, database, kafka, client, secrets
+                     └─ podSecurity: namespace → level
+gitops/versions.yaml ─── charts: repo and version · images: of the local charts
+gitops/values/<c>.yaml ─ values of a third-party chart, through tpl: {{ .site.tailnet }}
+gitops/local/<chart>/ ── the homelab's own charts
+gitops/releases/<chart>.yaml ─ the deployed version of an app chart
+          │
+          ▼  templates/components.yaml · apps.yaml · projects.yaml
+ AppProjects platform, apps · one Application per component · one per app
 ```
 
-## Three repositories, one release
-| Repository | Holds | Published as |
+- **The site** (`tailnet`, `repository`, `registry`, `revision`) comes from the inventory. `make bootstrap` writes it into the root Application, and every child gets it.
+- **Local charts** receive `global.site`, `global.apps`, `global.images` and `global.namespaces`, so the Keycloak, PostgreSQL, Kafka and portal charts all read the same apps registry.
+- **App charts** receive `global.site`, `global.cluster` and `global.app`: their own entry in the registry.
+
+## Waves and sync
+Every Application syncs automatically, prunes, heals drift, applies server-side and retries forever with backoff. The `wave` annotation orders the first sync:
+
+| Wave | What | Because |
 |---|---|---|
-| An app (homelab-ui, agent-runtime, agent-toolbox) | Code, `devops/docker/Dockerfile`, `devops/helm/values.yml` (how it runs) | On a git tag `vX.Y.Z`: image `toufik142/<app>:X.Y.Z` on Docker Hub **and** chart `oci://ghcr.io/s-toufik/charts/<app>:X.Y.Z` |
-| [[kube-charts]] | The generic `app` chart, `pg-cluster`, `homelab-lib` | Charts on GHCR when their version changes |
-| [[homelab-infra]] | Which version of everything runs, and this server's own settings | Nothing: the server `git pull`s it |
+| −50 … −25 | namespaces, monitoring CRDs, Argo CD, Tailscale operator and proxies | everything else needs them |
+| −20 … −10 | External Secrets, Reloader, cert-manager, OpenBao, the secret store | secrets before their consumers |
+| 0 … 5 | observability, operators, PostgreSQL, Kafka, alerting, backups | data before the apps |
+| 10 … 15 | Keycloak, LLM, MCP, portal | they need the database and secrets |
+| apps | every app | the platform is there |
 
-**Why the app's chart has the same version as its image:** one number describes a release completely. `make rollback` goes back to the previous chart *and* image at once. See [[Semantic versioning]] and [[CI with GitHub Actions]].
+`keepOnDelete: true` leaves out Argo CD's finalizer, so deleting an Application never deletes its data (namespaces, OpenBao, PostgreSQL, Kafka, the Tailscale pieces).
 
-## The generic chart
-Instead of writing a Helm chart per service, every service uses kube-charts' `app` chart. A service only says *what's different* about it — image, ports, env, probes, volumes — in a values file. The chart turns that into a Deployment (or StatefulSet), a Service, ConfigMaps, a NetworkPolicy, RBAC, Jobs and CronJobs, all with secure defaults. See [[kube-charts]].
+## Seeding: the one-time part
+Argo CD can't install itself into an empty cluster, so `make bootstrap` seeds it once:
 
-Public charts are used where they exist and are good: CloudNativePG and Reloader (`platform` group).
+1. Render the seeds with `tools/render.py`: namespaces, the monitoring CRDs, Argo CD.
+2. Apply the namespaces.
+3. Create the Tailscale operator's OAuth Secret from the environment, if it is missing.
+4. Create OpenBao's static seal key, if it is missing.
+5. Apply the other seeds, then the root Application `homelab`.
 
-## Where a setting comes from
-Each layer overrides the one before:
-1. **`app` chart defaults** — security context, labels, what every pod gets.
-2. **The app's `devops/helm/values.yml`** — baked into its chart at release (apps only).
-3. **`environments/global.yaml.gotmpl`** — `global.domain`, `global.hostIP` (the Tailscale address), `global.timezone`; it *fails* the deploy if `local.yaml` isn't a valid Tailscale name and address.
-4. **`<group>/<release>/values.yaml.gotmpl`** — this server's choices. It can read `environments/*.yaml` (versions, settings) and the files beside it (`readFile "Caddyfile"`).
-
-`.gotmpl` means helmfile renders the file with Go templates first: `{{ .Values.images.caddy }}` becomes `2.11.7`.
-
-## The environment files
-| File | Holds | In git? |
-|---|---|---|
-| `versions.yaml` | Every chart, image and app version — *the* release train | yes |
-| `default.yaml` | Settings: timezone, LLM provider URL, retention, backup schedule, MCP write switches | yes |
-| `local.yaml` | This server's Tailscale name and address (`make local` writes it) | **no** — it identifies your server |
-
-## What `make apply` does, step by step
-`make apply` runs `helmfile apply`:
-1. **Reads `environments/`**; stops if `local.yaml` is missing or wrong.
-2. **Renders every release** and runs `helm diff` against what's on the cluster. Unchanged releases are skipped.
-3. **Deploys the changed ones in `needs:` order** (independent ones in parallel). For each:
-   - a **presync hook** runs `scripts/secrets.sh check …` — fails early if a Secret it needs is missing;
-   - `helm upgrade --install` applies the manifests;
-   - helmfile **waits** until pods are Ready and Jobs done (`wait`, `waitForJobs`, 10 min; the LLM 60 min because models download);
-   - a **postsync hook** runs where needed (PostgreSQL: wait until the cluster is Ready).
-4. **Pods restart only when needed:** a config file changed (its checksum is a pod annotation, so the pod template changes) or a Secret it reads changed ([[Secrets management|Reloader]] watches them).
-5. **A failure stops the train:** releases after the failed one don't run. Fix, commit, `make apply` again.
-
-`R=<release>` limits to one release (`helmfile -l name=<release>`), `G=<group>` to a group (`-l group=<group>`), `S=<scope>` to a scope across groups (`-l scope=<scope>`; `agents`: every `agent-<name>`).
-
-## The `needs:` graph
-```text
-cnpg ─► postgres ─► db-migrate ─► postgrest-issues
-                 │             └─► tasker-service, notification-service (also kafka)
-                 ├─► keycloak ─► oauth2-proxy (also needs caddy)
-                 │            └► grafana (also prometheus, loki, tempo)
-                 ├─► postgres-mcp ─┐
-mongodb ─► mongodb-mcp ───────────┼─► agent-toolbox ─► agent-<name> × 8 (also mongodb, postgres)
-grafana ─► grafana-mcp ───────────┘                └► mcp-inspector
-kafka ─► kafka-ui                           prometheus, loki, tempo, kafka ─► alloy
-```
-Why order matters: Keycloak can't start without its database; the agent-toolbox discovers its MCP servers' tools *at start-up*, so they must be up first.
-
-## The commands you'll use
-| Command | Does | Raw |
-|---|---|---|
-| `make diff [R=…]` | What would change | `helmfile diff` |
-| `make apply [R=…]` | Deploy what changed | `helmfile apply` |
-| `make sync R=…` | Deploy even without a change (re-runs Jobs) | `helmfile sync` |
-| `make template R=…` | Print the rendered manifests | `helmfile template` |
-| `make releases` | Each release's chart and app version | `helm list -A` |
-| `make rollback R=…` | Previous revision | `helm rollback` |
-| `make pull R=…\|G=…\|S=…` | Same version, its image downloaded again | `crictl pull` |
-| `make restart R=…\|G=…\|S=…` | Same version, new pods | `kubectl rollout restart` |
-| `make validate` | Pre-flight: tools, firewall, Secrets, renders, port clashes, configs | `scripts/validate.sh` |
-| `make verify` | Post-flight: every group really works | `scripts/verify.sh` |
-
-## Releasing an app
-1. Merge to `main`, tag `vX.Y.Z`, push the tag → CI publishes image and chart.
-2. In homelab-infra: `apps.<app>: X.Y.Z` in `versions.yaml`, commit, push.
-3. On the server: `git pull`, `make apply R=<app>`.
-
-Pushes publish nothing; a tag `vX.Y.Z-rc.N` on `develop` publishes the image `X.Y.Z-rc.N` (and `dev`), never a chart — to try one, see [[Homelab - Release an app#Try a dev image]].
+From then on, Argo CD manages itself like every other component.
 
 ## Edge cases
-- **Rebuilding under the same tag doesn't reach the server.** Helmfile caches the chart, k3s caches the image (`IfNotPresent`). Either bump the version (right way) or clear both caches — [[Homelab - Release an app#A version rebuilt under the same tag]]. This is why tags must be immutable.
-- **Something deleted by hand stays deleted.** `apply` only acts on diffs between git and the *Helm release*; a pod deleted by Kubernetes comes back, but a Deployment you `kubectl delete`d needs `make sync R=…`.
-- **`another operation is in progress`.** A Helm upgrade was interrupted; the release is stuck in `pending-upgrade`. `make rollback R=…`.
-- **Volumes and Secrets survive `destroy`.** Uninstalling a release keeps its data (`/var/lib/rancher/k3s/storage/`). Reinstalling finds it again — and an old password in the data won't match a new Secret.
-- **Hooks run on the server, not in the cluster.** `secrets.sh check` needs `kubectl` access: run `make` as a user in `k3s-admin`.
+- **A deployment pull request is a release.** Every merge to main makes a tag, so a deployment bumps the homelab-infra patch.
+- **Try before releasing.** `make pin VERSION=develop` points the root Application at a branch. Don't forget `make unpin`: a pinned cluster ignores new releases.
+- **The first sync is slow.** CRDs arrive with their charts, so `SkipDryRunOnMissingResource` and endless retries let later waves wait instead of failing.
 
 ## Check yourself
-1. You change one line in `observability/prometheus/prometheus.yml`. Which releases does `make apply` touch, and why does the Prometheus pod restart?
+1. Why does Argo CD follow tags and not the main branch?
 > [!success]- Answer
-> Only `prometheus`: the file is one of its `configFiles`, so only its rendered ConfigMap changes in the diff. The pod restarts because the ConfigMap's checksum is an annotation on the pod template: a changed template means a rollout.
-2. Why is `local.yaml` git-ignored while `versions.yaml` is committed?
+> A tag is a fixed, named version. You can tell exactly what runs, compare two versions, and roll back with `make pin VERSION=<tag>`. A branch moves under you. Following the newest tag still deploys every merge, because every merge to main is tagged.
+2. Two apps are deployed within a minute of each other. Why don't their pull requests conflict?
 > [!success]- Answer
-> `local.yaml` identifies your server (its Tailscale name and address), which must never be in a public repository, and differs per server. `versions.yaml` is the release train: what should run, which must be reviewed and versioned.
-3. A deploy of `keycloak` fails. What happens to `oauth2-proxy` and `grafana` in that same `make apply`?
+> Each one changes only its own file, `gitops/releases/<chart>.yaml`. With one shared versions file, both would edit the same lines, and the second would need a rebase.
+3. You delete the Application `postgres` by mistake. What happens to the data?
 > [!success]- Answer
-> The train stops at the failure: releases after it in `needs:` order, `oauth2-proxy` and `grafana`, aren't deployed in that run and keep their previous version. Fix, commit, `make apply` again.
-4. Where would you set an env variable for an agent that only this server needs? And one every install of agent-runtime needs?
-> [!success]- Answer
-> Only this server: `apps/agent-<name>/values.yaml.gotmpl` in homelab-infra (each agent's), then `make apply R=agent-<name>` (or `G=apps` for all). Every install: agent-runtime's own `devops/helm/values.yml`, released with a new tag, then the version bumped in `versions.yaml`.
+> Nothing. `postgres` has `keepOnDelete: true`, so its Application has no resources finalizer, and deleting it leaves the Cluster and its volume in place. The root Application recreates the Application, which adopts the existing resources.
 
 ## Go further
-- [helmfile docs](https://helmfile.readthedocs.io/) — environments, `needs`, hooks, templates.
-- [Helm: chart hooks](https://helm.sh/docs/topics/charts_hooks/) — what runs when.
-- [Kubernetes: declarative management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/) — the desired-state idea.
-- [The Twelve-Factor App: config](https://12factor.net/config) — why config lives in the environment.
+- [Argo CD: sync waves](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/)
+- [Argo CD: tracking strategies](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/)

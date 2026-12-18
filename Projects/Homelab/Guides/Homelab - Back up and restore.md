@@ -2,44 +2,41 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-14
+updated: 2026-12-18
 ---
 
 # Homelab - Back up and restore
 
-> The nightly PostgreSQL and MongoDB dumps: list them, back up now, copy them off the server, restore, change the schedule.
+> Check the backups, take one now, and restore OpenBao or etcd.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac · **All guides:** [[Homelab guides]]
 
-Every night at 03:00 (`backups` in `environments/default.yaml`): PostgreSQL (databases `homelab` and `keycloak`; not `agent_runtime`, whose A2A tasks live a week) and MongoDB into `/var/backups/homelab`, kept 14 days.
+## 1. Check
+1. PostgreSQL: `kubectl --context homelab -n databases get backups` → one `completed` per day.
+2. OpenBao: `kubectl --context homelab -n openbao get jobs` → a `Complete` snapshot per day.
+3. etcd: `ssh root@<control-plane>.<tailnet> k3s etcd-snapshot list` → a snapshot every 6 hours.
 
-## List them
-- `make backups` — raw: `./scripts/backups.sh list`
+## 2. Back up now
+1. PostgreSQL: `kubectl --context homelab -n databases create -f -` with a `Backup` of cluster `postgres`, method `plugin`, plugin `barman-cloud.cloudnative-pg.io` (full manifest in homelab-infra's DevOps guide).
+2. OpenBao: `kubectl --context homelab -n openbao create job --from=cronjob/openbao-snapshot openbao-snapshot-manual-$(date +%s)`
+3. etcd: `ssh root@<control-plane>.<tailnet> k3s etcd-snapshot save`
 
-## Back up now (e.g. before an upgrade)
-- `make backup` — raw: `./scripts/backups.sh now`
+## 3. Restore OpenBao
+1. Start a pod that copies the `openbao` bucket, then copy the snapshot to the Mac. The exact commands are in homelab-infra's DevOps guide, "Restore OpenBao".
+2. Sign in with the root token: `BAO_ADDR=https://bao.<tailnet> bao login -`
+3. Restore: `BAO_ADDR=https://bao.<tailnet> bao operator raft snapshot restore -force ./<snapshot>.snap`
+4. Check: `BAO_ADDR=https://bao.<tailnet> bao status` → `Sealed false`.
 
-## Copy them off the server (on your Mac)
-```bash
-ssh -t <user>@<HOMELAB_DOMAIN> 'sudo tar -C /var/backups -czf - homelab' > homelab-backups-$(date +%F).tar.gz
-```
-
-## Restore PostgreSQL (replaces the database)
-1. `make backups` → the file, e.g. `/var/backups/homelab/postgres/homelab_2026-11-03_0300.dump` (or `keycloak_…`).
-2. `make restore-postgres FILE=<file>`, type `restore` — raw: `./scripts/backups.sh restore-postgres <file>`
-3. For `keycloak_…`: `kubectl -n homelab rollout restart deploy/keycloak`.
-
-## Restore MongoDB (replaces its data)
-1. `make backups` → the file, e.g. `/var/backups/homelab/mongodb/mongodb_2026-11-03_0300.archive`.
-2. `make restore-mongo FILE=<file>`, type `restore` — raw: `./scripts/backups.sh restore-mongo <file>`
-
-## Change the schedule or how long they are kept
-1. `backups.schedule` / `backups.keepDays` in `environments/default.yaml`.
-2. `make apply R=backups`
+## 4. Restore etcd
+1. Stop k3s on every server, workers first: `ssh root@<server>.<tailnet> systemctl stop k3s`
+2. Reset the control plane: `ssh root@<control-plane>.<tailnet> k3s server --cluster-reset --cluster-reset-restore-path=<snapshot>`
+3. Start k3s on the control plane, then the workers: `ssh root@<server>.<tailnet> systemctl start k3s`
+4. Check: `make status`.
 
 ## If it goes wrong
-- A backup fails, or none has run: [[Homelab - Troubleshooting]].
+- `PostgresBackupStale` or `OpenBaoSnapshotStale` fires: read the last Job's or Backup's error; often a Garage key in OpenBao (`garage/cnpg`, `garage/openbao`).
+- PostgreSQL restores aren't automated yet: [[Homelab data]], edge cases.
 
 ## Why it works
-- [[Backups and restores]] — RPO, RTO, 3-2-1, and what's still missing here.
-- [[Homelab data]] · [[Jobs and CronJobs]]
+- [[Homelab data]] — what is backed up, where, how long.
+- [[Backups and restores]].

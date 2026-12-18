@@ -2,61 +2,41 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Deploy a change
 
-> Change how a release runs — its values, a config file next to them — and deploy only what changed.
+> Change the platform itself, try it, and release it.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac, in homelab-infra · **All guides:** [[Homelab guides]]
 
-## See what would change
-- `make diff` (or `R=<release>`, or `G=<group>`, or `S=agents` for every agent)
-- raw: `helmfile diff` (`helmfile -l name=<release> diff`, `helmfile -l group=<group> diff`)
+## 1. Make the change
+1. Branch: `git switch develop && git pull && git switch -c feature/<name>`
+2. Change the files the [[Homelab change cookbook]] names.
+3. Run every check:
+   - `make check`
+   - raw: `make lint && make render && kubeconform -strict -summary -kubernetes-version 1.37.0 -ignore-missing-schemas -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' .cache/render && uv run python tools/policy.py tailscale/policy.hujson`
+4. Open a pull request to develop and merge it when CI passes: `gh pr create --base develop`
 
-## Apply it
-- everything (the release train): `make apply` — raw: `helmfile apply`
-- one release: `make apply R=<release>` — raw: `helmfile -l name=<release> apply`
-- one group (`platform`, `repository`, `message-broker`, `observability`, `gateway`, `llm`, `apps`): `make apply G=<group>` — raw: `helmfile -l group=<group> apply`
-- every agent (`agent-<name>`, scope `agents`): `make apply S=agents` — raw: `helmfile -l scope=agents apply`
+## 2. Try it on the cluster
+1. Deploy develop:
+   - `make pin VERSION=develop`
+   - raw: `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=develop'`
+2. For a server change: `make servers` (raw: `cd ansible && uv run ansible-playbook playbooks/servers.yml`). For an OpenBao change: `make openbao` (raw: `cd ansible && uv run ansible-playbook playbooks/openbao.yml`).
+3. Check: `make status` → everything `Synced` and `Healthy` at develop's commit.
 
-## Re-run a release's deploy jobs without a change (e.g. Keycloak's realm sync)
-- `make sync R=<release>`
-- raw: `helmfile -l name=<release> sync`
-
-## After editing a config file (`gateway/caddy/Caddyfile`, `gateway/keycloak/sync.sh`, any `values.yaml.gotmpl`)
-1. `make validate`
-2. `make diff R=<release>`
-3. `make apply R=<release>` (the pod restarts with the new file)
-
-## Change a pod's settings
-
-A pod's settings are its release's values. Change the file, never the pod: a change made with `kubectl edit` is lost at the next deploy.
-
-1. On your Mac, edit the release's values file, `<group>/<release>/values.yaml.gotmpl`. For example `apps/agent-runtime/values.yaml.gotmpl`:
-   ```yaml
-   env:
-     LOG_LEVEL: DEBUG
-   resources:
-     limits: { memory: 1Gi }
-   ```
-2. Commit, push.
-3. On the server: `git pull`.
-4. `make diff R=<release>` — raw: `helmfile -l name=<release> diff` → shows exactly what changes.
-5. `make apply R=<release>` — raw: `helmfile -l name=<release> apply` → the pod restarts with the new settings.
-6. Check: `make status`, `make logs R=<release>`.
-
-- What you can set: kube-charts' app chart, `charts/app/values.yaml` (env, secretEnv, resources, probes, ports, persistence, configFiles, replicas…).
-- Maps (`env`, `resources`) merge with what the chart already has; lists (`args`, `ports`) replace the whole list.
-- A config file next to the values (`Caddyfile`, `prometheus.yml`, `llm/llm/config.yml`…) works the same way: edit it, then steps 2–6.
-- For your own apps, a setting that belongs to the app itself goes in its repository's `devops/helm/values.yml` and ships with its next tag; `apps/<app>/values.yaml.gotmpl` is for this server's choices.
+## 3. Release it
+1. Bump `version` in `pyproject.toml` for anything beyond a fix, then `uv lock`.
+2. Open the release pull request and merge it when CI passes: `gh pr create --base main --head develop --title "Release <X.Y.Z>"`
+3. Follow the newest release again:
+   - `make unpin`
+   - raw: `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=*'`
+4. Check: `kubectl --context homelab -n argocd get application homelab -o jsonpath='{.status.sync.revision}'` → the new tag's commit.
 
 ## If it goes wrong
-- A release fails or times out: [[Homelab - Troubleshooting]].
-- Undo: [[Homelab - Roll back]].
+- CI fails: run `make check` locally and fix what it names.
+- The release broke something: [[Homelab - Roll back]].
 
 ## Why it works
-- [[Homelab deployment]] — settings layers, `diff`, `apply`, `sync`.
-- [[Homelab change cookbook]] — which file owns what.
-- [[helmfile]] · [[Helm]] · [[ConfigMap and Secret]]
+- [[Homelab deployment]].

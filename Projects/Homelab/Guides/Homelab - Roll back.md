@@ -2,27 +2,32 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab - Roll back
 
-> Go back to a release's previous revision, or to a chosen version.
+> Go back to the last version that worked, for one app or the whole platform.
 
-**Where:** on the server, in `homelab-infra`, unless a step says otherwise · **All guides:** [[Homelab guides]]
+**Where:** your Mac, in homelab-infra · **All guides:** [[Homelab guides]]
 
-## Right away
-1. `make releases` — raw: `helm list -A` (current revision of each release)
-2. `make rollback R=<release>` — raw: `helm -n homelab rollback <release>`
-3. In `environments/versions.yaml`, set the previous version back, commit, push (otherwise the next `make apply` upgrades again).
+## 1. One app
+1. Deploy the previous version:
+   - `make deploy APP=<chart> VERSION=<previous X.Y.Z>`
+   - raw: `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<previous X.Y.Z>`
+2. If that version needs an older schema, restore the database first ([[Homelab - Back up and restore]]).
 
-## To a chosen version
-1. That version in `environments/versions.yaml`.
-2. `make apply R=<release>`
+## 2. The platform
+1. Deploy the last good release:
+   - `make pin VERSION=<vX.Y.Z>`
+   - raw: `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=<vX.Y.Z>'`
+2. Fix the cause and release it ([[Homelab - Deploy a change]]).
+3. Follow the newest release again:
+   - `make unpin`
+   - raw: `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=*'`
 
 ## If it goes wrong
-- `another operation (install/upgrade/rollback) is in progress`: [[Homelab - Troubleshooting]].
+- [[Homelab - Troubleshooting]].
 
 ## Why it works
-- [[Helm]] — revisions and `helm rollback`.
-- [[Homelab deployment]] — why `versions.yaml` must follow.
+- [[Homelab deployment]] — tags make every state nameable.

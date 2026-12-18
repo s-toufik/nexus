@@ -14,7 +14,7 @@ tags: [log, incident]
 
 ## What we changed
 - homelab-infra `gateway/caddy/values.yaml.gotmpl`: mount the folder `/run/tailscale` (`type: Directory`) at `/var/run/tailscale`.
-- tailscaled's drop-in: `RuntimeDirectoryPreserve=restart`, so systemd keeps that folder across restarts ([[Homelab - Prepare the server]]).
+- tailscaled's drop-in: `RuntimeDirectoryPreserve=restart`, so systemd keeps that folder across restarts ([[Homelab - Prepare a server]]).
 - `make validate` checks the setting; a new entry in [[Homelab - Troubleshooting]]; lesson 4 of [[Path - Networks you can reason about]] now teaches it.
 
 ## What I learned
