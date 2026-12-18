@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: beginner
 tags: [concept, kubernetes]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # k3s
@@ -21,19 +21,25 @@ Full Kubernetes (kubeadm) needs several components to install, upgrade and secur
 - **Upgrades**: re-run the installer with a new `INSTALL_K3S_VERSION`.
 
 ## In our projects
-`config.yaml` on the server sets `node-ip: <internal-ip>` and `flannel-iface: k3s0` (the dummy interface, [[Homelab servers]]), `secrets-encryption: true`, `resolv-conf:` (its own DNS file), disables `traefik` and `servicelb` (Caddy is the gateway, ports are hostPorts), adds the Tailscale name and IP to the API certificate (`tls-san`), and makes the kubeconfig readable by group `k3s-admin`. The version is pinned (`v1.36.5+k3s1`).
+Ansible's `k3s` role writes `config.yaml` on each node ([[Homelab cluster and network]]):
+- both: `node-ip` is the node's Tailscale address and `flannel-iface: tailscale0`, so every node address and all pod traffic between nodes ride the tailnet;
+- the control plane: `cluster-init` (embedded etcd), a `NoSchedule` taint, `secrets-encryption`, Pod Security admission and an audit log for the API server, etcd snapshots every 6 hours to [[Object storage and Garage|Garage]], and Traefik and ServiceLB disabled (the [[Tailscale Kubernetes operator]] exposes what people reach);
+- the worker: `server` and `token` to join the control plane.
+
+The version is pinned in `ansible/inventory/group_vars/all.yml` (`k3s_version`), and the binary is checked against its release checksum ([[Homelab - Keep the servers running]]).
 
 ## Pitfalls we met
-- Changing `config.yaml` needs `sudo systemctl restart k3s`; pods keep running during it.
-- Images are cached by k3s' containerd: `sudo k3s crictl images` / `rmi` to inspect or remove one.
+- Changing `config.yaml` needs a restart of k3s; `make servers` does it, and pods keep running during it.
+- A kernel update can need a newer k3s: Ubuntu 26.04 stacks [[AppArmor]] profiles, and only k3s v1.37.4 and newer ship a containerd profile that lets PostgreSQL signal its own processes.
+- Images are cached by k3s' containerd: `k3s crictl images` / `rmi` on the node to inspect or remove one.
 
 ## Check yourself
 1. Which bundled k3s components did we disable, and what replaces each?
 > [!success]- Answer
-> Traefik, the ingress controller: Caddy is the gateway instead. ServiceLB, which gives LoadBalancer Services an address on the node: ports are published as hostPorts on the Tailscale address instead.
-2. Why must `node-ip` be stable?
+> Traefik, the ingress controller: the Tailscale operator serves Ingresses instead, as tailnet addresses. ServiceLB, which gives LoadBalancer Services an address on the node: nothing is published on a node's address, so nothing needs it.
+2. Why is each node's `node-ip` its Tailscale address?
 > [!success]- Answer
-> Kubernetes records the node's IP in its certificates and its database, and pods reach the node through it. If it changed, when the laptop moves from Ethernet to Wi-Fi, k3s would break. The dummy interface `k3s0` gives `<internal-ip>`, which never changes.
+> Kubernetes records the node's IP in its certificates and its database, and the nodes reach each other through it. The Tailscale address is stable wherever the machine is plugged in, and it's on the one network both servers share. A LAN address would change with the network and wouldn't reach a server elsewhere.
 
 ## Go further
 - [k3s docs](https://docs.k3s.io/) — start with [Architecture](https://docs.k3s.io/architecture).

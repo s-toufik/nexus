@@ -3,7 +3,7 @@ type: concept
 domain: Linux
 level: beginner
 tags: [concept, linux, containers]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Containers
@@ -26,9 +26,10 @@ Every service in the homelab runs in one. Knowing they're "just processes with w
 - PID 1 must handle signals (TERM on shutdown) — or the pod waits for the grace period before KILL.
 
 ## In our projects
-- k3s' containerd runs every pod; `sudo k3s crictl ps` lists containers ([[k3s]]).
-- Alloy drops the network namespace (`hostNetwork`) to see the server's traffic ([[hostPort and hostNetwork]]).
-- Memory limits per release are cgroup limits ([[Pod]]).
+- k3s' containerd runs every pod; `k3s crictl ps` on a node lists its containers ([[k3s]]).
+- node-exporter drops the network namespace (`hostNetwork`) to report the node's own interfaces ([[hostPort and hostNetwork]]).
+- Memory limits per app are cgroup limits: the app chart's default is 512Mi ([[Pod]]).
+- containerd confines every container with an [[AppArmor]] profile, on top of seccomp and dropped capabilities.
 
 ## Check yourself
 1. Why can a container use 26 GiB on a 32 GiB host only if its limit allows it?

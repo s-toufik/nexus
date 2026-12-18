@@ -49,8 +49,10 @@ Clients connect to `kafka-kafka-bootstrap.kafka.svc:9092` with SCRAM-SHA-512.
 Kafka is not backed up: its topics carry events between services, and the services keep the record in PostgreSQL. Garage keeps each bucket on both servers ([[Homelab servers]], [[Backups and restores]]).
 
 ## Edge cases
-- **A restore is a new cluster.** CloudNativePG restores by bootstrapping a new `Cluster` from the object store, and the `postgres` chart has no restore switch yet. Until it does, a PostgreSQL restore is a manual recovery.
-- **Restore into a fresh archive.** A cluster restored from `postgres` must back up under another server name, or CloudNativePG refuses to write over the archive it came from.
+- **A restore is a values change.** CloudNativePG restores by bootstrapping a `Cluster` from the bucket. With `restore.enabled`, the `postgres` chart renders `bootstrap.recovery` from the folder `restore.serverName`: exactly the backup `restore.backupID`, the moment `restore.targetTime`, or everything archived. A Cluster that already exists ignores its bootstrap, so the old one is deleted first, with Argo CD paused for it ([[Homelab - Back up and restore#3. Restore PostgreSQL]], drawing [[Homelab - Restore PostgreSQL from a backup.excalidraw]]).
+- **Restore into a fresh folder.** The cluster writes to the folder `backup.serverName`. A restored one needs a new folder, or CloudNativePG refuses to archive over the WAL it came from; the chart refuses to render the same name twice. Retention no longer prunes the old folder, so it is deleted by hand after 30 days.
+- **Passwords survive a restore.** The new Cluster sets every role's password from its `role-<consumer>` Secret, so the roles keep the passwords in OpenBao, even ones rotated after the backup. The Cluster's name, `postgres-rw` and the apps' Secrets don't change.
+- **One moment for every database.** A restore brings every database back to the same point, Keycloak's included.
 - **PostgreSQL needs signals.** It stops its own processes with signals. On Ubuntu 26.04 that needs k3s v1.37.4 or newer ([[AppArmor]]).
 - **One instance means downtime on a node reboot.** The worker's nightly window is the database's maintenance window.
 

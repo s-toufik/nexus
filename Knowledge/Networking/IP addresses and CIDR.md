@@ -3,7 +3,7 @@ type: concept
 domain: Networking
 level: beginner
 tags: [concept, networking]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # IP addresses and CIDR
@@ -23,19 +23,19 @@ Firewalls, NetworkPolicies, Kubernetes networking and VPNs all speak CIDR. Readi
 ## In our projects
 | Range | What |
 |---|---|
-| `100.64.0.0/10` | Tailscale addresses (the server's, your devices') |
-| `10.42.0.0/16` | k3s pod network (`10.42.0.1` = the CNI bridge on the node) |
+| `100.64.0.0/10` | Tailscale addresses: the servers', your devices', the proxies' ([[Tailscale]]) |
+| `10.42.0.0/16` | k3s pod network, one `/24` per node |
 | `10.43.0.0/16` | k3s Service IPs |
-| `<internal-ip>/32` | The node IP on the dummy interface `k3s0` ([[Homelab servers]]) |
-| `192.168.x.0/24` | The home LAN (kept off Kubernetes' ports) |
+| `<internal-ip>/32` | the same private address on every node's dummy interface `internal0`, where the local Garage listens ([[Homelab servers]]) |
+| the home LAN | untrusted: the firewall drops it ([[Firewall and nftables]]) |
 
-The agent-toolbox fence allows `0.0.0.0/0` except `10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `169.254/16`: the internet, nothing internal ([[NetworkPolicy]]).
+Each node's Kubernetes address is its Tailscale address, so the cluster's own traffic stays inside `100.64.0.0/10` ([[Homelab cluster and network]]).
 
 ## Check yourself
 1. How many addresses in `100.64.0.0/10`? Is `100.127.255.1` inside it?
 > [!success]- Answer
 > 2^(32−10) = 4,194,304 addresses, from `100.64.0.0` to `100.127.255.255`. So yes, `100.127.255.1` is inside.
-2. Why exclude `169.254.0.0/16` from an agent's internet access?
+2. Why exclude `169.254.0.0/16` from anything an agent may call?
 > [!success]- Answer
 > It holds link-local services, including cloud metadata servers (`169.254.169.254`), which hand out credentials to whoever asks from the machine. An agent fooled into calling it could leak them.
 

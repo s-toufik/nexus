@@ -58,5 +58,5 @@ Every note starts with properties from its template in `System/Templates`: at le
 - PDFs and downloads go in `Sources/Files/`. That folder isn't pushed: the repository is public and the files belong to their authors.
 
 ## Public repository
-Never write secrets, passwords, tokens, internal IP addresses, domain names of the home server or personal data. Use placeholders: `<router-ip>`, `<domain>`.
-Screenshots too: mask them before they're taken (`<HOMELAB_DOMAIN>`, `<server>`, `<pod-ip>`, `you@example.com`), and look at every picture before it's committed.
+Never write secrets, passwords, tokens, IP addresses, server names, the tailnet's or any domain name of the homelab, or personal data. Use placeholders: `<tailnet>`, `<server>`, `<host>:<port>`, `<internal-ip>`, `<tailscale-ip>`, `<owner>`, `you@example.com`.
+Screenshots too: mask them before they're taken (`<tailnet>`, `<server>`, `<pod-ip>`, `you@example.com`), and look at every picture before it's committed.

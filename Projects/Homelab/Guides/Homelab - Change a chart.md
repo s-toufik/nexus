@@ -21,7 +21,7 @@ updated: 2026-12-18
 2. Check: `make check`. Then [[Homelab - Deploy a change]].
 
 ## 3. The base chart of every app
-1. In kube-charts, change `charts/app/` and bump `version` in its `Chart.yaml`.
+1. In kube-charts, change `charts/app/` and bump `version` in its `Chart.yaml`. A new required `global` value also needs a test value in `charts/app/ci/*.yaml`, and in `ci-workflows/release.yml` released first.
 2. Check: `make check` → every test values file renders and validates.
 3. Merge to develop, then to main: CI publishes it.
 4. In each app, raise `app-chart-version` in its CI and release it ([[Homelab - Release an app]]).

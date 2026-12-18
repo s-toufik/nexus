@@ -2,67 +2,71 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-11-12
+updated: 2026-12-18
 ---
 
 # Agent runtime - Release a version
 
-> From `develop` to a tag to the homelab: what CI publishes for each branch and tag, and how a version reaches the server.
+> From `develop` to a tag to the homelab: what CI publishes for each tag, and how a version reaches the cluster.
 
-**Where:** on your Mac and GitHub, then homelab-infra on the server · **All guides:** [[Agent runtime guides]]
+**Where:** on your Mac and GitHub; homelab-infra deploys it · **All guides:** [[Agent runtime guides]]
 
 ## Build the image
 
-`make docker_build` builds `agent:local`. The image listens on port 8000, reads its configuration from `/app/config`, and takes the [[Agent runtime - Configure it]] above.
+`make image` builds `agent-runtime:local`. The image listens on port 8000, reads its configuration from `/app/config`, and takes the [[Agent runtime - Configure it]] above.
 
-On the homelab it runs as a Helm release: [`devops/helm/values.yml`](https://github.com/s-toufik/agent-runtime/blob/develop/devops/helm/values.yml) is how it runs there (env variables, Secrets it reads, port, probes, volumes). homelab-infra adds only this server's choices, in `apps/agent-runtime/values.yaml.gotmpl` (the address of its own LLM, `HOMELAB_LLM_BASE_URL`).
+On the homelab every agent runs from the same chart, built from [[kube-charts]]' `app` chart and `devops/helm/values.yml` (port, env variables, the migrations command, resources). homelab-infra's apps registry adds what differs per agent: `AGENT=<name>`, its route `/api/agents/<name>`, its role, its database and its Keycloak client ([[Homelab LLM and agent]]).
 
-## What each branch and tag publishes
+## What each tag publishes
 
 ```text
  feature/…  ──PR──►  develop  ──PR──►  main
                         │                  │
-                        └─ tag             └─ tag vX.Y.Z               a release
-                           vX.Y.Z-rc.N        image toufik142/agent-runtime:X.Y.Z and :latest
-                           image :X.Y.Z-rc.N  chart oci://ghcr.io/s-toufik/charts/agent-runtime:X.Y.Z
-                           and :dev           deployed once homelab-infra's versions.yaml says X.Y.Z
-                           (never deployed)
+                        └─ tag             └─ tag vX.Y.Z                     a release
+                           vX.Y.Z-snapshot.N  image ghcr.io/<owner>/agent-runtime:X.Y.Z
+                           image and chart    chart oci://ghcr.io/<owner>/charts/agent-runtime:X.Y.Z
+                           X.Y.Z-snapshot.N   then asks homelab-infra to deploy it
+                           (deployed only
+                           if you ask)
 ```
 
-| Event | CI ([`.github/workflows/cicd.yml`](https://github.com/s-toufik/agent-runtime/blob/develop/.github/workflows/cicd.yml)) | Publishes | On the homelab |
+| Event | CI (`.github/workflows/ci.yml`, calling the shared `ci-workflows`) | Publishes | On the homelab |
 |---|---|---|---|
-| Pull request to `develop` or `main` | LINT, TYPECHECK, TEST, BUILD | nothing | nothing changes |
-| Push to `develop` or `main` | the same | nothing | nothing changes |
-| Tag `vX.Y.Z-rc.N` on a commit only on `develop` | the same + RELEASE TARGET + PUBLISH | image `:X.Y.Z-rc.N` and `:dev` | nothing changes |
-| Tag `vX.Y.Z` on a commit of `main` | the same + RELEASE TARGET + PUBLISH + CHART | image `:X.Y.Z` and `:latest`, chart `agent-runtime:X.Y.Z` | nothing yet: deployed once homelab-infra asks for `X.Y.Z` |
+| Pull request or push to `develop` or `main` | `check`: every check `make check` runs | nothing | nothing changes |
+| Tag `vX.Y.Z-snapshot.N` on `develop` | `check`, then `release` | image and chart `X.Y.Z-snapshot.N`, scanned and signed | nothing, until `make deploy … VERSION=X.Y.Z-snapshot.N` |
+| Tag `vX.Y.Z` on `main` | `check`, then `release` | image and chart `X.Y.Z`, scanned and signed | the promote workflow opens `deploy(agent-runtime): X.Y.Z` in homelab-infra; it merges itself when CI passes |
 
-- Only tags publish: `:dev` is the last pre-release, `:latest` the last release. Only tags on `main` reach the homelab; to try a pre-release there, [[Homelab - Release an app#Try a dev image]]
-- RELEASE TARGET finds the branch the tag is on, the same job in every repository with this pipeline (pycraftcore and homelab-ui too). A commit on both branches counts as `main`. It refuses a tag on neither branch, a pre-release on `main` and a final version only on `develop`, and then nothing is published.
+- The `version` job refuses a tag on the wrong branch, or whose `X.Y.Z` differs from the version in the project's manifest, and then nothing is published ([[Git flow]]).
+- The chart is kube-charts' `app` chart at the version `ci.yml` names (`app-chart-version`), with `devops/helm/values.yml` baked in ([[kube-charts]]).
 
 ## What is deployed
 
-The homelab runs the version in homelab-infra's [`environments/versions.yaml`](https://github.com/s-toufik/homelab-infra/blob/develop/environments/versions.yaml), `apps.agentRuntime`. On the server:
+The homelab runs the version in homelab-infra's `gitops/releases/agent-runtime.yaml`: every `agent-<name>` uses that chart, so one deployment updates them all. From the Mac:
 
 ```bash
-helm -n homelab list --filter '^agent-runtime$'      # CHART agent-runtime-X.Y.Z, APP VERSION X.Y.Z
-kubectl -n homelab get deploy agent-runtime -o jsonpath='{.spec.template.spec.containers[0].image}'; echo
+kubectl --context homelab -n argocd get applications -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status' | grep -E 'NAME|agent'
+kubectl --context homelab -n apps get deploy -o custom-columns='NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image'
 ```
 
 ## Release a version
 
-1. Merge `develop` into `main` (pull request); CI is green.
+1. Bump the version in the project's manifest on `develop`, merge `develop` into `main` (pull request); CI is green.
 2. Tag `main`:
    ```bash
    git switch main && git pull
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-3. **Actions**: RELEASE TARGET says `release`, PUBLISH and CHART are green.
-4. In homelab-infra: `apps.agentRuntime: X.Y.Z` in `environments/versions.yaml`, commit, push.
-5. On the server, in homelab-infra: `git pull`, `make diff R=agent-runtime`, `make apply R=agent-runtime` (raw: `helmfile -l name=agent-runtime apply`).
-6. Check: the `helm list` above shows `X.Y.Z`; `make logs R=agent-runtime`.
+3. **Actions**: `release` is green: image, chart and the deployment request.
+4. In homelab-infra, the pull request `deploy(agent-runtime): X.Y.Z` merges itself, and the release tags homelab-infra:
+   ```bash
+   gh pr list -R <owner>/homelab-infra --search "deploy(agent-runtime)"
+   ```
+5. Argo CD syncs it: the migrations Job runs first, then the new pods. Check with the commands above.
 
-Roll back: set the previous version in `versions.yaml` and `make apply R=agent-runtime`, or right away `make rollback R=agent-runtime` (raw: `helm -n homelab rollback agent-runtime`). The step-by-step version: [[Homelab - Release an app]] and [[Homelab - Roll back]].
+To deploy a snapshot, or to deploy again by hand: `make deploy APP=agent-runtime VERSION=<X.Y.Z or X.Y.Z-snapshot.N>` in homelab-infra (raw: `gh workflow run promote.yml -R <owner>/homelab-infra -f app=agent-runtime -f version=<version>`).
+
+Roll back: deploy the previous version the same way. The step-by-step version: [[Homelab - Release an app]] and [[Homelab - Roll back]].
 
 It is served by [Granian](https://github.com/emmett-framework/granian), configured with `GRANIAN_*` variables in `devops/docker/Dockerfile`. Set any other Granian option the same way in your deployment, without rebuilding:
 

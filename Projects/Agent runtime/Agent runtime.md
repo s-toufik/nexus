@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-runtime]
 tags: [project, agent-runtime, ai]
-updated: 2026-11-25
+updated: 2026-12-18
 ---
 
 # Agent runtime
@@ -39,7 +39,7 @@ The harness around the model, and what it holds: models, memory, protocols. How 
 | API | FastAPI through `pycraftcore.web_fastapi`, served by Granian; A2A through the official `a2a-sdk` | [[Python web frameworks]], [[ASGI]], [[Agent2Agent protocol]] |
 | Agents | `agents/<name>/` read with pycraftcore's `OmegaTreeReader`: identity, tool scope, turn shape, peers, prompts | [[Agent runtime agents]] |
 | Steps and routing | Plain Python: `HandleMessage`, step handlers, `TurnPolicy` (the rows an agent's turns allow) | [[Agent runtime turn]] |
-| Workflow engine | LangGraph, generated from `TurnPolicy`; a checkpointer stores conversations in MongoDB (SQLite fallback) | [[LangGraph]] |
+| Workflow engine | LangGraph, generated from `TurnPolicy`; a checkpointer stores conversations in PostgreSQL | [[LangGraph]] |
 | Models | LangChain chat models, one adapter per role, any OpenAI-compatible server | [[OpenAI-compatible API]] |
 | Tools | MCP through pycraftcore's `McpClient` port, one `SdkMcpClient` per server: the toolbox (the agent's scope, with a bearer token) and any `external_mcp_*` server; other agents through `delegate_tasks` (A2A client), listed in the plan and act prompts | [[Model Context Protocol]], [[Agent2Agent protocol]], [[Tool descriptions]] |
 | Foundation | [[pycraftcore]]: configuration, logging, telemetry, web toolkit, MCP ports and their SDK adapter | |
@@ -56,14 +56,13 @@ Testing a live agent with code checks and a judge model is its own project: [[Ag
 Then [[Agent runtime decisions]] and [[Agent runtime guides]].
 
 ## Knowledge it uses
-[[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[MongoDB]] · [[Git flow]]
+[[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[Database migrations]] · [[Access tokens and resource servers]] · [[Git flow]]
 
-## Where it stands (2026-12-08)
-- **2.4.7, built, not yet released:** the supervisor asks its peers through pycraftcore 7.2's `a2a` module (`SdkA2aClient`), which streams the peer's task and cancels it on the peer when the asker stops following; the hand-written `PeerTask` is gone. tasker-service's Agent card uses the same client.
-- **On `develop` (2.4.6):** seven agents from `agents/`, one pod each. The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`; its plan and act prompts list the agents it found, with their skills. A delegated task is released with `CancelTask` once it stops being followed, not only on a clean finish.
-- **Telemetry goes to [[Grafana Alloy|Alloy]]** (`OTEL_HOST: alloy`), on pycraftcore 7.1.1 and OpenTelemetry 1.46 since 2.4.5/2.4.6.
-- **`STORAGE_FALLBACK`** (2.4.3) lets several replicas share MongoDB/PostgreSQL safely instead of each falling back to its own SQLite file — see [[Agent runtime decisions]] and [[Agent runtime turn]].
-- MCP goes through pycraftcore's ports, and the toolbox is called with a bearer token (`TOOLBOX_TOKEN`). Needs pycraftcore 7.1.1 and an agent-toolbox 1.3 with scopes and tokens.
+## Where it stands (2026-12-18)
+- **Deployed:** 3.0.1, the version in homelab-infra's `gitops/releases/agent-runtime.yaml`; 3.0.2, the same code built on app chart 1.0.1, is tagged. Seven agents from `agents/`, one pod each, all from the `agent-runtime` chart, each at `/api/agents/<name>` behind the role `agent:<name>`.
+- **Conversations in PostgreSQL** (3.0.0): LangGraph's checkpointer and the `conversation` schema live in the agent's own database, kept per owner (the token's subject) and removed after `CONVERSATION_TTL`. There is no SQLite fallback: an agent that can't reach its database refuses to start.
+- **Signed calls:** every API route checks a Keycloak access token; the agent calls the toolbox and its peers with its own client-credentials token ([[Access tokens and resource servers]]).
+- **Telemetry** goes over OTLP to the [[Grafana Alloy|Alloy]] receiver named by `OTEL_EXPORTER_OTLP_ENDPOINT`, on pycraftcore 9.1.
+- The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`, through pycraftcore's `a2a` client; `/v1/activity` reports what each agent is doing, for homelab-ui's Agents page.
 - Latest entry: see the [[Log]].
-- **Released:** v1.0.0 on the homelab.
 - **Repository:** [[agent-runtime]]. Evaluating it from outside is its own project, [[Agent evaluation]] (out of the runtime since 2026-11-15).

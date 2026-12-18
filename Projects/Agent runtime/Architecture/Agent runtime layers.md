@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 1
 tags: [agent-runtime, architecture]
-updated: 2026-11-25
+updated: 2026-12-18
 ---
 
 # Agent runtime layers
@@ -40,7 +40,7 @@ The wiring only builds and connects objects, one class per kind, each given what
 |---|---|
 | `ToolsDI` | One `SdkMcpClient` (pycraftcore's MCP SDK adapter) per connector of `connector/mcp.yml` (the toolbox at the agent's scope), the only place that names the MCP library; the agents it may call (`delegate_tasks`, `PeerDirectory`), the tool registry and its refresher, the `Toolbox` |
 | `ModelsDI` | Model providers, their resilient HTTP clients, the `ModelCatalog` from `operation/llm.yml` and `operation/agent.yml` |
-| `StorageDI` | The conversation checkpointer (MongoDB, else SQLite) and the A2A task database (PostgreSQL, else SQLite), from the database operations of `operation/database.yml` (names, tables, TTLs) and their connectors |
+| `StorageDI` | The conversation checkpointer and transcripts, and the A2A task store, all in PostgreSQL, from the database operations of `operation/database.yml` (database, tables, TTLs) and their connector |
 | `WorkflowDI` | The step handlers the agent's turns reach (plan and act also get the `PeerDirectory`), the `TurnPolicy` of its shape, the LangGraph graph and its runner |
 | `A2aDI` | The agent card, the SDK's request handler, the task store and its cleanup |
 

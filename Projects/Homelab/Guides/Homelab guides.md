@@ -50,6 +50,7 @@ updated: 2026-12-18
 | How do I ship a new version of an app? | [[Homelab - Release an app#2. Deploy it]] |
 | How do I try a change before releasing it? | [[Homelab - Deploy a change#2. Try it on the cluster]] |
 | Where is a password? | [[Homelab - Manage secrets#4. Read a value]] |
+| How do I get the database back as it was? | [[Homelab - Back up and restore#3. Restore PostgreSQL]] |
 | Why is an application `Degraded`? | [[Homelab - Troubleshooting]] |
 | How do I give someone access? | [[Homelab - Manage accounts]] |
 | How do I upgrade Kubernetes? | [[Homelab - Keep the servers running#1. Upgrade k3s]] |

@@ -3,7 +3,7 @@ type: concept
 domain: Networking
 level: intermediate
 tags: [concept, networking, security, linux]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Firewall and nftables
@@ -20,20 +20,22 @@ Listening on an address doesn't mean you want everyone on that network to connec
 - `nft list ruleset` shows everything (k3s' and Tailscale's tables too). iptables commands are translated into nftables on modern systems.
 
 ## In our projects
-`/etc/homelab/k3s-lan-guard.nft`, loaded by its own `k3s-lan-guard` service *before* k3s ([[Homelab servers]]):
-- accept anything from `lo`, `tailscale0`, `k3s0`, `cni0`, `flannel.1`;
-- drop the Kubernetes API (6443), kubelet (10250), Flannel VXLAN (8472/udp) from everywhere else — i.e. the LAN;
-- drop traffic to the node address `<internal-ip>` arriving from the LAN.
-It starts with `table … ; delete table …` so reloading replaces only *our* table.
+Ansible's `firewall` role writes `/etc/nftables.conf` and enables Ubuntu's `nftables` service on both servers ([[Homelab servers]]):
+- one table, `inet homelab`, with an `input` chain at priority `filter - 10` and **policy drop**;
+- accept established and related traffic; accept anything from `lo`, `tailscale0`, `cni0` and `flannel.1`;
+- accept Tailscale's UDP port (41641), DHCP replies, and the ICMP messages a network needs;
+- drop the rest: the LAN reaches nothing on the servers, not even SSH (OpenSSH is off; admins use Tailscale SSH).
+
+The file starts with `table inet homelab` then `delete table inet homelab`, so loading it replaces only *our* table.
 
 ## Pitfalls we met
-- **Never enable Ubuntu's `nftables` service**: its default config does `flush ruleset` — every table, including k3s' and Tailscale's.
-- `make validate` checks the guard has the `<internal-ip>` line (added after the first install).
+- **No `flush ruleset`.** Ubuntu's default `/etc/nftables.conf` flushes every table, including k3s' and Tailscale's. Ours replaces only its own table, so restarting the service is safe.
+- Flannel's VXLAN arrives on `tailscale0` and leaves on `flannel.1`: both must be trusted, or pods on different nodes can't talk.
 
 ## Check yourself
-1. Why accept by interface first, then drop by port?
+1. Why accept by interface and drop everything else, rather than drop the LAN by address?
 > [!success]- Answer
-> The first verdict that matches wins. Accepting the trusted interfaces first (loopback, Tailscale, k3s' own) keeps everything working there, including Kubernetes' ports. The drop then catches the same ports from whatever is left, which is the LAN, without naming the LAN interface, which differs between Ethernet and Wi-Fi.
+> The trusted paths are few and known: loopback, Tailscale and the cluster's own interfaces. Everything else is untrusted, whatever network the server is plugged into. Accepting by interface with a default drop works on any LAN, Ethernet or Wi-Fi, without naming it, and a new service is unreachable from the LAN until you decide otherwise.
 2. Why does reloading our file not touch k3s' rules?
 > [!success]- Answer
 > Our rules live in their own table, and the file starts by declaring then deleting that table only. k3s' and Tailscale's rules are in their own tables, which reloading never touches.

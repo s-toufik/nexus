@@ -3,7 +3,7 @@ type: concept
 domain: Data
 level: intermediate
 tags: [concept, data, messaging]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Kafka
@@ -22,24 +22,24 @@ Kafka decouples systems: the producer doesn't know who reads, readers can replay
 - **Listeners**: the addresses a broker *listens* on vs **advertised** ones it tells clients to use — the classic source of connection bugs.
 
 ## In our projects
-- One broker in KRaft mode (broker + controller), 3 partitions by default, 7 days or 10 GiB per partition, replication factor 1 ([[Homelab data]]).
-- Listeners: `PLAINTEXT` `kafka:9092` inside, `EXTERNAL` advertised as `<domain>:9094` for tailnet devices, `CONTROLLER` 9093.
-- `make topics`, `topic-create`, `consume`, `groups` (lag); Kafka UI on `:8080`; Alloy collects its topic and consumer-group metrics (`kafka_consumergroup_lag`…).
-- No authentication: tailnet-only.
-- Topics are created on first use (`KAFKA_AUTO_CREATE_TOPICS_ENABLE`).
-- [[Tasker]] and [[Notification service]] talk through it: `tasks`, `task-controls`, `task-runs`, `notifications`, each event a CloudEvents JSON carrying its whole body ([[Event-carried state transfer]]), written through an outbox ([[Transactional outbox]]), read by [[Idempotent consumer|idempotent consumers]], unreadable ones sent to a `.dlq` topic.
+- Strimzi runs one combined broker and controller in KRaft mode, `kafka-combined-0`, on the worker, with a 10 GB volume and replication factor 1 ([[Homelab data]], [[Operator]]).
+- One listener: `kafka-kafka-bootstrap.kafka.svc:9092`, inside the cluster only, with SCRAM-SHA-512. Each app gets a `KafkaUser` with exactly the ACLs its `kafka:` entry in the apps registry asks for, and its password in `<app>-kafka`.
+- Topics are declared in the `kafka` chart: `notifications` (3 partitions, 7 days) and `notifications.dlq` (1 partition, 30 days).
+- [[Tasker]] writes `notifications` through an outbox ([[Transactional outbox]]); [[Notification service]] reads them as consumer group `notification-service`, each event a CloudEvents JSON carrying its whole body ([[Event-carried state transfer]]), and sends the unreadable ones to `notifications.dlq`.
+- Read a topic as an app would: `make kafka-consume TOPIC=<topic> APP=<app>` ([[Homelab - Use Kafka]]).
+- Kafka is not backed up: topics are a transport, and the services keep the record in PostgreSQL.
 
 ## Pitfalls we met
-- Kubernetes' Service env variables (`KAFKA_PORT=…`) were read as Kafka settings → `enableServiceLinks: false`.
-- A client outside the cluster that gets `kafka:9092` as advertised address can't connect — that's what the `EXTERNAL` listener is for.
+- Kubernetes' Service env variables (`KAFKA_PORT=…`) can be read as Kafka settings by an image → `enableServiceLinks: false`.
+- An app without a `kafka:` entry has no user, so it can't even connect: adding a topic to an app is a change to the apps registry, not just to its code.
 
 ## Check yourself
 1. Why can't a consumer group with 5 consumers go faster than one with 3 on a 3-partition topic?
 > [!success]- Answer
 > Each partition is read by one consumer of the group at a time. Three partitions keep three consumers busy, and the other two sit idle. More parallelism needs more partitions.
-2. Explain listeners vs advertised listeners with our two addresses.
+2. Explain listeners vs advertised listeners. Why does a laptop on the tailnet not reach our Kafka?
 > [!success]- Answer
-> A listener is the address the broker binds to; the advertised address is what it tells clients to connect to next. Inside the cluster, clients reach it as `kafka:9092`. A tailnet device can't resolve `kafka`, so the `EXTERNAL` listener on 9094 advertises `<domain>:9094`, which that device can reach.
+> A listener is the address the broker binds to; the advertised address is what it tells clients to connect to next. Ours listens and advertises inside the cluster only, as `kafka-kafka-bootstrap.kafka.svc:9092`, a name a laptop can't resolve or reach. Reading a topic goes through the cluster: `make kafka-consume` runs the consumer inside the broker's pod.
 
 ## Go further
 - [Kafka introduction](https://kafka.apache.org/intro), [documentation](https://kafka.apache.org/documentation/).

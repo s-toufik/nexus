@@ -3,7 +3,7 @@ type: concept
 domain: Networking
 level: intermediate
 tags: [concept, networking, security]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # TLS and certificates
@@ -15,27 +15,28 @@ Without TLS anyone on the path reads passwords and cookies. Without a *valid* ce
 
 ## How it works
 - **Handshake** (TLS 1.3): client says hello with the name it wants (**SNI**); server sends its certificate chain; client checks the signature chain up to a trusted root, the name, the dates; both derive session keys; the rest is encrypted.
-- **Certificate**: subject names (SAN: `<machine>.<tailnet>.ts.net`), public key, validity (often 90 days), issuer's signature.
+- **Certificate**: subject names (SAN: `<name>.<tailnet>`), public key, validity (often 90 days), issuer's signature.
 - **CAs** like Let's Encrypt issue certificates after an **ACME challenge** proving you control the name (HTTP or DNS).
 - **Termination**: the [[Reverse proxy]] holds the certificate and decrypts; traffic behind it may be plain HTTP inside a trusted network.
 - **mTLS**: both sides present certificates.
 
 ## In our projects
-- Tailscale gets a Let's Encrypt certificate for the server's `ts.net` name (MagicDNS + HTTPS on in the admin console). Caddy asks `tailscaled` for it through its socket, mounted into the pod ([[Homelab gateway and sign-in]]). The pod mounts the folder `/run/tailscale`, which systemd keeps across tailscaled restarts: a mount of the socket file goes stale when tailscaled restarts, and HTTPS then fails with `tlsv1 alert internal error` ([[Homelab - Troubleshooting]]).
+- Tailscale issues a Let's Encrypt certificate for each Tailscale Service, `<name>.<tailnet>`, once the policy approves it (MagicDNS and HTTPS on in the admin console). The `ingress` proxy group holds it and terminates TLS ([[Homelab gateway and sign-in]]).
+- The Kubernetes API is served the same way, by the `api` proxy group at `homelab-api.<tailnet>`.
 - Inside the cluster most traffic is plain HTTP between pods; PostgreSQL connections use TLS (`sslmode=require`) with CloudNativePG's own CA.
-- The k3s API certificate includes the Tailscale name and IP (`tls-san`).
+- Between the servers, everything rides WireGuard on `tailscale0`, so even plain protocols are encrypted on the wire ([[Homelab cluster and network]]).
 
 ## Pitfalls we met
-- Pods reaching `https://<domain>` must hit Caddy (which has the certificate) — the [[CoreDNS]] rewrite. Otherwise: wrong host or name mismatch.
+- A Service that never gets its certificate: in HTTPS-only mode the proxy waits for the certificate before advertising, and the certificate waits for the advertised Service to be approved. The HTTP-redirect annotation breaks the loop ([[Tailscale Kubernetes operator]]).
 - `__Host-` and `Secure` cookies require HTTPS ([[Cookies and sessions]]).
 
 ## Check yourself
 1. What exactly does a browser check before trusting a certificate?
 > [!success]- Answer
 > That the certificate chain is signed, link by link, up to a root CA it trusts; that the name it asked for (SNI) is in the certificate's SAN; that today is within its validity dates; and, during the handshake, that the server holds the private key matching the certificate.
-2. Where is TLS terminated for `https://<domain>:3000`, and is Grafana's traffic encrypted after that?
+2. Where is TLS terminated for `https://grafana.<tailnet>`, and is Grafana's traffic encrypted after that?
 > [!success]- Answer
-> At Caddy: it holds the certificate and decrypts. From Caddy to Grafana the traffic is plain HTTP between pods, inside the cluster.
+> At the `ingress` proxy group: it holds the certificate and decrypts. From the proxy to Grafana the traffic is plain HTTP between pods. Both run on the control plane, and when traffic does cross nodes, it rides WireGuard.
 
 ## Go further
 - [Cloudflare: what is TLS?](https://www.cloudflare.com/learning/ssl/what-is-tls/)

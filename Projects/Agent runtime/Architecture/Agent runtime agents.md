@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 4
 tags: [agent-runtime, architecture, ai]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Agent runtime agents
@@ -49,7 +49,7 @@ agent.yml ─┬─ name, description, skills ─► the A2A card (the descripti
   ```
 - **Tool scope.** The toolbox serves each scope at its own endpoint ([[Agent toolbox]]): the agent connects to its own and never sees the rest.
 - **Peers.** The connector to each peer is built from `peers` and one template, `agent_peer` (`connector/a2a.yml`), at the address in `AGENT_<PEER>_URL`; nothing per agent in `config/`. `A2aPeerAgents` reads each peer's card (every minute, so an agent that starts later joins) into the `PeerDirectory`, and `DelegateTasksTool` turns them into one tool: `delegate_tasks({tasks: [{agent, task}]})`. The plan and act prompts list the same agents with their descriptions and skills (`{agents}`), so the supervisor knows whom to ask for what: the tool's own description is cut to its first sentence in the catalogues ([[Tool descriptions]]). The requests of one call run at the same time (`asyncio.gather`); a later plan step makes them serial. Each answer comes back marked `answered`, `needs_input`, `refused`, `failed` or `unreachable`. Peers run with `autoApprove` and the supervisor's model: approving the supervisor's plan approves the work it hands out. Every tool call gets the turn's `ToolContext` (conversation, model), so `delegate_tasks` passes both on; without the model, a peer took its first listed model, a small local one, and the supervisor waited up to its 600 s timeout. Each peer keeps its part of the conversation: its `contextId` is a UUID made from the conversation and the peer's name (uuid5), the same every time and within the 36 characters of the a2a-sdk's task table. Each agent's logs and traces carry the service name `agent-<name>`.
-- **One per process, named once.** Each agent is its own pod on the homelab ([[Homelab - Run the LLM and agent]]). Everything per agent comes from its name: its conversations (MongoDB database `agent_<name>`, from `agent_{agent}` in `operation/database.yml`), A2A tasks (table `tasks_<name>`), restarts and logs.
+- **One per process, named once.** Each agent is its own pod on the homelab ([[Homelab - Run the LLM and agent]]). Everything per agent comes from its name: its PostgreSQL database `agent_<name>` (given by the registry in homelab-infra), which holds its conversations and its A2A tasks (table `tasks_<name>`, from `tasks_{agent}` in `operation/database.yml`), restarts and logs.
 
 ## Check yourself
 1. Why are turns a list of allowed routes and not a graph written in YAML?

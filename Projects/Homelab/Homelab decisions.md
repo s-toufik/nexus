@@ -9,6 +9,20 @@ updated: 2026-12-18
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
 
+## 2026-12-18 — PostgreSQL restores in place, into a new folder
+- **Context:** Backups ran every day, but nothing declared how to restore one: a restore meant writing a recovery `Cluster` by hand under pressure.
+- **Decision:** The `postgres` chart has a `restore` switch. With `restore.enabled`, it renders `bootstrap.recovery` from the folder `restore.serverName`, at `restore.backupID` (that backup exactly) or `restore.targetTime` (that moment), or everything archived. The Cluster keeps its name; it is deleted while Argo CD is paused for it, and Argo CD recreates it from the bucket. The restored cluster writes to a new folder, `backup.serverName`.
+- **Why:** The restore lives in git and is reviewed like any change. The apps keep their host, Secret and password: the new Cluster sets each role's password from OpenBao. CloudNativePG refuses to archive into a folder that holds another cluster's WAL, so a new folder is the supported way, and the chart refuses to render the same name twice.
+- **Alternatives:** a new Cluster name per restore (no manual delete, but every app's host changes, and Argo CD would prune the old cluster before the restore is proven); skipping CloudNativePG's empty-archive check to keep one folder (mixes two clusters' WAL and turns off a safety check); a restore script outside git (nothing to review, and drifts from the chart).
+- **Consequences:** Deleting the Cluster is a manual, deliberate step. The old folder is no longer pruned and is deleted by hand after 30 days. A restore brings every database back to the same moment, Keycloak's included.
+
+## 2026-12-18 — The app chart requires the platform's names
+- **Context:** App chart 1.0.0 defaulted `global.cluster` to `workloads`, a cluster that no longer exists. homelab-infra already passed `homelab`, so the default never reached the cluster, but it kept the old design alive in the chart and would label telemetry wrongly for any render without the value.
+- **Decision:** App chart 1.0.1 has no default for `global.cluster`: it is required, like `global.site.tailnet`. homelab-infra passes both; the release workflow renders each app's chart with test values. Every app was re-released on 1.0.1.
+- **Why:** One source of truth for the platform's names, homelab-infra's apps template. A missing name fails the render instead of shipping a wrong label.
+- **Alternatives:** defaulting to `homelab` (the name in two places again, which is how `workloads` outlived its cluster); writing `deployment.environment.name=homelab` in the chart and dropping the value (the chart would decide the platform's name).
+- **Consequences:** A new required platform value needs a test value in `ci-workflows/release.yml`, released before the chart that requires it.
+
 ## 2026-12-18 — k3s v1.37.4 for the AppArmor fix
 - **Context:** On Ubuntu 26.04, `kernel.apparmor_restrict_unprivileged_unconfined=1` turns runc's profile change into a stack, `cri-containerd.apparmor.d//&unconfined`. containerd's default profile allowed signals only to its exact label, so processes in one container couldn't signal each other. PostgreSQL could not stop its own server and crash-looped.
 - **Decision:** Run k3s v1.37.4, whose containerd 2.3.8 allows signals and ptrace to the stacked label. Reboot each node after the upgrade.

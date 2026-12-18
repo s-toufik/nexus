@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, resilience]
-updated: 2026-11-25
+updated: 2026-12-18
 ---
 
 # Start order and dependencies
@@ -16,7 +16,7 @@ Start order is a promise you can't keep. A first install can be ordered, but a s
 ## How it works
 | Layer | Tool | Covers |
 |---|---|---|
-| Deploy order | helmfile `needs:`, Helm hooks, Argo CD sync waves | The first `apply` only |
+| Deploy order | Argo CD sync waves and hooks | The first sync only |
 | Start | an initContainer `wait-for`, or crashing until the dependency answers (CrashLoopBackOff) | The first start only, and slowly (the back-off grows to 5 min) |
 | **Run** | **a reconcile loop in the app**: retry with back-off while missing, re-check slowly once there | Every case: first start, reboot, restart of either side, a dependency that changes |
 | Report | health that *lists* dependencies; [[Probes\|readiness]] about the app itself | Seeing it, without cascading failures |
@@ -27,10 +27,10 @@ Start order is a promise you can't keep. A first install can be ordered, but a s
 - **Hard vs optional dependency**: an API that is useless without its database may report not-ready when it's gone. A dependency that only *adds* something (extra tools) must never make the service not ready: one missing piece would take everything down.
 
 ## In our projects
-- **agent-toolbox ⟳ grafana-mcp, mongodb-mcp, postgres-mcp** — `ReconcileExternalTools` (`application/use_case/reconcile_external_tools.py`) re-lists each server's tools, diffs them against the live `ToolCatalog`, and `McpToolPublisher` adds or removes them on the running MCP server (`add_tool` / `remove_tool`), republishing `python_executor` whose description lists the functions it can call. `/actuator/health` shows each server.
+- **agent-toolbox ⟳ grafana-mcp, postgres-mcp** — `ReconcileExternalTools` (`application/use_case/reconcile_external_tools.py`) re-lists each server's tools, diffs them against the live `ToolCatalog`, and `McpToolPublisher` adds or removes them on the running MCP server (`add_tool` / `remove_tool`), republishing `python_executor` whose description lists the functions it can call. `/actuator/health` shows each server.
 - **agent-runtime ⟳ agent-toolbox** — `ToolCatalogRefresher` (`application/tool/`) does the same for the agent's `ToolRegistry`; the plan and act steps read the catalogue each turn, so new tools are used at the next message. A model asking for an unknown tool wakes it at once.
 - **Where the pieces sit**: the numbers are configuration, the `refresh` block of each MCP connector in pycraftcore ([[pycraftcore configuration]]); the back-off rule sits with them, `McpRefresh.delay_after(failures)` in pycraftcore (each service had its own `RefreshPolicy` until 2026-11-25); the loop is a use case in the application layer ([[Hexagonal architecture]]).
-- helmfile `needs:` stays, for a tidy first install ([[helmfile]], [[Homelab deployment]]).
+- Argo CD's sync waves stay, for a tidy first install: the MCP servers come at wave 10 … 15, the apps after the platform ([[GitOps and Argo CD]], [[Homelab deployment]]).
 
 ## Pitfalls we met
 - **"Skipped, will appear at next start"** — the old behaviour: tools read once at boot. After a reboot the toolbox could start before grafana-mcp, and the agent before the toolbox, and stay without those tools until someone restarted them.
@@ -38,9 +38,9 @@ Start order is a promise you can't keep. A first install can be ordered, but a s
 - An in-memory test client and a real HTTP one don't behave alike: the bug only showed against a closed port.
 
 ## Check yourself
-1. helmfile already orders agent-toolbox after the MCP servers. Why isn't that enough?
+1. Argo CD's waves already sync agent-toolbox after the MCP servers. Why isn't that enough?
 > [!success]- Answer
-> `needs:` orders `make apply` only. After a reboot or a restart, pods start in any order, and nothing re-runs that ordering.
+> Waves order the first sync only. After a reboot or a restart, pods start in any order, and nothing re-runs that ordering.
 2. grafana-mcp is down. Should the toolbox's readiness probe fail? Why?
 > [!success]- Answer
 > No: the toolbox would be removed from its Service and the agent would lose every tool — files and Python included — for a server that only adds some. Report it in health instead.
@@ -49,7 +49,7 @@ Start order is a promise you can't keep. A first install can be ordered, but a s
 > A server that just restarted usually answers within seconds, so try soon; one that stays down shouldn't be hit every second by every client. Doubling to a ceiling balances the two.
 4. The toolbox once had one loop for all its MCP servers. What went wrong when only grafana-mcp was down?
 > [!success]- Answer
-> The shared failure count made every pass a retry, so mongodb-mcp and postgres-mcp were re-read on grafana's back-off (5, 10, 20 s…) instead of once a minute. One loop each keeps each server's pace its own.
+> The shared failure count made every pass a retry, so the other servers were re-read on grafana's back-off (5, 10, 20 s…) instead of once a minute. One loop each keeps each server's pace its own.
 
 ## Go further
 - [Kubernetes: controllers and the reconcile loop](https://kubernetes.io/docs/concepts/architecture/controller/).

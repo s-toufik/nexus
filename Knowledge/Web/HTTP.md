@@ -3,7 +3,7 @@ type: concept
 domain: Web
 level: beginner
 tags: [concept, web]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # HTTP
@@ -36,7 +36,7 @@ Content-Type: text/event-stream
 
 | Status | Means | Ours |
 |---|---|---|
-| 2xx | success (200 OK, 201 Created, 202 Accepted, 204 No Content) | oauth2-proxy answers 202 = signed in |
+| 2xx | success (200 OK, 201 Created, 202 Accepted, 204 No Content) | 201 when portal-service files an issue |
 | 3xx | go elsewhere (302 redirect, 304 not modified) | redirect to the sign-in page |
 | 4xx | your request is wrong (400, 401 not signed in, 403 forbidden, 404, 405 method, 406 can't produce the `Accept`ed type, 421 wrong host, 422 invalid body, 429 slow down) | 403 without `X-Homelab-Request`; 421 at the toolbox |
 | 5xx | the server failed (500, 502 bad gateway, 503 unavailable, 504 timeout) | 503 from readiness before boot |
@@ -47,9 +47,10 @@ Content-Type: text/event-stream
 - Tools: `curl -v` (see everything), `curl -N` (don't buffer a stream), the browser's network tab.
 
 ## In our projects
-- Caddy routes by host, port and path ([[Homelab gateway and sign-in]]).
+- The Tailscale ingress proxy picks the site by host (`homelab`, `grafana`…), then the portal's Ingress routes by path ([[Homelab gateway and sign-in]]).
+- Every call to an app carries `Authorization: Bearer <token>`: 401 without a valid token, 403 without the app's role ([[Access tokens and resource servers]]).
 - The agent streams over one long HTTP response ([[Server-sent events]]).
-- homelab-ui's Kubernetes logs page hit **406** because it asked for JSON from an endpoint that returns text ([[Homelab failure modes]]).
+- Port 80 on every tailnet address answers only with a redirect to HTTPS.
 
 ## Check yourself
 1. What's the difference between 401 and 403?
@@ -58,7 +59,7 @@ Content-Type: text/event-stream
 2. Why is PUT idempotent but POST not, and why does that matter for retries ([[Retry and backoff]])?
 > [!success]- Answer
 > PUT says "the resource is now this": sending it twice leaves the same state. POST says "do this": twice may create two orders. So a retry is safe for PUT, and for POST only with an idempotency key.
-3. Which header tells Caddy which site you want when several share one IP?
+3. Which header tells a proxy which site you want when several share one IP?
 > [!success]- Answer
 > `Host` (and SNI during the TLS handshake for HTTPS).
 

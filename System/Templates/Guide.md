@@ -9,7 +9,7 @@ updated: {{date}}
 
 > The job this guide does, and when to use it.
 
-**Where:** on the server / your Mac · **All guides:** [[ ]]
+**Where:** your Mac / a server · **All guides:** [[ ]]
 
 ## 1. First step
 1. What to do:

@@ -30,13 +30,13 @@ Disks die, commands are mistyped, software corrupts data, ransomware encrypts it
 
 ## Pitfalls we met
 - **Both copies are at home.** Two servers, two disks, one place: that's 3-2-**0**. A fire or a theft takes both. The next step is a copy off-site.
-- **A restore is a new cluster.** CloudNativePG restores by bootstrapping a new `Cluster` from the bucket, and the `postgres` chart has no restore switch yet: until then, a restore is manual.
+- **A restore is a new cluster.** CloudNativePG restores by bootstrapping a `Cluster` from the bucket. The `postgres` chart's `restore` values render it: a named backup, a point in time, or everything archived ([[Homelab data]]).
 - A restore replaces data: do it into a scratch database first when unsure.
 
 ## Check yourself
 1. What's our RPO for PostgreSQL today, and what limits the RTO?
 > [!success]- Answer
-> RPO: minutes, because the WAL is archived to Garage continuously, on top of the daily base backup. The RTO is limited by the restore itself: a new CloudNativePG cluster bootstrapped from the bucket, done by hand until the `postgres` chart has a restore switch. Rehearsing and scripting it shortens the RTO.
+> RPO: minutes, because the WAL is archived to Garage continuously, on top of the daily base backup. The RTO is limited by the restore itself: a new CloudNativePG cluster bootstrapped from the bucket, as fast as the base backup downloads and the WAL replays. Rehearsing [[Homelab - Back up and restore#3. Restore PostgreSQL]] keeps it short.
 2. Why `custom` format for `pg_dump`?
 > [!success]- Answer
 > It's compressed, and `pg_restore` can read it selectively: one table or schema, in any order, in parallel jobs. A plain SQL dump can only be replayed whole.

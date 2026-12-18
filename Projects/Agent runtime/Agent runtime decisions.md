@@ -2,12 +2,17 @@
 type: decisions
 project: "[[Agent runtime]]"
 tags: [agent-runtime, decisions]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Agent runtime decisions
 
 Newest first.
+
+## Conversations in PostgreSQL, no fallback (2026-12-17)
+- **Decision:** 3.0.0 keeps conversations in the agent's own PostgreSQL database: LangGraph's `AsyncPostgresSaver` for the graph state, and a `conversation` schema (transcripts and exchanges, created by `migrations/`) for what the user sees, both keyed by the conversation id and owned by the token's subject. A2A tasks stay in PostgreSQL. MongoDB, the SQLite fallback and `STORAGE_FALLBACK` are gone: an agent that can't reach its database refuses to start (`StorageUnavailableException`).
+- **Why:** the rebuilt homelab runs one PostgreSQL (CloudNativePG) with a database per app and no MongoDB; one store for conversations and tasks means one backup, one set of credentials from OpenBao, and replicas that always share the same state.
+- **Consequences:** supersedes "Conversations in MongoDB, SQLite fallback" and "Storage fallback is a switch" below. A local run needs a PostgreSQL database and `make migrate` ([[Agent runtime - Run it locally]]).
 
 ## Storage fallback is a switch, not always-on (2026-12-05)
 - **Decision:** `STORAGE_FALLBACK` (default `true`) decides what a missing or unreachable MongoDB/PostgreSQL does: `true` falls back to a local SQLite file with a warning; `false` raises `StorageUnavailableException` and refuses to boot. The Helm values set it `false`.

@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: intermediate
 tags: [concept, kubernetes, networking]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # hostPort and hostNetwork
@@ -11,33 +11,35 @@ updated: 2026-12-05
 > Two ways for a pod to use the node's own network. A **hostPort** maps one port of the node to the pod; **hostNetwork** puts the pod directly in the node's network namespace, seeing every interface.
 
 ## Why it matters
-Services are reachable inside the cluster only. To let your devices in, something must listen on the machine's address. In big clusters that's a LoadBalancer or an Ingress controller; on one node, a hostPort bound to a chosen IP is the simplest, most explicit way.
+Services are reachable inside the cluster only. Something that must be reached *at the node's address*, or must see the node's own network, needs one of these. They are also a classic way to expose more than you meant to, so knowing when not to use them matters as much.
 
 ## How it works
-- `ports: [{ containerPort: 443, hostPort: 443, hostIP: 100.x.y.z }]`: the CNI forwards `100.x.y.z:443` on the node to the pod. Without `hostIP`, it binds **every** address of the node.
+- `ports: [{ containerPort: 9100, hostPort: 9100, hostIP: <address> }]`: the CNI forwards `<address>:9100` on the node to the pod. Without `hostIP`, it binds **every** address of the node.
 - Only one pod per node can hold a given `hostIP:hostPort` → the scheduler leaves a second one `Pending` (`didn't have free ports`).
-- `hostNetwork: true`: the pod's processes listen on the node's interfaces directly; useful to observe the node's own network; dangerous because a `0.0.0.0` listener is on the LAN too.
+- `hostNetwork: true`: no pod network at all. The process listens on the node's interfaces as if it ran on the host, sees its traffic, and its ports are the node's ports.
+- Both are refused by Pod Security `baseline` and `restricted`: only a namespace allowed `privileged` can run them.
+- The alternatives keep pods on the pod network: a `LoadBalancer` Service, or an Ingress served by a controller.
 
 ## In our projects
-- Every published port is a hostPort with `hostIP` = the Tailscale address (`global.hostIP`). The chart **refuses** to render a hostPort without it ([[kube-charts]]).
-- Caddy publishes 443, 8443, 3000, 9090, …; MongoDB 27017; Kafka 9094; agent-runtime 8000; agent-toolbox 8001.
-- **Alloy** uses `hostNetwork` (to see the server's network traffic). It names every address it listens on: its UI on the node address `<internal-ip>:12346`; OTLP 4317/4318 on the node address (for pods) and on the Tailscale address (for your laptop), read from `TAILNET_IP`.
-- A NetworkPolicy can't select a hostNetwork pod: apps reach Alloy's OTLP through an `ipBlock` on `<internal-ip>/32` ([[NetworkPolicy]]).
-- `make validate` checks no two releases want the same host port; `make verify` checks every listener is on the Tailscale address.
+- **Nothing the apps serve uses them.** People reach the homelab through Ingresses that the [[Tailscale Kubernetes operator]] turns into tailnet addresses, and pods reach each other through Services ([[Homelab cluster and network]]).
+- **node-exporter** runs with `hostNetwork` (and the host's PID namespace), because its job is to report the node itself: CPU, memory, disks, network interfaces. It listens on 9100 on the node's address, which is its Tailscale address. Prometheus, on the control plane, scrapes the worker's node-exporter there, which is why the tailnet policy allows `tag:server` → `tag:server` on 9100 ([[Homelab observability]]).
+- It runs in `monitoring`, one of the three namespaces whose Pod Security level is `privileged` ([[Homelab security model]]).
 
 ## Pitfalls we met
-- hostPorts force `Recreate` updates on one node.
-- A hostNetwork pod needs `dnsPolicy: ClusterFirstWithHostNet` to still resolve cluster names.
-- `ss -tlnp` on the host doesn't show hostPorts at all: the CNI's portmap plugin implements them as NAT rules (`sudo iptables-save -t nat | grep CNI-HOSTPORT`), not listening sockets.
+- `ss -tlnp` on the host shows a `hostNetwork` listener, because it's a real socket on the host. It doesn't show `hostPort`s at all: the CNI's portmap plugin implements them as NAT rules (`iptables-save -t nat | grep CNI-HOSTPORT`), not listening sockets.
+- A host-network pod's traffic comes from the node's address, not from a pod or namespace: a NetworkPolicy's `podSelector` or `namespaceSelector` never matches it.
 
 ## Check yourself
-1. What would happen if `hostIP` were left out for MongoDB's 27017?
+1. Why does node-exporter use `hostNetwork` rather than a hostPort?
 > [!success]- Answer
-> The hostPort would bind every address of the node, so MongoDB would also be published on the home network's address, not just the tailnet. That's why the chart refuses to render a hostPort without `hostIP`.
-2. Why does Alloy need `hostNetwork`, and what did we do to keep it off the LAN?
+> It must *see* the node's network: its interfaces and their counters exist only in the host's network namespace. A hostPort would only forward a port to a pod that still lives on the pod network, where it would report its own virtual interface.
+2. node-exporter listens on 9100 on every interface of the node. What keeps the home network from reading it?
 > [!success]- Answer
-> To see the server's own network interfaces and traffic, which only the host network namespace shows. To keep it off the LAN it listens only on the node address `<internal-ip>:12346`, not `0.0.0.0`.
+> The server's firewall: nftables accepts traffic only from `lo`, `tailscale0` and the cluster's interfaces, and drops the rest, so a LAN device never reaches 9100. On the tailnet, the policy allows 9100 only between servers ([[Firewall and nftables]]).
+3. Why is publishing an app with a hostPort a worse idea than an Ingress here?
+> [!success]- Answer
+> It ties the app to one node and one port, forces `Recreate` updates, needs a `privileged` namespace, and exposes it on whatever address the port binds, outside the tailnet's identities and certificates. An Ingress on the Tailscale operator gives it a name, a certificate and the policy's access rules, with the pod staying on the pod network.
 
 ## Go further
 - [Configuration good practices](https://kubernetes.io/blog/2025/11/25/configuration-good-practices/) — including why to avoid hostPort when you can.
-- [Linux network namespaces, explained](https://lwn.net/Articles/580893/).
+- [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).

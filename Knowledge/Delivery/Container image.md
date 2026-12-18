@@ -15,7 +15,7 @@ updated: 2026-12-18
 
 ## How it works
 - **Layers**: each Dockerfile instruction adds a layer; layers are cached and shared between images.
-- **Name**: `registry/repository:tag` — `docker.io/toufik142/homelab-ui:1.1.3`, `ghcr.io/cloudnative-pg/postgresql:18.6-standard-trixie`.
+- **Name**: `registry/repository:tag` — `ghcr.io/<owner>/homelab-ui:3.0.1`, `ghcr.io/cloudnative-pg/postgresql:18.6-standard-trixie`.
 - **Tag** = a movable label. **Digest** (`sha256:…`) = the content's fingerprint, immutable. The same tag can point to different digests over time.
 - **Pull policy**: `IfNotPresent` (use the cached image if the tag is there), `Always` (check the registry every start).
 - **Multi-stage builds** keep build tools out of the final image; small base images (`alpine`, `distroless`) shrink the attack surface.

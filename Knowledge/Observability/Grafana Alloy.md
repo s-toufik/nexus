@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Grafana Alloy
@@ -21,29 +21,28 @@ Apps report their own behaviour, but the machine, the containers' resource usage
 - A UI (`/graph`) shows the live component graph and each component's health.
 
 ## In our projects
-`observability/alloy/config.alloy` ([[Homelab observability]]):
-- OTLP from the apps on `alloy:4317/4318` (and the Tailscale address, for tailnet devices) → `memory_limiter` → `transform` (`deployment.environment=homelab`) → `batch` → traces to Tempo, metrics to Prometheus' OTLP endpoint, logs to Loki's;
-- host metrics from `/host/proc`, `/host/sys`, `/host/root` (hostPath mounts);
-- cAdvisor metrics of every container, through the API server's node proxy, with its service-account token ([[RBAC]]);
-- Kafka's topics and consumer groups (`prometheus.exporter.kafka`, `job="kafka"`);
-- logs of every pod in `homelab` (except those annotated `homelab.io/logs: otlp`), labelled `namespace/pod/container/service_name`;
-- metrics sent to Prometheus (remote write), logs to Loki.
-Runs with `hostNetwork`: its UI listens on `<internal-ip>:12346` (behind Caddy on `:12345`), OTLP on the node and Tailscale addresses only. Its write-ahead log and log positions are on a 1 GiB volume.
+Grafana's `k8s-monitoring` chart runs Alloy in three shapes, each with a preset configuration ([[Homelab observability]]):
+
+| Collector | Shape | Runs on | Collects |
+|---|---|---|---|
+| `alloy-logs` | DaemonSet | every node (it tolerates the control plane's taint) | every pod's log files and the node's journal → Loki |
+| `alloy-receiver` | Deployment | control plane | the apps' OTLP on 4317 (gRPC) and 4318 (HTTP) → metrics to Prometheus, traces to Tempo |
+| `alloy-singleton` | one replica | control plane | cluster events → Loki |
+
+- The apps find the receiver at `k8s-monitoring-alloy-receiver.telemetry.svc`, given by the app chart as `OTEL_EXPORTER_OTLP_ENDPOINT` ([[OpenTelemetry]]).
+- Node metrics don't go through Alloy: node-exporter and kube-state-metrics, from the kube-prometheus-stack chart, are scraped by Prometheus.
+- You write little Alloy syntax yourself: the chart renders it from the `features:` turned on in `gitops/values/k8s-monitoring.yaml`.
 
 ## Check yourself
-1. Why does Alloy need `hostNetwork` and hostPath mounts, and what's the risk?
+1. Why is the log collector a DaemonSet and the OTLP receiver a Deployment?
 > [!success]- Answer
-> `hostNetwork` lets it see the server's real network interfaces and traffic; the `/proc`, `/sys` and `/` mounts let node_exporter read the host's metrics. The risk: a compromised Alloy sees the host's files and sits on the host's network. Hence it listens only on `<internal-ip>:12346`, not on every interface.
-2. Follow one log line from a pod to Loki through the components.
+> Logs are files on each node, so a collector must run on every node to read them. OTLP is pushed over the network to one address, so one receiver anywhere is enough, and it can sit on the control plane next to the stores.
+2. Follow one log line from a pod to Loki.
 > [!success]- Answer
-> `discovery.kubernetes "pods"` lists the pods in namespace `homelab` → `discovery.relabel "pods"` drops those annotated `homelab.io/logs: otlp` and sets the labels `namespace`, `pod`, `container`, `service_name` → `loki.source.kubernetes "pods"` reads each container's log through the Kubernetes API → `loki.write "default"` pushes it to `http://loki:3100/loki/api/v1/push`, adding `host`.
-
-3. A trace from agent-runtime reaches Tempo. Name the components it passes.
+> The container writes to standard output; the kubelet stores it in a file under `/var/log/pods` on its node. That node's `alloy-logs` pod reads the file, labels the line with its namespace, pod, container and service name, and pushes it to `loki.monitoring.svc:3100`.
+3. A trace from agent-runtime reaches Tempo. Which way does it go?
 > [!success]- Answer
-> `otelcol.receiver.otlp "cluster"` (gRPC `<internal-ip>:4317`) → `otelcol.processor.memory_limiter "default"` (refuses data when Alloy is short of memory) → `otelcol.processor.transform "environment"` (sets `deployment.environment` if missing) → `otelcol.processor.batch "default"` → `otelcol.exporter.otlp "tempo"` (`tempo:4317`).
-4. Kafka's metrics come from Alloy, yet Kafka isn't in Prometheus' `/targets`. Where do you see whether they're collected?
-> [!success]- Answer
-> Alloy scrapes its own embedded exporter and pushes the result by remote write, so Prometheus never scrapes it. Look for the series instead: `up{job="kafka"}` (1 when the scrape worked) and `kafka_brokers`; or open `prometheus.exporter.kafka.default` in Alloy's UI to see its health.
+> The OpenTelemetry SDK in agent-runtime exports it over OTLP gRPC to `k8s-monitoring-alloy-receiver.telemetry.svc:4317`. The receiver batches it and forwards it to `tempo.monitoring.svc:4317`. Tempo's metrics generator also turns its spans into RED metrics in Prometheus.
 
 ## Go further
 - [Alloy docs](https://grafana.com/docs/alloy/latest/), [components reference](https://grafana.com/docs/alloy/latest/reference/components/).

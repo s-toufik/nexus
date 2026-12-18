@@ -3,7 +3,7 @@ type: concept
 domain: Observability
 level: intermediate
 tags: [concept, observability, metrics]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Prometheus and PromQL
@@ -26,18 +26,19 @@ It's the de-facto standard for metrics in the Kubernetes world: every serious co
 - **Cardinality**: each unique label set is a series; unbounded labels explode memory.
 
 ## In our projects
-- Scrapes pods annotated `prometheus.io/scrape` (the chart's `metrics:`), itself, and the LLM per model via `llm-sd`'s HTTP service discovery ([[Homelab observability]]).
-- Receives Alloy's remote write (host, cAdvisor and Kafka metrics) and the apps' metrics as OTLP, through Alloy; promotes `service.name` etc. to labels.
-- 30 days / 50 GB; `:9090` UI; homelab-ui's Metrics page and Status page query `/api/prometheus/api/v1/query`.
-- Useful series: `cnpg_collector_up`, `mongodb_up`, `kafka_brokers`, `container_memory_working_set_bytes`.
+- Prometheus runs from the kube-prometheus-stack chart, on the control plane ([[Homelab observability]]).
+- **Scrapes** what `ServiceMonitor`s declare, from any namespace: node-exporter, kube-state-metrics, the operators, Keycloak, and every app whose chart sets `metrics:` ([[kube-charts]]).
+- **Receives** remote write: the apps' OTLP metrics, through Alloy's receiver, and Tempo's span metrics.
+- 15 days, at most 18 GB. Alert rules are `PrometheusRule`s in the `observability` chart; Alertmanager sends them by email and Slack ([[Homelab - Use observability]]).
+- Useful series: `up`, `cnpg_collector_up`, `kube_pod_container_status_restarts_total`, `container_memory_working_set_bytes`, `probe_success` (the blackbox probes).
 
 ## Check yourself
 1. Why `rate()` on a counter rather than the raw value?
 > [!success]- Answer
 > A counter only goes up, so its raw value is a total since the process started, and drops to 0 on a restart. `rate()` gives the per-second speed over a window and handles those resets.
-2. Write the query: memory per container in namespace `homelab`.
+2. Write the query: memory per container in namespace `apps`.
 > [!success]- Answer
-> `sum by (pod, container) (container_memory_working_set_bytes{namespace="homelab", container!=""})` (the `container!=""` drops the pod-level total series).
+> `sum by (pod, container) (container_memory_working_set_bytes{namespace="apps", container!=""})` (the `container!=""` drops the pod-level total series).
 3. What makes a label "high cardinality"?
 > [!success]- Answer
 > A label whose values are unbounded or very many: user ids, request ids, full URLs, timestamps. Each distinct value creates a new series, so memory and query time explode.

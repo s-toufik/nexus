@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: intermediate
 tags: [concept, ai, llm]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Running LLMs locally
@@ -23,7 +23,7 @@ Local models mean privacy, no per-token cost and no dependency on a provider —
 - **Chat templates** turn messages into the model's prompt format (`--jinja`).
 
 ## In our projects
-`llm/llm/config.yml` runs `llama-server` per model: Qwen3 / Qwen3.5, LFM2, Ministral…, mostly Q8_0 for small and Q4_K_M for 8B, 16–32k context, 12 threads, thinking disabled, `--metrics` for Prometheus. One 8B always on, one on-demand at a time, 26 GiB limit ([[Homelab LLM and agent]], [[llama-swap]]).
+The `llm` chart's `files/config.yml` runs `llama-server` per model: Qwen3 / Qwen3.5, LFM2, Ministral…, mostly Q8_0 for small and Q4_K_M for 8B, 16–32k context, 12 threads, thinking disabled, ``--metrics`. One 8B always on, one on-demand at a time, 26 GiB limit, on the worker ([[Homelab LLM and agent]], [[llama-swap]]).
 
 ## Check yourself
 1. Roughly how much memory do an 8B model's weights take at Q4_K_M? At Q8_0?

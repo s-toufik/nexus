@@ -2,17 +2,28 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-11-15
+updated: 2026-12-18
 ---
 
 # Agent runtime - Call the API
 
 > List the models, send a message, and read the streamed reply and its outcome — what a client like homelab-ui does. Other agents use A2A instead.
 
-**Where:** from any machine that reaches the agent (tailnet: `http://<HOMELAB_DOMAIN>:8000`, the supervisor; signed in: `https://<HOMELAB_DOMAIN>/api/agents/<name>` for any agent) · **All guides:** [[Agent runtime guides]]
+**Where:** on your Mac, `http://localhost:8001` ([[Agent runtime - Run it locally]]); in the homelab, from any device on the tailnet, `https://homelab.<tailnet>/api/agents/<name>` · **All guides:** [[Agent runtime guides]]
 
-## From Postman
-Every call below is ready in the Postman hub, `~/SandBox/postman_hub` (collection *Agents*: Discovery, Chat, A2A, Health): import the four files of its `import/` folder (Collection v2.1 and Environment JSON; Postman's importer doesn't read the YAML of `postman/`). Each URL is `{{source}}{{agent_url}}/…`: pick the environment (Local; Homelab, the supervisor on `:8000`; Homelab gateway, every agent's `/v1` API with your sign-in cookie), then the agent in the collection variable `agent`. The A2A requests save `task_id` and `context_id`, so GetTask and CancelTask follow a SendMessage without copying ids.
+## Get a token
+
+Every route but `/actuator/*` and the agent card needs `Authorization: Bearer <token>`: an access token of the realm `homelab`, with the audience `homelab-api` and the role `agent:<name>` ([[Access tokens and resource servers]]). The portal's client allows no password grant, so take the token your browser already has:
+
+1. Sign in to `https://homelab.<tailnet>` with an account that has the role.
+2. Open the browser's developer tools, Network tab, and send a message on the Assistant page.
+3. Copy the `Authorization` header of a request to `/api/agents/…`, and keep it in a shell variable:
+
+```bash
+TOKEN='<access-token>'
+```
+
+The token lives 5 minutes; copy a fresh one when calls start answering `401`. A `403` means the account lacks the agent's role.
 
 ## List the agents
 
@@ -41,7 +52,8 @@ Build your model picker from `models`. When `pinned_steps` covers every step, th
 ## Send a message
 
 ```bash
-curl -N http://<host>:<port>/v1/api2a \
+curl -N https://homelab.<tailnet>/api/agents/supervisor/v1/api2a \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"message": "how many users signed up today?", "model_name": "qwen3-8b", "request_id": "my-conversation"}'
 ```
@@ -93,21 +105,21 @@ New events, fields and outcomes may be added: ignore the ones you don't know, an
 
 1. Read the agent card: what it does and where to call it.
    ```bash
-   curl http://<host>:<port>/.well-known/agent-card.json
+   curl https://homelab.<tailnet>/api/agents/<name>/.well-known/agent-card.json
    ```
    It gives `supportedInterfaces[0].url` (`…/a2a`, binding `JSONRPC`, version `1.0`) and one skill.
 2. Send a message; the reply is a task.
    ```bash
-   curl http://<host>:<port>/a2a \
-     -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+   curl https://homelab.<tailnet>/api/agents/<name>/a2a \
+     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
      -d '{"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {
            "messageId": "m1", "role": "ROLE_USER", "parts": [{"text": "how many users signed up today?"}]}}}'
    ```
    It gives `result.task` with `id`, `contextId` and `status.state`.
 3. If the state is `TASK_STATE_INPUT_REQUIRED` (a plan, a question, a paused plan), read `status.message` and reply in the same task.
    ```bash
-   curl http://<host>:<port>/a2a \
-     -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+   curl https://homelab.<tailnet>/api/agents/<name>/a2a \
+     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
      -d '{"jsonrpc": "2.0", "id": 2, "method": "SendMessage", "params": {"message": {
            "messageId": "m2", "role": "ROLE_USER", "taskId": "<task id>", "parts": [{"text": "yes"}]}}}'
    ```
@@ -134,11 +146,11 @@ New events, fields and outcomes may be added: ignore the ones you don't know, an
 
 ## Try A2A from Postman
 
-1. In Postman, click **Import** and paste `http://<host>:<port>/docs/openapi.json` (needs `WEB_DOCS=true`).
+1. In Postman, click **Import** and paste `http://localhost:8001/docs/openapi.json` (needs `WEB_DOCS=true`).
    It gives a collection with `GET /.well-known/agent-card.json`, `POST /a2a` and the other routes.
 2. Send `GET /.well-known/agent-card.json`.
    It gives the card; `capabilities.extensions` lists the models (`params.models`) and the default.
-3. In `POST /a2a`, add the header `A2A-Version: 1.0`.
+3. In `POST /a2a`, add the headers `A2A-Version: 1.0` and `Authorization: Bearer <token>`.
    It gives A2A 1.0; without it the call is read as 0.3 and `SendMessage` answers `-32009` (version not supported).
 4. Put a raw JSON body with `"method": "SendMessage"` and the message, as in the curl above.
    It gives the task; change `method` and `params` for `GetTask`, `ListTasks`, `CancelTask` and the others.

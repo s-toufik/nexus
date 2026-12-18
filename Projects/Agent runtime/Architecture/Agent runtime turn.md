@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 2
 tags: [agent-runtime, architecture, ai]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Agent runtime turn
@@ -17,7 +17,7 @@ Previous: [[Agent runtime layers]] · Next: [[Agent runtime plans and outcomes]]
 ## A turn in the code
 1. **`StreamAgentController`** validates the body, starts `HandleMessage` in the background, and returns the SSE response at once — the client sees events while the work runs.
 2. **`HandleMessage`** builds a `Turn` (the message, the model's budget, the options) and asks the `WorkflowRunner` to run it on conversation `request_id`.
-3. **`LangGraphWorkflowRunner`** loads the stored `Conversation` and runs the graph. Each node decodes the state, runs its step handler, saves the state; the **checkpointer** keeps the conversation between messages (MongoDB, SQLite fallback).
+3. **`LangGraphWorkflowRunner`** loads the stored `Conversation` and runs the graph. Each node decodes the state, runs its step handler, saves the state; the **checkpointer** keeps the conversation between messages (PostgreSQL).
 4. After each step, **`TurnPolicy.next(step, turn)`** picks the next. Each node emits a `TurnEvent`; **`SsePresenter`** turns it into frames (`status`, `token`, `final`…).
 5. **`finish`** settles the answer and the plan, appends the exchange to the history; **`summarize`** compacts the history when it passes half the context.
 
@@ -67,7 +67,7 @@ With the guardrail (`guardrail: true` in the agent's `agent.yml`), plan → scre
 ## Edge cases
 - **The client leaves mid-turn:** the turn runs in the background as a `RunningTurn` (since 2.4.6); the web server cancels the closing response again and again while it tears down, but the controller stops the turn exactly once, so it cleans up — its peers' delegated tasks included — however many cancels arrive. A pending plan stays as it was.
 - **A delegated peer task stops being followed before it ends:** `PeerTask` sends `CancelTask` for that task — whether the stop reaches it as a closed web stream or a `CancelTask` on its own A2A task — and waits up to 5 s for the peer's first reply (which names the task) before cancelling. The log names the outcome per task: cancelled, kept (cancel failed, with the reason) or "named no task within 5s".
-- **Several replicas behind one Service:** any replica answers `GetTask`/`ListTasks`/`CancelTask`/`SubscribeToTask` for A2A, since the task store, its versions and its event stream are shared (MongoDB/PostgreSQL); a cancel that lands on a replica not running the task just marks it cancelled there, and the replica running it stops at its next update. This needs `STORAGE_FALLBACK=false` (the Helm values set it), so a replica that can't reach the database stops at boot instead of keeping its own conversations and tasks in a local SQLite file nobody else can see.
+- **Several replicas behind one Service:** any replica answers `GetTask`/`ListTasks`/`CancelTask`/`SubscribeToTask` for A2A, since the task store, its versions and its event stream are shared (PostgreSQL); a cancel that lands on a replica not running the task just marks it cancelled there, and the replica running it stops at its next update. A replica that can't reach the database stops at boot, so none ever keeps conversations or tasks of its own.
 - **Long model calls:** a `: heartbeat` comment every 15 s keeps proxies from closing the stream ([[Server-sent events]]).
 - **Too many streams:** above `MAX_CONCURRENT_STREAMS` the API answers 503.
 - **Model server down or slow:** `error` with one short sentence; retries only for 5xx/429/connection failures, never for a silent model ([[Retry and backoff]]).

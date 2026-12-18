@@ -3,7 +3,7 @@ type: concept
 domain: Kubernetes
 level: beginner
 tags: [concept, kubernetes]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Pod
@@ -22,7 +22,7 @@ Everything you deploy ends up as pods. Knowing what a pod is — and isn't — e
 - **Lifecycle**: `Pending` → `Running` → (`Succeeded` | `Failed`); readiness decides if it gets traffic ([[Probes]]).
 
 ## In our projects
-Each Homelab release normally runs one pod. `make status` lists them; `make sh R=<release>` opens a shell in one; `make top` shows CPU and memory against their limits (see the table in [[homelab-infra]]'s README).
+Each app of the [[Homelab]] runs one pod, in namespace `apps`. `kubectl --context homelab -n apps get pods` lists them; `kubectl … exec -it deploy/<app> -- sh` opens a shell in one when the image has a shell; `kubectl … top pods` shows CPU and memory. Their requests and limits come from the app chart's `resources` ([[kube-charts]]).
 
 ## Pitfalls we met
 - An `OOMKilled` pod looks like a crash loop; `kubectl describe pod` shows `Last State: Terminated, Reason: OOMKilled`.

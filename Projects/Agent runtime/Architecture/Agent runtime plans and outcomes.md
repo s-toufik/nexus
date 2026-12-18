@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 3
 tags: [agent-runtime, architecture, ai]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Agent runtime plans and outcomes
@@ -13,7 +13,7 @@ updated: 2026-11-08
 Previous: [[Agent runtime turn]] · Next: [[Agent runtime agents]]
 
 ## Why plans
-An agent that calls tools on its own can do damage on a misunderstanding or a prompt injection. A plan makes intent visible *before* action — the human approves (or `auto_approve: true` for trusted use). It's the agent version of `make diff` before `make apply`.
+An agent that calls tools on its own can do damage on a misunderstanding or a prompt injection. A plan makes intent visible *before* action — the human approves (or `auto_approve: true` for trusted use). It's the agent version of reviewing a pull request before it merges.
 
 ## The plan's life
 | You send | The pending plan |

@@ -57,6 +57,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - From a commit to the cluster.excalidraw]]
 - [[Homelab - Secrets from OpenBao to a pod.excalidraw]]
 - [[Homelab - How an Ingress becomes a tailnet address.excalidraw]]
+- [[Homelab - Restore PostgreSQL from a backup.excalidraw]]
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
@@ -71,7 +72,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 ## Where it stands (2026-12-18)
 - **Running:** homelab-infra v2.0.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
 - **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
-- **Next:** a restore switch in the `postgres` chart; the app chart's default `global.cluster` and description still name the old layout; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** release the `postgres` chart's restore switch (homelab-infra 2.1.0, on `feature/postgres-restore`); the app chart's default `global.cluster` and description still name the old layout; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].
