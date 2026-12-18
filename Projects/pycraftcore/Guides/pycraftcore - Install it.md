@@ -2,7 +2,7 @@
 type: guide
 project: "[[pycraftcore]]"
 tags: [guide, pycraftcore]
-updated: 2026-11-12
+updated: 2026-12-18
 ---
 
 # pycraftcore - Install it
@@ -39,6 +39,8 @@ A bare `pycraftcore` installs no third-party packages: only `authentication`, `c
 | `telemetry` | opentelemetry (api, sdk, otlp exporter, logging instrumentation) | `application_configuration`, `context` |
 | `resilient_http` | aiohttp, httpx | `circuit_breaker`, `http`, `retry`, `telemetry` |
 | `repository` | aiosqlite, pymongo, psycopg, psycopg-pool, sqlalchemy, orjson, pydantic | `application_configuration`, `authentication` |
+| `oidc` | pyjwt (crypto), httpx | `jwt` |
+| `migration` | psycopg (binary); installs the `pycraftcore-migrate` command | — |
 
 List every module your code imports, even when one extra already brings in another. That way your service stays correct if these links change. For the Python sandbox, use `runtime-sandbox` rather than `runtime`: the sandboxed code runs on your service's interpreter, so the libraries it may import (pandas, numpy, matplotlib, dateutil) must be installed there.
 

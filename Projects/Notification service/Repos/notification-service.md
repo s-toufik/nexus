@@ -5,7 +5,7 @@ repo: notification-service
 language: Python
 status: active
 tags: [repository, notification-service, python]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # notification-service
@@ -26,7 +26,7 @@ updated: 2026-12-11
 `make run` serves REST on `:8004`, with the Kafka intake, `DELIVERY_WORKERS` delivery workers and the lease reaper beside it ([[Notification service delivery]]).
 
 ## How it's released
-Tag on `main` → image + chart → `apps.notificationService` in homelab-infra's `versions.yaml` → `make apply R=notification-service`. Until pycraftcore 8.0.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
+Tag on `main` → image + chart on kube-charts' `app` chart → the promote pull request in homelab-infra → Argo CD ([[Homelab - Release an app]]).
 
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Idempotent consumer]] · [[Retry and backoff]] · [[Kafka]] · [[pycraftcore]]

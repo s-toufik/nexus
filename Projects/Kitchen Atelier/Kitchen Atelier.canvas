@@ -17,7 +17,7 @@
       "y": 0,
       "width": 300,
       "height": 150,
-      "text": "## homelab-ui Kitchen page\n/api/kitchen/… through Caddy\n[[Homelab UI page - Kitchen]]",
+      "text": "## homelab-ui Kitchen page\n/api/kitchen/… through the portal Ingress\n[[Homelab UI page - Kitchen]]",
       "color": "5"
     },
     {
@@ -64,16 +64,16 @@
       "y": -120,
       "width": 180,
       "height": 150,
-      "text": "### adapter/\nmongo · sql · ciqual"
+      "text": "### adapter/\nsql · ingestion · openfoodfacts"
     },
     {
-      "id": "mongo",
+      "id": "recipes-db",
       "type": "text",
       "x": -380,
       "y": 70,
       "width": 250,
       "height": 110,
-      "text": "### MongoDB `kitchen`\none doc per recipe, one per version\n[[Homelab data]]"
+      "text": "### PostgreSQL `kitchen_atelier`\nkitchen.recipes, kitchen.recipe_versions: one row per recipe, one per version\n[[Homelab data]]"
     },
     {
       "id": "pg",
@@ -100,7 +100,7 @@
       "y": -160,
       "width": 340,
       "height": 170,
-      "text": "### Agent toolbox scope_kitchen\ncurated read-only mongodb_*/postgres_* tools, not the wildcard\n[[Kitchen Atelier decisions]]",
+      "text": "### Agent toolbox scope_kitchen\ncurated read-only aliases of postgres_* tools, not the wildcard\n[[Kitchen Atelier decisions]]",
       "color": "1"
     },
     {
@@ -118,10 +118,10 @@
     { "id": "e1", "fromNode": "api", "toNode": "domain" },
     { "id": "e2", "fromNode": "api", "toNode": "uc" },
     { "id": "e3", "fromNode": "uc", "toNode": "adapters" },
-    { "id": "e4", "fromNode": "adapters", "toNode": "mongo" },
+    { "id": "e4", "fromNode": "adapters", "toNode": "recipes-db" },
     { "id": "e5", "fromNode": "adapters", "toNode": "pg" },
     { "id": "e6", "fromNode": "adapters", "toNode": "ciqual" },
-    { "id": "e7", "fromNode": "agent", "toNode": "mongo", "label": "read-only", "fromSide": "left", "toSide": "top" },
+    { "id": "e7", "fromNode": "agent", "toNode": "recipes-db", "label": "read-only", "fromSide": "left", "toSide": "top" },
     { "id": "e8", "fromNode": "agent", "toNode": "pg", "label": "read-only", "fromSide": "left", "toSide": "right" },
     { "id": "e9", "fromNode": "kagent", "toNode": "agent", "label": "tool_scope: kitchen", "fromSide": "top", "toSide": "bottom" }
   ]

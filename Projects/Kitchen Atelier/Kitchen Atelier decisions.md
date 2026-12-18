@@ -2,12 +2,18 @@
 type: decisions
 project: "[[Kitchen Atelier]]"
 tags: [kitchen-atelier, decisions]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Kitchen Atelier decisions
 
 Newest first.
+
+## 2026-12-17 — Everything in the app's own PostgreSQL database
+- **Context:** the rebuilt homelab runs one PostgreSQL (CloudNativePG) with a database and a role per app, and no MongoDB.
+- **Decision:** 1.0.0 keeps recipes in `kitchen.recipes` and `kitchen.recipe_versions` (ingredient lines, steps and sensory notes as `jsonb`), next to `kitchen.ingredients` and `kitchen.products`, in the database `kitchen_atelier`. One migration, `001_create_kitchen_schema.sql`, replaces the earlier ones. postgres-mcp's `mcp` role may connect to this database and read it, so `scope_kitchen`'s aliases are `postgres_*` tools only.
+- **Why:** one store, one backup (Barman Cloud to Garage), one set of credentials from OpenBao; a recipe and its versions fit rows with a few `jsonb` columns.
+- **Consequences:** supersedes the 2026-11-18 decisions on a `kitchen` schema in the shared `homelab` database and recipes in MongoDB.
 
 ## 2026-12-06 — One paged browse for every ingredient source
 - **Context:** the Ingredients page must never load everything: 50 rows a page for every source and every search. Store products only appeared after three letters, and a catalog search returned up to 200 rows at once.

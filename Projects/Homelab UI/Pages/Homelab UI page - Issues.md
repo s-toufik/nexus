@@ -2,12 +2,12 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Homelab UI page - Issues
 
-> **Route** `/issues`, access `app:issues` · **saves to** its own backend, through the gateway · **code** `src/app/features/issues/`
+> **Route** `/issues`, access `app:issues` · **saves to** portal-service (`/api/portal/v1/issues`) · **code** `src/app/features/issues/`
 > Report an issue with a few words, what happened, and an optional screenshot — then, for admins, see every report so far, grouped Open / Fixed / Skipped.
 
 ![[Homelab UI - Issues.webp]]

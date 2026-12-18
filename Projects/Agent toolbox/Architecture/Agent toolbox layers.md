@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent toolbox]]"
 order: 1
 tags: [agent-toolbox, architecture]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Agent toolbox layers
@@ -41,7 +41,7 @@ Direct calls and calls from sandboxed code go through the same `InvokeToolUseCas
 Import-linter contracts in `.importlinter` (`make imports`): no agent, LangChain or LangGraph imports; no framework in the domain; no transport in the application ([[Architecture tests]]).
 
 ## Edge cases
-- **Allowed hosts:** only requests whose `Host` matches `TOOLBOX_URL` (or `TOOLBOX_EXTRA_ALLOWED_HOSTS`) are accepted → `421 Invalid Host header` otherwise ([[Model Context Protocol]]).
+- **Allowed hosts:** only requests whose `Host` matches `TOOLBOX_URL` (or `TOOLBOX_ALLOWED_HOSTS`) are accepted → `421 Invalid Host header` otherwise ([[Model Context Protocol]]).
 - **Readiness:** 503 until tools are registered.
 
 ## Check yourself

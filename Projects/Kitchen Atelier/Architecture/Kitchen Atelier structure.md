@@ -3,12 +3,12 @@ type: architecture
 project: "[[Kitchen Atelier]]"
 order: 1
 tags: [kitchen-atelier, architecture, python]
-updated: 2026-11-19
+updated: 2026-12-18
 ---
 
 # Kitchen Atelier structure
 
-> Same hexagonal shape as [[Agent runtime]] and [[Agent toolbox]]: `domain` has no framework dependency at all, `application` holds the ports and use cases, `adapter` talks to MongoDB, PostgreSQL and CIQUAL, `bootstrap` wires it into FastAPI through [[pycraftcore]]'s configuration and DI conventions.
+> Same hexagonal shape as [[Agent runtime]] and [[Agent toolbox]]: `domain` has no framework dependency at all, `application` holds the ports and use cases, `adapter` talks to PostgreSQL, CIQUAL and Open Food Facts, `bootstrap` wires it into FastAPI through [[pycraftcore]]'s configuration and DI conventions.
 
 Back: [[Kitchen Atelier]] · Next: [[Kitchen Atelier ingredients]]
 
@@ -25,14 +25,14 @@ src/kitchen_atelier/
 │   └── port/outbound/  recipe_repository_port.py, ingredient_repository_port.py, ingredient_source_port.py
 │   └── use_case/       create_recipe.py, save_recipe_version.py, search_ingredients.py, refresh_ingredient_catalog.py…
 └── adapter/
-    ├── outbound/mongo/   recipe_repository.py (+ recipe_mapper.py) — motor
-    ├── outbound/sql/     ingredient_repository.py — the `kitchen` Postgres schema
-    └── outbound/ciqual/  ciqual_source.py, ciqual_parser.py — the bulk CSV/Excel download
+    ├── outbound/sql/            recipe_repository.py, ingredient_repository.py, product_repository.py — the `kitchen` schema
+    ├── outbound/ingestion/      http_ingredient_source.py, ciqual_xml.py, ciqual_row_mapper.py — the CIQUAL download
+    └── outbound/openfoodfacts/  export_source.py, product_mapper.py — the store products
 ```
 `bootstrap/application` wires the FastAPI routes; `bootstrap/configuration` and `bootstrap/di` follow the same OmegaConf `root.yml` + `connector`/`operation` profile pattern as agent-runtime and agent-toolbox. Import-linter contracts in `.importlinter` (`make imports`) enforce that `domain/` imports nothing from `adapter/`, a framework or pycraftcore, and that `application/` imports no transport or storage library ([[Architecture tests]]).
 
 ## The recipe/version model
-A `Recipe` is just a header (id, title, current version number). A `RecipeVersion` is an **immutable snapshot**: version number, saved-at, title, subtitle, course, portions, prep/cook time, its `IngredientLine`s, steps, sensory notes — everything a recipe card shows, all in one document. Nothing is ever edited in place; `SaveRecipeVersion` appends the next version and refuses a save whose `based_on_version` isn't the current latest (`StaleVersion`, HTTP 409) ([[Kitchen Atelier decisions]]).
+A `Recipe` is just a header (id, title, current version number). A `RecipeVersion` is an **immutable snapshot**: version number, saved-at, title, subtitle, course, portions, prep/cook time, its `IngredientLine`s, steps, sensory notes — everything a recipe card shows, in one row of `kitchen.recipe_versions` (ingredient lines, steps and sensory notes as `jsonb`). Nothing is ever edited in place; `SaveRecipeVersion` appends the next version and refuses a save whose `based_on_version` isn't the current latest (`StaleVersion`, HTTP 409) ([[Kitchen Atelier decisions]]).
 
 An `IngredientLine` carries its own macros (`kcal_per_100g`, `protein_per_100g`…), copied from the catalog **at save time** — denormalized on purpose, so refreshing the PostgreSQL catalog next week never changes a recipe you already saved and plated.
 
@@ -60,4 +60,4 @@ European only, in `domain/recipe/unit.py`: `g, kg, ml, cl, L, càs` (tablespoon,
 > `StaleVersion`, HTTP 409 — the save is refused rather than silently becoming version 5 on top of a version 4 it never saw. Saving blind on top of a concurrent edit would lose whatever changed between 3 and 4 with no record it happened; refusing forces a conscious re-fork.
 
 ## Go further
-- [FastAPI](https://fastapi.tiangolo.com/) · [Motor (async MongoDB driver)](https://motor.readthedocs.io/).
+- [FastAPI](https://fastapi.tiangolo.com/) · [PostgreSQL JSON types](https://www.postgresql.org/docs/current/datatype-json.html).

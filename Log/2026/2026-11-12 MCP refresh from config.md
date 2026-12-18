@@ -21,7 +21,7 @@ tags: [log]
 
 - A picture of agent-runtime as a harnessed LLM agent (harness, models, memory, protocols, and the route of a turn), in the dark terminal theme, under *In one picture* in [[Agent runtime]]: `System/Assets/Agent runtime/Agent runtime - Harness.svg`. The same picture opens agent-runtime's own Readme.
 
-- agent-runtime calls each model on its own provider: the homelab's llama-swap (`HOMELAB_LLM_BASE_URL`) and NVIDIA (`NVIDIA_LLM_BASE_URL`), each with its own client and circuit breaker; fixes the `404` on local models found on [[Homelab UI page - Agent]].
+- agent-runtime calls each model on its own provider: the homelab's llama-swap (`HOMELAB_LLM_BASE_URL`) and NVIDIA (`NVIDIA_LLM_BASE_URL`), each with its own client and circuit breaker; fixes the `404` on local models found on Homelab UI page - Agent.
 
 - agent-runtime sizes every model call to the window: room for the answer and the tool definitions, tool results of the turn cut oldest first; fixes a `400` from llama.cpp (45,621 tokens for 32,768) — [[LLM fundamentals]].
 

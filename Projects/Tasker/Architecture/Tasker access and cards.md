@@ -3,32 +3,31 @@ type: architecture
 project: "[[Tasker]]"
 order: 2
 tags: [tasker, architecture, security]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Tasker access and cards
 
-> tasker-service trusts the gateway's identity headers only with the gateway's secret, lets the owner or an admin near a workflow, and lets only the owner change or run it. Every card is one model with one subclass per kind; the catalog built from them is all the UI knows about cards.
+> tasker-service checks a Keycloak access token on every call, lets the owner or an admin near a workflow, and lets only the owner change or run it. Every card is one model with one subclass per kind; the catalog built from them is all the UI knows about cards.
 
 Back: [[Tasker]] · Previous: [[Tasker run lifecycle]]
 
 ## Who you are
 ```text
-browser ─► Caddy: strip Remote-*, sign-in check, page_access role:admin,role:app:tasker
-               │   no_cross_site_writes, /v1/admin → admin_only
+browser (homelab-ui) ─► https://homelab.<tailnet>/api/tasker/v1/…   Authorization: Bearer <access token>
+               │   the portal Ingress forwards it as it is
                ▼
-           + X-Gateway-Secret, Remote-User, Remote-Email, Remote-Groups
+tasker-service: BearerTokenMiddleware (pycraftcore) ─► signature, issuer, audience homelab-api,
+               │                                        role app:tasker? else 401 / 403
                ▼
-tasker-service: GatewayIdentityMiddleware (pycraftcore) ─► secret right? user present? else 401
-               ▼
-           Requester(user, groups) ─► WorkflowAccess / AccessPolicy ─► use case
+           Requester(username, groups) ─► WorkflowAccess / AccessPolicy ─► use case
 ```
-1. Caddy removes any `Remote-*` header the browser sent, then sets them from your session ([[Forward authentication]]).
-2. The middleware compares `X-Gateway-Secret` in constant time: only Caddy has it (Secret `tasker-gateway`). The pod's NetworkPolicy lets only Caddy in on `:8003` anyway.
-3. `Requester` is the domain's view of you; `AccessPolicy` is the one place that decides.
+1. homelab-ui signs you in with Keycloak and sends your access token with every call ([[Access tokens and resource servers]]).
+2. The middleware checks the token against the realm's keys, and that it carries the role `app:tasker`; a missing or expired token is `401`, a missing role `403`.
+3. `Requester` is the domain's view of you: the token's username and groups. `AccessPolicy` is the one place that decides.
 
 ## Who may do what
-| | The owner | An admin (`ADMIN_GROUP`, default `role:admin`) | Anyone else |
+| | The owner | An admin (`ADMIN_GROUP`, default `homelab-admins`) | Anyone else |
 |---|---|---|---|
 | See a workflow or a run | yes | yes | `404` |
 | Pause, resume, archive, delete, cancel a run | yes | yes | `404` |
@@ -65,7 +64,7 @@ notification-service: inserts it if the id is new, delivers it on its channel (S
 The channels a card offers come from `NOTIFICATION_CHANNELS`; notification-service decides where each target may go ([[Notification service delivery]]). The id makes a replayed event one notification, not two ([[Idempotent consumer]]).
 
 ## What the service can reach
-It runs your HTTP and code cards, so its NetworkPolicy is the fence: PostgreSQL, Kafka, the agents' A2A port, Prometheus's API, DNS, telemetry, and the internet on 80 and 443 (not the home network, the tailnet or the cluster's other pods: an HTTP card can't call the gateway's `/api/…` routes). Code runs in the sandbox container: no secrets, read-only root, its own memory limit ([[AI agents and sandboxing]]).
+It runs your HTTP and code cards, so they reach what its pod reaches. An HTTP call to an in-cluster address (a host ending in `.svc` or `.svc.cluster.local`, `SIGNED_CALL_HOSTS`) carries tasker-service's own token, from its client credentials, whose roles are only the agents' (`agent:<name>`): so a card can call an agent, and nothing else in the homelab that checks tokens. Code runs in the sandbox container: no secrets, read-only root, its own memory limit ([[AI agents and sandboxing]]).
 
 ## Check yourself
 1. Why does tasker-service answer `404`, not `403`, when you open someone else's run?

@@ -4,12 +4,12 @@ status: active
 started: 2026-11-18
 repos: [kitchen-atelier]
 tags: [project, kitchen-atelier, python, homelab]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Kitchen Atelier
 
-> The backend behind [[Homelab UI]]'s Kitchen page: versioned recipes in MongoDB, and a French ingredient/macro catalog in PostgreSQL kept fresh by a weekly job against ANSES's CIQUAL table. Not to be confused with the **kitchen *agent*** (chat, `agent-runtime/agents/kitchen`, already existed) — this project is the structured recipe-card app it now has real data to reason over.
+> The backend behind [[Homelab UI]]'s Kitchen page: versioned recipes and a French ingredient/macro catalog in PostgreSQL, the catalog kept fresh by a weekly job against ANSES's CIQUAL table. Not to be confused with the **kitchen *agent*** (chat, `agent-runtime/agents/kitchen`, already existed) — this project is the structured recipe-card app it now has real data to reason over.
 
 ## In one picture
 ![[Kitchen Atelier.canvas]]
@@ -17,7 +17,7 @@ updated: 2026-12-06
 ## Why it exists
 - **A real recipe card, not a chat transcript.** Scaling a recipe, tracking macros per portion and keeping a version you can go back to needs structured data and a UI built for it, not a conversation.
 - **The kitchen agent gets to read it.** Through [[Agent toolbox]]'s `scope_kitchen`, the agent can query the same recipes and ingredients instead of only what's in the chat ([[Kitchen Atelier decisions]]).
-- **Fits the shared homelab stack exactly.** No new database, no new MCP server: a schema inside the existing `homelab` PostgreSQL database, a database inside the existing MongoDB instance ([[Homelab data]]).
+- **Fits the shared homelab stack exactly.** No new database server, no new MCP server: its own database `kitchen_atelier` on the homelab's PostgreSQL, declared with `database: true` in the apps registry ([[Homelab data]]).
 
 ## What it does
 - `POST /v1/recipes`, `GET /v1/recipes` — create and list recipes.
@@ -32,11 +32,11 @@ updated: 2026-12-06
 | Part | Repository | Role |
 |---|---|---|
 | The API | [[kitchen-atelier]] | FastAPI, hexagonal layout, same shape as [[Agent runtime]] / [[Agent toolbox]] |
-| Recipes | MongoDB, database `kitchen` | one document per recipe, one per version ([[Kitchen Atelier structure]]) |
-| Ingredients | PostgreSQL, schema `kitchen` inside the shared `homelab` database | the CIQUAL-backed catalog ([[Kitchen Atelier ingredients]]) |
-| Served to the browser | [[Homelab UI]]'s Kitchen page, through `/api/kitchen/…` | [[Homelab gateway and sign-in]] |
-| Read by the agent | [[Agent toolbox]]'s `scope_kitchen` | curated read-only Mongo/Postgres tools, not the full `mongodb_*`/`postgres_*` wildcard |
-| Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=kitchen-atelier` |
+| Recipes | PostgreSQL, tables `kitchen.recipes` and `kitchen.recipe_versions` | one row per recipe, one per version ([[Kitchen Atelier structure]]) |
+| Ingredients and products | PostgreSQL, tables `kitchen.ingredients` and `kitchen.products` | the CIQUAL-backed catalog and the store products ([[Kitchen Atelier ingredients]]) |
+| Served to the browser | [[Homelab UI]]'s Kitchen page, through `/api/kitchen/…` with a token carrying the role `app:kitchen` | [[Homelab gateway and sign-in]] |
+| Read by the agent | [[Agent toolbox]]'s `scope_kitchen` | curated read-only aliases of `postgres_*` tools, not the full wildcard; postgres-mcp's `mcp` role may read only this database |
+| Deployed by | [[Homelab deployment]] | tag → image + chart → promote pull request in homelab-infra → Argo CD |
 
 ## Read it in this order
 1. [[Kitchen Atelier structure]] — the hexagonal layers, the recipe/version domain model, why a save never edits history.
@@ -45,9 +45,14 @@ updated: 2026-12-06
 Then [[Kitchen Atelier decisions]] and [[Kitchen Atelier guides]].
 
 ## Knowledge it uses
-[[Hexagonal architecture]] · [[Dependency injection]] · [[MongoDB]] · [[Row-level security|PostgreSQL roles and schemas]] · [[ASGI]] · [[asyncio]] · [[Data validation with pydantic and msgspec]] · [[Model Context Protocol]] · [[pycraftcore]]
+[[Hexagonal architecture]] · [[Dependency injection]] · [[PostgreSQL roles and privileges]] · [[Database migrations]] · [[Jobs and CronJobs]] · [[ASGI]] · [[asyncio]] · [[Data validation with pydantic and msgspec]] · [[Model Context Protocol]] · [[pycraftcore]]
 
-## Where it stands (2026-12-06)
+## Where it stands (2026-12-18)
+- **Deployed:** 1.0.1, the version in homelab-infra's `gitops/releases/kitchen-atelier.yaml`; 1.0.2, the same code built on app chart 1.0.1, is tagged.
+- **1.0.0:** recipes moved from MongoDB to PostgreSQL, next to the catalog, in the app's own database `kitchen_atelier`; one migration, `001_create_kitchen_schema.sql`, creates the `kitchen` schema, run by the chart's PreSync Job. Every route checks a Keycloak access token with the role `app:kitchen` ([[Access tokens and resource servers]]).
+- The CIQUAL refresh reads the 2025 edition's XML tables, with the 2020 Excel table as its fallback.
+
+### Earlier (2026-12-06)
 - **0.5.0, released:** one paged browse for every source, store products included and listed without a query; migration `012` indexes them by popularity ([[Kitchen Atelier decisions]]).
 - **0.4.0, released:** `source=` on `GET /v1/ingredients`, behind the Ingredients page's **Source** list ([[Kitchen Atelier decisions]]).
 - **0.3.7, released:** pycraftcore 7.1.1, so the jobs exit cleanly instead of being retried; the products refresh logs its progress and gets 4 hours.

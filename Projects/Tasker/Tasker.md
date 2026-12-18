@@ -4,7 +4,7 @@ status: active
 started: 2026-12-08
 repos: [tasker-service]
 tags: [project, tasker, python, homelab]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Tasker
@@ -31,11 +31,11 @@ updated: 2026-12-11
 |---|---|---|
 | The service | [[tasker-service]] | FastAPI, hexagonal; REST, scheduler, run workers and outbox relay in every replica |
 | The sandbox | the same image, a second container in the pod | runs Code cards on `127.0.0.1:8090`, no secrets, read-only file system |
-| Storage | PostgreSQL, schema `tasker` in `homelab` | workflows, schedules, favourite cards, runs, run steps, outbox ([[Homelab data]]) |
+| Storage | PostgreSQL, schema `tasker` in its own database `tasker_service` | workflows, schedules, favourite cards, runs, run steps, outbox ([[Homelab data]]) |
 | Messaging | Kafka topic `notifications` | written through the outbox, read by [[Notification service]] ([[Event-carried state transfer]]) |
-| Shared code | [[pycraftcore]] 8.0 | `work_queue`, `scheduling`, `dag`, `templating`, `outbox`, `messaging`, the remote sandbox, the gateway identity middleware |
-| Served to the browser | [[Homelab UI]]'s Tasker pages, through `/api/tasker/v1/…` | [[Homelab UI Tasker]] |
-| Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=tasker-service` |
+| Shared code | [[pycraftcore]] | `work_queue`, `scheduling`, `dag`, `templating`, `outbox`, `messaging`, `migration`, the remote sandbox, the bearer token middleware and client credentials |
+| Served to the browser | [[Homelab UI]]'s Tasker pages, through `/api/tasker/v1/…` with a token carrying the role `app:tasker` | [[Homelab UI Tasker]] |
+| Deployed by | [[Homelab deployment]] | tag → image + chart → promote pull request in homelab-infra → Argo CD |
 
 ## Read it in this order
 1. [[Tasker run lifecycle]] — how a run goes from a click (or a cron tick) to a result, and how it's cancelled.
@@ -54,9 +54,10 @@ In `Excalidraw/`, to open with the Excalidraw plugin:
 - [[Tasker service - Call an agent with the HTTP card.excalidraw|Call an agent with the HTTP card]]
 
 ## Knowledge it uses
-[[Transactional outbox]] · [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Forward authentication]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
+[[Transactional outbox]] · [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Access tokens and resource servers]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
 
-## Where it stands (2026-12-11)
-- **tasker-service 2.0.0, released, not yet deployed.** The Agent card is gone: an HTTP card calls an agent with A2A's `SendMessage`, which also lets it pick the agent's model ([[Tasker decisions]]). An HTTP card may now wait 600 seconds, and fills a JSON body's placeholders escaped. Its 1.0.1 fix stays: 1.0.0 could not save a workflow, it wrote its state in lower case and the table accepts only `ACTIVE`, `PAUSED` and `ARCHIVED`. It replaces tasker-api and tasker-executor, which were never deployed. Released together with pycraftcore 8.0.0, notification-service 0.2.0 and homelab-ui 2.12.0; the move off PostgREST is a once-only scenario in homelab-infra's DevOps guide ([[Homelab decisions]]).
-- **Workflows saved before** are converted by migration `014`: blocks become cards, groups keep their inner cards. JavaScript code blocks need rewriting in Python.
+## Where it stands (2026-12-18)
+- **Deployed:** 3.0.1, the version in homelab-infra's `gitops/releases/tasker-service.yaml`; 3.0.2, the same code built on app chart 1.0.1, is tagged.
+- **3.0.0:** its own database `tasker_service`, one migration (`001_create_tasker_schema.sql`, run by the chart's PreSync Job), Keycloak tokens instead of the gateway's headers, SCRAM on Kafka, and a token of its own on HTTP calls to in-cluster services, so its cards can call the agents ([[Tasker access and cards]]).
+- The Agent card is gone since 2.0.0: an HTTP card calls an agent with A2A's `SendMessage`, which also lets it pick the agent's model ([[Tasker decisions]]). An HTTP card may wait 600 seconds, and fills a JSON body's placeholders escaped.
 - **Next:** see the [[Log]].

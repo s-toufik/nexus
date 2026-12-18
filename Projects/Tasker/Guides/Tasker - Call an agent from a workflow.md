@@ -2,7 +2,7 @@
 type: guide
 project: "[[Tasker]]"
 tags: [guide, tasker, agents]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Tasker - Call an agent from a workflow
@@ -13,7 +13,7 @@ updated: 2026-12-11
 
 ## 1. Find the agent's options
 1. Read its card:
-   - `curl http://<host>:<port>/.well-known/agent-card.json`
+   - `curl https://homelab.<tailnet>/api/agents/<name>/.well-known/agent-card.json`
 2. Check: `capabilities.extensions[0].uri` → the turn-options URI (below: `<turn-options>`); its `params.models` → the models it accepts, `params.defaultModel` → the one it uses when you name none.
 
 ## 2. Add an HTTP card
@@ -23,7 +23,7 @@ updated: 2026-12-11
 | Field | Value |
 |---|---|
 | Method | `POST` |
-| URL | `http://agent-<name>:8000/a2a` (the supervisor: `agent-supervisor`) |
+| URL | `http://agent-<name>.apps.svc/a2a` (the supervisor: `agent-supervisor`); the `.svc` address makes the call carry tasker-service's token |
 | Headers | `Content-Type` = `application/json`, `A2A-Version` = `1.0` |
 | Timeout (s) | `600` |
 | Body | the message below |

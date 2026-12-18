@@ -2,12 +2,17 @@
 type: decisions
 project: "[[Agent toolbox]]"
 tags: [agent-toolbox, decisions]
-updated: 2026-11-25
+updated: 2026-12-18
 ---
 
 # Agent toolbox decisions
 
 Newest first.
+
+## 2026-12-17 — Keycloak tokens replace the toolbox's own
+- **Decision:** 2.0.0 checks Keycloak access tokens (pycraftcore's `BearerTokenMiddleware` with a `JwksTokenVerifier`: issuer, audience `homelab-api`, role `tool:use`) on `/mcp` and every `/mcp/<scope>`. `POST /auth/token` is gone, and so are `users_tables` and the MongoDB server. `TOOLBOX_ALLOWED_HOSTS` replaces `TOOLBOX_EXTRA_ALLOWED_HOSTS`.
+- **Why:** the rebuilt homelab signs every call with one realm: each agent gets its token with its own client credentials, and the role says which callers may use tools. A token the toolbox issued itself said nothing about who asked.
+- **Consequences:** a client needs a realm token ([[Agent toolbox - Connect a client]]); the kitchen scope's aliases moved to `postgres_*` on the kitchen database.
 
 ## 2026-11-25 — `python_executor` describes rules and names, not stubs
 - **Decision:** the description is built by `PythonToolDescription`: a lead sentence (one sentence, under 160 characters: what catalogues show), five rules, the allowed modules and the names of the tools callable in code. The rules: call a tool as a function with keyword arguments (it returns what a direct call returns, `ToolError` on failure); use it for heavy work and return a summary or a path; look at a tool's data shape first with one direct call with a small limit, or a short script; pass JSON values; assign `result`. The tool lines appear only when tools are callable. `python_stub`, `call_signature` and `summary` left `tool_text.py`.

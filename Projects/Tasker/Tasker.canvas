@@ -18,7 +18,7 @@
       "width": 300,
       "height": 180,
       "color": "5",
-      "text": "## homelab-ui Tasker pages\nEditor · Workflows · Events · Admin\n/api/tasker/v1/… through Caddy\n[[Homelab UI Tasker]]"
+      "text": "## homelab-ui Tasker pages\nEditor · Workflows · Events · Admin\n/api/tasker/v1/… through the portal Ingress\n[[Homelab UI Tasker]]"
     },
     {
       "id": "g-svc",
@@ -122,7 +122,7 @@
       "fromSide": "right",
       "toNode": "rest",
       "toSide": "left",
-      "label": "HTTPS via Caddy"
+      "label": "HTTPS through the portal, Bearer token"
     },
     {
       "id": "e2",

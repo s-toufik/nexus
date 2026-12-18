@@ -3,7 +3,7 @@ type: architecture
 project: "[[Notification service]]"
 order: 1
 tags: [notification-service, architecture, messaging]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Notification service delivery
@@ -61,7 +61,7 @@ config/<env>/server/asgi.yml      parameters.channels:
 | SMTP | network errors, timeouts, `4xx` replies | `5xx` replies, refused recipients |
 
 ## Who sees what
-REST trusts `X-Gateway-Secret` + `Remote-User`, as [[Tasker access and cards|tasker-service]] does; each user sees and retries only their own notifications (the `owner` the producer set). Only Caddy may reach `:8004` (NetworkPolicy).
+REST checks a Keycloak access token with the role `app:notifications`, as [[Tasker access and cards|tasker-service]] does ([[Access tokens and resource servers]]); each user sees and retries only their own notifications: the `owner` the producer set must equal the token's username. The NetworkPolicy lets only the portal's proxies and the namespaces `apps` and `monitoring` reach the pod.
 
 ## Edge cases
 - **Slack down for an hour.** Each notification uses its attempts and ends `FAILED`; retry them from Events once it's back.

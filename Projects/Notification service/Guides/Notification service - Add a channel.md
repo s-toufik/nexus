@@ -2,7 +2,7 @@
 type: guide
 project: "[[Notification service]]"
 tags: [guide, notification-service]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Notification service - Add a channel
@@ -25,12 +25,11 @@ Example: `discord`.
 2. `src/notification_service/domain/model/channel/discord_channel.py`: a `Channel` subclass whose `accepts()` knows the targets Discord can reach.
 3. `src/notification_service/adapter/outbound/connector/<kind>/`: a `NotificationConnector` over that client, mapping its errors to `DeliveryFailureException(reason, permanent=…)`. With a `ChatClient`, the existing chat connector already does it.
 4. Add the kind to `CHANNEL_KINDS` in `src/bootstrap/di/channel_factory.py`: a builder that reads its connector and returns the channel with its connector.
-5. Configure a channel of kind `discord` as in A, and open the pod's egress to it in homelab-infra's `apps/notification-service/values.yaml.gotmpl`.
+5. Configure a channel of kind `discord` as in A; its token goes in OpenBao at `apps/notification-service` ([[Homelab - Manage secrets]]).
 6. Check: `make check` → all pass; the new kind's tests sit beside `SlackChannel`'s.
 
 ## Then
-1. Bump the version, release ([[Homelab - Release an app]]), pin it in homelab-infra's `environments/versions.yaml`.
-2. `make apply R=notification-service` — raw: `helmfile -l name=notification-service apply`
+1. Bump the version and release it: the tag's promote pull request deploys it ([[Homelab - Release an app]]).
 
 ## Why it works
 [[Notification service delivery]] · [[Notification service decisions]]

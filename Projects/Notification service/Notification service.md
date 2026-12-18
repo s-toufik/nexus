@@ -4,7 +4,7 @@ status: active
 started: 2026-12-08
 repos: [notification-service]
 tags: [project, notification-service, python, homelab]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Notification service
@@ -30,12 +30,12 @@ updated: 2026-12-11
 | Part | Repository | Role |
 |---|---|---|
 | The service | [[notification-service]] | FastAPI, hexagonal; Kafka intake, delivery workers and REST in every replica |
-| Storage | PostgreSQL, schema `notification` in `homelab` | `notifications`, also the delivery queue ([[Homelab data]]) |
-| Messaging | Kafka `notifications` (+ `.dlq`) | [[Kafka]] |
-| Channels | Slack Web API over HTTPS; SMTP on 465/587 | Secrets `notification-slack` and `notification-smtp` |
-| Shared code | [[pycraftcore]] 8.0 | `chat` (Slack), `mail` (SMTP), `work_queue`, `scheduling`, `messaging`, the gateway identity middleware |
+| Storage | PostgreSQL, schema `notification` in its own database `notification_service` | `notifications`, also the delivery queue ([[Homelab data]]) |
+| Messaging | Kafka `notifications` (+ `.dlq`), as the SCRAM user `notification-service` | [[Kafka]] |
+| Channels | Slack Web API over HTTPS; SMTP on 465/587 | the bot token and SMTP account in OpenBao at `apps/notification-service` |
+| Shared code | [[pycraftcore]] | `chat` (Slack), `mail` (SMTP), `work_queue`, `scheduling`, `messaging`, `migration`, the bearer token middleware |
 | Seen in | [[Homelab UI]]'s Tasker Events page | list, retry |
-| Deployed by | [[Homelab deployment]] | tag → image + chart → `versions.yaml` → `make apply R=notification-service` |
+| Deployed by | [[Homelab deployment]] | tag → image + chart → promote pull request in homelab-infra → Argo CD |
 
 ## Read it in this order
 1. [[Notification service delivery]] — how an event becomes one Slack message or email, never two, and what happens when the channel says no.
@@ -46,8 +46,10 @@ Then [[Notification service decisions]] and [[Notification service guides]].
 - [[Notification service - Consume, store and send.excalidraw|Consume, store and send]], in `Excalidraw/`.
 
 ## Knowledge it uses
-[[Idempotent consumer]] · [[Event-carried state transfer]] · [[Retry and backoff]] · [[Kafka]] · [[Forward authentication]] · [[Hexagonal architecture]] · [[pycraftcore]]
+[[Idempotent consumer]] · [[Event-carried state transfer]] · [[Retry and backoff]] · [[Kafka]] · [[Access tokens and resource servers]] · [[Hexagonal architecture]] · [[pycraftcore]]
 
-## Where it stands (2026-12-11)
-- **0.2.0, built, not yet released or deployed.** Needs the `notification-slack` and `notification-smtp` Secrets typed on the server before it can send. The MCP server and the REST send of 0.1.0 are gone; an agent-facing way to notify will be designed later.
+## Where it stands (2026-12-18)
+- **Deployed:** 1.0.1, the version in homelab-infra's `gitops/releases/notification-service.yaml`; 1.0.2, the same code built on app chart 1.0.1, is tagged. It sends once the Slack token and SMTP account are stored with `make secret-set SECRET=apps/notification-service` ([[Homelab - Manage secrets]]).
+- **1.0.0:** its own database, one migration (`001_create_notification_schema.sql`, run by the chart's PreSync Job), Keycloak tokens on REST, SCRAM on Kafka.
+- The MCP server and the REST send of 0.1.0 are gone; an agent-facing way to notify will be designed later.
 - **Next:** see the [[Log]].

@@ -2,7 +2,7 @@
 type: guide
 project: "[[Agent toolbox]]"
 tags: [guide, agent-toolbox]
-updated: 2026-11-15
+updated: 2026-12-18
 ---
 
 # Agent toolbox - Add or change a scope
@@ -18,8 +18,7 @@ updated: 2026-11-15
      name: <name>
      type: mcp
      connector: ${connector.self}
-     parameters:
-       tools: [grafana_*, users_tables]
+     tools: [grafana_*, postgres_*]
    ```
    `tools` are shell-style patterns of tool names; add `python_executor` to give the scope its own sandbox; an empty list offers nothing. `all` is built in and has every tool.
 2. List it under `operation:` in `config/root.yml`: `scope_<name>: ${operation.scope_<name>}`.

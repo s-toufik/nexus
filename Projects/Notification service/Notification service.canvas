@@ -170,7 +170,7 @@
       "fromSide": "right",
       "toNode": "rest",
       "toSide": "left",
-      "label": "REST via Caddy"
+      "label": "REST through the portal, Bearer token"
     }
   ]
 }

@@ -3,7 +3,7 @@ type: architecture
 project: "[[Kitchen Atelier]]"
 order: 2
 tags: [kitchen-atelier, architecture, data]
-updated: 2026-11-19
+updated: 2026-12-18
 ---
 
 # Kitchen Atelier ingredients
@@ -21,7 +21,7 @@ CIQUAL is the authoritative French per-100g macro table for raw and cooked *gene
 `domain/ingredient/` is one small file per concept — `Food` (the aggregate: `identity`, `classification`, `nutrition`, `source`, `source_version`, `updated_at`), `FoodIdentity`, `FoodClassification`, and `NutritionalComposition`, itself six nested dataclasses: `Energy`, `Macronutrients`, `Sugars`, `FattyAcids`, `Minerals`, `Vitamins`. Every nutrient is a `Decimal | None` (the `Nutrient` alias) — `None` means CIQUAL never measured it, which is a different fact from "contains zero," so nothing silently defaults to 0 the way the original four-macro version did.
 
 ## Where it lives
-A `kitchen` schema **inside the shared `homelab` PostgreSQL database** (not a database of its own — [[Kitchen Atelier decisions]]), one table: the frequently-sorted/filtered fields (`ciqual_code`, `name_fr`, `name_search`, `scientific_name`, the six `classification` columns, the four headline macros, `source`, `source_version`, `updated_at`) as real `numeric`/`text` columns, and the other ~60 nutrient values as one `nutrition jsonb` column shaped exactly like `NutritionalComposition` (Decimals round-trip through it as strings, to survive JSON with no precision loss). Owned by the `kitchen_atelier` role ([[Homelab data]]), indexed on `name_search` for `GET /v1/ingredients?q=…`.
+The `kitchen` schema of the app's own PostgreSQL database `kitchen_atelier` ([[Kitchen Atelier decisions]]), table `kitchen.ingredients`: the frequently-sorted/filtered fields (`ciqual_code`, `name_fr`, `name_search`, `scientific_name`, the six `classification` columns, the four headline macros, `source`, `source_version`, `updated_at`) as real `numeric`/`text` columns, and the other ~60 nutrient values as one `nutrition jsonb` column shaped exactly like `NutritionalComposition` (Decimals round-trip through it as strings, to survive JSON with no precision loss). Owned by the `kitchen_atelier` role, created by the migration in `migrations/` ([[Homelab data]]), indexed on `name_search` for `GET /v1/ingredients?q=…`.
 
 ## The refresh job
 `adapter/outbound/ingestion/`: `http_ingredient_source.py` downloads the published dataset (`CIQUAL_DATASET_URL`; falls back to `CIQUAL_FALLBACK_DATASET_URL` if the primary host errors or doesn't respond) and detects its format from the URL, content type or magic bytes; `ciqual_row_mapper.py` reads ANSES's French column headers (fuzzy-matched for the four headline macros, exact-matched for everything else) and builds a `Food` per row. `RefreshIngredientCatalog` (the use case) diffs the parsed rows against what's stored and writes only what changed — an unchanged week is a no-op, not a rewrite of the whole table.

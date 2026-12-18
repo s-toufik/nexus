@@ -2,7 +2,7 @@
 type: guide
 project: "[[Notification service]]"
 tags: [guide, notification-service]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Notification service - Run it locally
@@ -16,7 +16,8 @@ updated: 2026-12-11
    - `make install_dev` — raw: `uv sync --group dev`
 2. Fill in the connections:
    - `cp .env.example .env`
-   - `DB_POSTGRES_*` (a database migrated by homelab-infra's `db-migrate`), `KAFKA_SERVERS` (`<host>:<port>`), `GATEWAY_SECRET` (16 characters or more).
+   - `DATABASE_*` and `DATABASE_URL` (your PostgreSQL), `KAFKA_SERVERS` (`<host>:<port>`), the realm's `OIDC_*` ([[Access tokens and resource servers]]).
+   - Create the schema: `uv run pycraftcore-migrate migrations` (reads `DATABASE_URL`).
    - Slack: `SLACK_BOT_TOKEN` (a Slack app's bot token with `chat:write`), `SLACK_DEFAULT_TARGET` (`#alerts`, a channel the bot was invited to).
    - Email, if you want it: `SMTP_*` (your mail account), `EMAIL_DEFAULT_TARGET` (`you@example.com`), `EMAIL_ALLOWED_TARGETS`.
 3. Check: `make check` — raw: `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check`, `uv run pytest --disable-warnings` → all pass.
@@ -27,11 +28,13 @@ updated: 2026-12-11
 2. Check: `curl http://localhost:8004/actuator/health/readiness` → `200`.
 
 ## 3. Post yourself one
+`$TOKEN` is an access token of yours with the roles `app:tasker` and `app:notifications`; [[Agent runtime - Call the API#Get a token]] shows how to copy one.
+
 1. Run tasker-service against the same Kafka ([[Tasker - Run it locally]]).
 2. Run a draft with a Notification card:
-   - `curl -X POST http://localhost:8003/v1/runs -H 'X-Gateway-Secret: <your-secret>' -H 'Remote-User: you' -H 'Content-Type: application/json' -d '{"name": "hello", "cards": [{"id": "t", "x": 0, "y": 0, "config": {"kind": "trigger", "start": "manual"}}, {"id": "n", "x": 300, "y": 0, "config": {"kind": "notification", "channel": "slack", "subject": "Hello", "body": "*It works*"}}], "connections": [{"id": "t-n", "fromId": "t", "toId": "n", "fromPort": "out"}]}'`
+   - `curl -X POST http://localhost:8003/v1/runs -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name": "hello", "cards": [{"id": "t", "x": 0, "y": 0, "config": {"kind": "trigger", "start": "manual"}}, {"id": "n", "x": 300, "y": 0, "config": {"kind": "notification", "channel": "slack", "subject": "Hello", "body": "*It works*"}}], "connections": [{"id": "t-n", "fromId": "t", "toId": "n", "fromPort": "out"}]}'`
    - → `202`, the run `QUEUED`, then `SUCCEEDED`.
-3. Follow it: `curl http://localhost:8004/v1/notifications -H 'X-Gateway-Secret: <your-secret>' -H 'Remote-User: you'` → `SENT` within a few seconds, and the message in the channel.
+3. Follow it: `curl http://localhost:8004/v1/notifications -H "Authorization: Bearer $TOKEN"` → `SENT` within a few seconds, and the message in the channel.
 
 ## If it goes wrong
 - **Nothing in the list:** the event didn't arrive: tasker-service's outbox relay or the listener can't reach Kafka; check both logs.

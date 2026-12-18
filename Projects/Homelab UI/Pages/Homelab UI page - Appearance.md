@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Homelab UI page - Appearance
@@ -26,7 +26,7 @@ updated: 2026-12-06
 Pick a theme by how it actually looks on a real card, not a swatch — then, separately, decide whether the agents around the app should match that theme's cast or keep their own.
 
 ## How it works
-Theme, Center style and cast each live in their own tiny store (`ThemeStore`, `CenterStyleStore`, `CastStore`), each backed by its own `localStorage` key — so switching theme never resets the Center style or cast, and vice versa. A Storybook theme suggests its matching cast (`THEME_CASTS` in `agent-cast.ts`: Wizarding→Wizarding, Dragon→Dragon Rider, Demigod→Demigod, Regency→Regency) only while the cast choice itself is left at `'theme'` (the default) — pick a cast explicitly and it stops following the theme. Every page's own colour tokens are aliases onto the active theme's palette (`--surface`, `--text`, `--hue-*`), which is how a single page like [[Homelab UI page - Kitchen|Kitchen]] follows whichever theme is picked here without its own switch.
+Theme, Center style and cast each live in their own tiny store (`ThemeStore`, `CenterStyleStore`, `CastStore`), each reading and writing its own field of `PreferencesStore` — so switching theme never resets the Center style or cast, and vice versa. `PreferencesStore` saves them on your account with portal-service (`PATCH /api/portal/v1/me/preferences`), and keeps a copy in `localStorage` so the next visit paints in your theme before the call answers. A Storybook theme suggests its matching cast (`THEME_CASTS` in `agent-cast.ts`: Wizarding→Wizarding, Dragon→Dragon Rider, Demigod→Demigod, Regency→Regency) only while the cast choice itself is left at `'theme'` (the default) — pick a cast explicitly and it stops following the theme. Every page's own colour tokens are aliases onto the active theme's palette (`--surface`, `--text`, `--hue-*`), which is how a single page like [[Homelab UI page - Kitchen|Kitchen]] follows whichever theme is picked here without its own switch.
 
 ## Try it
 1. ✋ Turn on **Match my device**, then switch your OS to dark mode → the app follows without a reload.

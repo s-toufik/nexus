@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 1
 tags: [homelab-ui, architecture, frontend]
-updated: 2026-11-08
+updated: 2026-12-18
 ---
 
 # Homelab UI structure
@@ -19,9 +19,8 @@ Back: [[Homelab UI]] · Next: [[Homelab UI state and streaming]]
 src/app/
 ├── app.config.ts      the composition root: provideXxxFeature() for every feature
 ├── shell/             layout, nav sidebar, right panel, assistant drawer — knows HomelabFeature, never a feature
-├── features/          control-center, status, agent, tasker, grafana, prometheus, loki, tempo, kafka-ui,
-│                      alloy, llm, mcp-inspector, account, kubernetes, tool-links, infrastructure
-└── shared/            gateway client and session, Prometheus/Loki query services, charts, time range, header
+├── features/          agent, tasker, kitchen, issues, today, notifications
+└── shared/            the OIDC session, the API client, preferences, shared UI
 ```
 
 Inside a feature, the same layers every time ([[Feature-first architecture]]):
@@ -29,11 +28,11 @@ Inside a feature, the same layers every time ([[Feature-first architecture]]):
 |---|---|---|
 | `domain/` | Types and pure functions | `stream-event.ts`, Tasker's `run.ts` |
 | `application/` | State and orchestration (stores) | `AgentStore` |
-| `infrastructure/` | API clients, storage, the feature's JSON | `AgentApiService`, `agent.json` |
-| `components/`, `pages/` | UI | `agent-page`, `assistant` |
+| `infrastructure/` | API clients, storage | `AgentApiService`, `ConversationApiService` |
+| `components/`, `pages/` | UI | `assistant-page`, `agents-page`, `composer` |
 
 ## How a feature plugs into the shell
-The shell must list every page in the menu and the control center without importing them. The trick is [[Dependency injection]] with a **multi provider**:
+The shell must list every page in the menu and on the Center globe without importing them. The trick is [[Dependency injection]] with a **multi provider**:
 ```ts
 export const HOMELAB_FEATURES = new InjectionToken<readonly HomelabFeature[]>('HOMELAB_FEATURES');
 export function provideHomelabFeature(describe: () => HomelabFeature): Provider {
@@ -41,22 +40,24 @@ export function provideHomelabFeature(describe: () => HomelabFeature): Provider 
 }
 ```
 Each feature calls `provideHomelabFeature(...)` with its id, label, category, icon, route, health check and `adminOnly`. The shell injects `HOMELAB_FEATURES` and gets the array. Adding a page = one line in `app.config.ts`; the shell doesn't change. The same pattern gives:
-- `HOMELAB_RESOURCES` — things with a status but no page (PostgreSQL, MongoDB, Kafka in the menu's Infrastructure section);
-- `ASSISTANT_PANEL` — what the drawer lazy-loads and on which paths it hides (`/agent`).
+- `APP_SOURCES` — things the Center and the menu list beside the pages, such as each agent the account may use;
+- `COMMAND_SOURCES` — what ⌘K can find;
+- `ASSISTANT_PANEL` — what the drawer lazy-loads and on which paths it hides (`/assistant`, `/agents`, `/`, `/today`, `/appearance`).
 
 This is the dependency inversion principle in a frontend: the shell owns the abstraction, features implement it.
 
 ## Routes are lazy
 `app.routes.ts` uses `loadComponent: () => import(...)` for every page: each page is its own JavaScript chunk, downloaded on first visit. A new page never grows the first download ([[Single-page application]]).
 
-## Backend addresses
-Each feature's JSON (`{ "port", "subpath", "api", "healthPath" }`) plus `shared/infrastructure/homelab-server.json` decide where calls go, through `HomelabServer`:
-| Build | `API_ROUTING` | API calls | Status dots |
-|---|---|---|---|
-| Production (behind Caddy) | `gateway` | `/api/<tool>/…`, same origin, cookie included | `/api/health/<key>` |
-| `npm start` | `direct` | `http://<your-server>:<port>/…` | a `no-cors` probe of the port |
+## Backend addresses and sign-in
+Every call goes to the page's own origin, `/api/<app>/…`, through `HomelabApi` (`shared/infrastructure/homelab-api.ts`), which adds `Authorization: Bearer <access token>` from `OidcSession`. `OidcSession` wraps `oidc-client-ts`: it reads the issuer and client id from `/config.json` (written by nginx from `OIDC_ISSUER` and `OIDC_CLIENT_ID`), signs in with the authorization code flow and PKCE, and renews the token before it expires ([[OAuth 2.0 and OpenID Connect]]).
 
-That's why, on your Mac, the agent works (agent-runtime is reachable on `:8000`) but most tool pages don't: their APIs exist only behind the gateway.
+| Build | API calls | Health dots |
+|---|---|---|
+| Production (the portal at `https://homelab.<tailnet>`) | `/api/<app>/…`, same origin, Bearer token | each app's `/api/<app>/actuator/health/readiness` |
+| `make start` with `HOMELAB_URL` | the dev server proxies `/api` and `/config.json` to `HOMELAB_URL` | the same, through the proxy |
+
+So on your Mac, `HOMELAB_URL=https://homelab.<tailnet> make start` gives the real apps behind `http://localhost:4200`, which the realm accepts as a redirect.
 
 ## The rules are tested
 Path aliases `@shell/*`, `@features/*`, `@shared/*` make cross-zone imports visible. The rule "shell never imports a feature, a feature never imports another" is the kind of thing an [[Architecture tests|architecture test]] enforces in the Python projects.
@@ -67,10 +68,10 @@ Path aliases `@shell/*`, `@features/*`, `@shared/*` make cross-zone imports visi
 > So the shell depends on the contract (`HOMELAB_FEATURES`), never on a feature: a feature can be added or removed without touching the shell, and the shell can't reach into a feature's code. That's dependency inversion.
 2. You add a Grafana-like page for a new tool. Which files change outside its feature folder?
 > [!success]- Answer
-> `app.routes.ts` (its lazy route) and `app.config.ts` (`provideXxxFeature()`). If its backend sits behind the gateway, homelab-infra's Caddyfile also needs its `/api/<tool>/` route and health check.
-3. Why do most tool pages fail under `npm start`?
+> `app.routes.ts` (its lazy route) and `app.config.ts` (`provideXxxFeature()`). Its backend gets a `path` and a `role` in homelab-infra's apps registry, which give it its `/api/<app>` route and the role the page asks for ([[Homelab - Add an app]]).
+3. Why does `make start` need `HOMELAB_URL`?
 > [!success]- Answer
-> In `npm start` mode calls go directly to `http://<your-server>:<port>/`, but most tools' APIs are only reachable through the gateway (Caddy's `/api/<tool>/` routes, behind the sign-in). Only the ports open on the tailnet, like agent-runtime's `:8000`, answer.
+> The page calls `/api/<app>/…` and reads `/config.json` on its own origin. Without `HOMELAB_URL` the dev server has nothing behind those paths; with it, it proxies them to the portal, and the token from the realm works there as in production.
 
 ## Go further
 - [Angular: dependency injection](https://angular.dev/guide/di), [multi providers / InjectionToken](https://angular.dev/api/core/InjectionToken).

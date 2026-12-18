@@ -2,7 +2,7 @@
 type: guide
 project: "[[Tasker]]"
 tags: [guide, tasker]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Tasker - Add a card kind
@@ -36,9 +36,8 @@ Example: a `ticket` card that asks a hypothetical `tickets-service` for an issue
 2. Check: a run with one Ticket card sends one event; replaying it stores one ticket.
 
 ## 5. Ship it
-1. Bump the versions, release ([[Homelab - Release an app]]), pin them in homelab-infra's `environments/versions.yaml`.
-2. Topics are created on first use; if the consumer reads before anything is published, create the topic first in Kafka UI.
-3. `make apply G=apps` — raw: `helmfile -l group=apps apply`
+1. Declare the topic in homelab-infra (`gitops/local/kafka`), and give each app its access in the apps registry: `kafka.write` for tasker-service, `kafka.read` and a group for the consumer ([[Homelab - Use Kafka]]).
+2. Bump the versions and release both apps: each tag's promote pull request deploys it ([[Homelab - Release an app]]).
 
 ## Why it works
 [[Tasker access and cards]] · [[Transactional outbox]] · [[Idempotent consumer]]

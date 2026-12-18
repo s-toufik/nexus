@@ -2,7 +2,7 @@
 type: guide
 project: "[[Tasker]]"
 tags: [guide, tasker, agents, observability]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Tasker - Watch the homelab every day
@@ -23,7 +23,7 @@ updated: 2026-12-11
 | Card | Fields |
 |---|---|
 | Trigger | Start `schedule`, Cron `0 8 * * *`, Timezone yours |
-| HTTP call | Method `POST`, URL `http://agent-supervisor:8000/a2a`, Headers `Content-Type` = `application/json` and `A2A-Version` = `1.0`, Timeout `600`, Body below |
+| HTTP call | Method `POST`, URL `http://agent-supervisor.apps.svc/a2a`, Headers `Content-Type` = `application/json` and `A2A-Version` = `1.0`, Timeout `600`, Body below |
 | Condition | Path `body.result.task.status.state`, Operator `equals`, Value `TASK_STATE_COMPLETED` |
 | Notification, from `true` | Channel `slack`, To `#services-watcher`, Subject `Homelab services, daily inspection`, Format `markdown`, Body `{{ input.body.result.task.artifacts.0.parts.0.text }}` |
 | Notification, from `false` | Channel `slack`, To `#services-watcher`, Subject `The services inspection did not finish`, Format `markdown`, Body `State: {{ input.body.result.task.status.state }}` and, on the next line, `{{ input.body.result.task.status.message.parts.0.text }}` |
@@ -63,7 +63,7 @@ The HTTP card's body (`<turn-options>` and the models: [[Tasker - Call an agent 
 | Card | Fields |
 |---|---|
 | Trigger | Start `schedule`, Cron `5 8 * * *`, Timezone yours |
-| HTTP call | Method `POST`, URL `http://prometheus:9090/api/v1/query`, Headers `Content-Type` = `application/x-www-form-urlencoded`, Timeout `30`, Body: the query below |
+| HTTP call | Method `POST`, URL `http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/query`, Headers `Content-Type` = `application/x-www-form-urlencoded`, Timeout `30`, Body: the query below |
 | Code | Script below, Timeout `10` |
 | Notification | Channel `slack`, To `#servers-watcher`, Subject `Homelab servers, daily report`, Format `markdown`, Body `{{ input }}` |
 
@@ -82,10 +82,10 @@ or label_replace(max(time() - node_boot_time_seconds) / 86400, "measure", "uptim
 or label_replace(100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes), "measure", "disk_used_percent", "", "")
 or label_replace(node_filesystem_avail_bytes / 1e9, "measure", "disk_free_gb", "", "")
 or label_replace((node_filesystem_avail_bytes / -deriv(node_filesystem_avail_bytes[6h]) / 86400) > 0, "measure", "disk_full_in_days", "", "")
-or label_replace(sum(rate(node_network_receive_bytes_total{device!~"lo|veth.*|cni0|flannel.*|k3s0|tailscale.*"}[24h])) * 8 / 1e6, "measure", "network_in_mbps_24h", "", "")
-or label_replace(sum(rate(node_network_transmit_bytes_total{device!~"lo|veth.*|cni0|flannel.*|k3s0|tailscale.*"}[24h])) * 8 / 1e6, "measure", "network_out_mbps_24h", "", "")
-or label_replace(sum(increase(node_network_receive_bytes_total{device!~"lo|veth.*|cni0|flannel.*|k3s0|tailscale.*"}[24h])) / 1e9, "measure", "network_in_gb_24h", "", "")
-or label_replace(sum(increase(node_network_transmit_bytes_total{device!~"lo|veth.*|cni0|flannel.*|k3s0|tailscale.*"}[24h])) / 1e9, "measure", "network_out_gb_24h", "", "")
+or label_replace(sum(rate(node_network_receive_bytes_total{device!~"lo|veth.*|cni0|flannel.*|internal0|tailscale.*"}[24h])) * 8 / 1e6, "measure", "network_in_mbps_24h", "", "")
+or label_replace(sum(rate(node_network_transmit_bytes_total{device!~"lo|veth.*|cni0|flannel.*|internal0|tailscale.*"}[24h])) * 8 / 1e6, "measure", "network_out_mbps_24h", "", "")
+or label_replace(sum(increase(node_network_receive_bytes_total{device!~"lo|veth.*|cni0|flannel.*|internal0|tailscale.*"}[24h])) / 1e9, "measure", "network_in_gb_24h", "", "")
+or label_replace(sum(increase(node_network_transmit_bytes_total{device!~"lo|veth.*|cni0|flannel.*|internal0|tailscale.*"}[24h])) / 1e9, "measure", "network_out_gb_24h", "", "")
 or label_replace(max(last_over_time(internet_download_mbps[3h])), "measure", "internet_download_mbps", "", "")
 or label_replace(max(avg_over_time(internet_download_mbps[24h])), "measure", "internet_download_mbps_avg_24h", "", "")
 or label_replace(max(last_over_time(internet_upload_mbps[3h])), "measure", "internet_upload_mbps", "", "")
@@ -163,7 +163,8 @@ result = "\n".join([
 
 ## If it goes wrong
 - The HTTP call answers `400`: the query doesn't parse; paste it in Grafana's Explore to see where.
-- The HTTP call can't connect: tasker-service's NetworkPolicy lets it reach the agents on `8000` and Prometheus on `9090`; on the server, `make diff R=tasker-service` (raw: `helmfile -l name=tasker-service diff`) shows nothing left to apply.
+- The HTTP call can't connect: check the address, `kubectl --context homelab -n apps get svc agent-supervisor` and `kubectl --context homelab -n monitoring get svc kube-prometheus-stack-prometheus`.
+- The agent answers `401` or `403`: the URL must end in `.svc` for the call to carry tasker-service's token, and its client must hold the agent's role (`client.roles` in homelab-infra's `gitops/values.yaml`).
 - Nothing in Slack: the app isn't in the channel, or the notification failed; open it in **Events**.
 - The services report says a check failed: the agent couldn't reach a tool; ask it again by hand in the chat to see which.
 

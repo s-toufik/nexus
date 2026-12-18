@@ -13,12 +13,12 @@ tags: [log, homelab-ui]
 - New lesson 2 in [[Path - Tour of Homelab UI]]: every page, what it's for, and an investigation done only with the pages.
 
 ## What the real homelab showed
-- **The agent fails on local models** (`404 page not found`): homelab-infra's `llmBaseUrl` is NVIDIA's API, and a new browser picks `qwen3.5-0.8b` first → [[Homelab UI page - Agent]].
-- **Traces are one span each**; MCP calls start their own traces → [[Homelab UI page - Traces]].
-- `13/13 targets` vs `11 of 11`: Alloy's own scrapes → [[Homelab UI page - Metrics]].
-- `INFO`/`info` as different levels; oauth2-proxy logs every forward-auth check → [[Homelab UI page - Logs]].
-- Raw label `password-display-name` on the Account page; every session shows the pod network's address → [[Homelab UI page - Account]].
-- Kafka has no topics yet → [[Homelab UI page - Kafka]].
+- **The agent fails on local models** (`404 page not found`): homelab-infra's `llmBaseUrl` is NVIDIA's API, and a new browser picks `qwen3.5-0.8b` first → Homelab UI page - Agent.
+- **Traces are one span each**; MCP calls start their own traces → Homelab UI page - Traces.
+- `13/13 targets` vs `11 of 11`: Alloy's own scrapes → Homelab UI page - Metrics.
+- `INFO`/`info` as different levels; oauth2-proxy logs every forward-auth check → Homelab UI page - Logs.
+- Raw label `password-display-name` on the Account page; every session shows the pod network's address → Homelab UI page - Account.
+- Kafka has no topics yet → Homelab UI page - Kafka.
 
 ## Next
 - [ ] Fix the agent's model routing (local models to llama-swap, or list only NVIDIA's).

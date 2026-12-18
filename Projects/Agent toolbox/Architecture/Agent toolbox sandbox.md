@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent toolbox]]"
 order: 2
 tags: [agent-toolbox, architecture, security]
-updated: 2026-11-25
+updated: 2026-12-18
 ---
 
 # Agent toolbox sandbox
@@ -16,10 +16,10 @@ Previous: [[Agent toolbox layers]] · Next: [[Agent toolbox republished tools]]
 Analysis tasks ("revenue growth per region, as a chart") would take many tool calls and copy data through the model's context. One program does it in one call, and the data never transits the model:
 ```python
 import pandas as pd
-rows = users_tables(query="SELECT country, COUNT(*) AS users FROM users GROUP BY country")
-df = pd.DataFrame(rows["rows"])
-file_writer(file_path="users_by_country.csv", data=df.to_csv(index=False))
-result = df.sort_values("users", ascending=False).head(3).to_dict("records")
+rows = postgres_execute_sql(sql="SELECT course, COUNT(*) AS recipes FROM kitchen.recipes GROUP BY course")
+df = pd.DataFrame(rows["result"])
+file_writer(file_path="recipes_by_course.csv", data=df.to_csv(index=False))
+result = df.sort_values("recipes", ascending=False).head(3).to_dict("records")
 ```
 
 ## How the model learns to use it
@@ -42,7 +42,7 @@ The names come live from the scope's catalogue, so a republished tool that joins
 | 256 MB memory, timeout, 8 concurrent runs | Resource exhaustion |
 | Working directory | Reading `/etc`, writing outside the agent's folder |
 | Tool calls only through `SandboxToolBridge` (pycraftcore `HostBridgeServer`) | Reaching backends except through validated tools |
-| The pod's NetworkPolicy, no Kubernetes token, hardened pod | Everything else, if the above fail ([[Homelab LLM and agent]]) |
+| The hardened pod: non-root, read-only root, no capabilities, no Kubernetes token | Everything else, if the above fail ([[Homelab security model]]) |
 A Python-level sandbox is *not* a security boundary on its own — Python is too dynamic. That's why it's one layer among several ([[AI agents and sandboxing]], [[Least privilege and defence in depth]]).
 
 ## Errors the model can fix
@@ -54,7 +54,7 @@ On failure, the result keeps what the code printed before failing and a tracebac
 > Cost: thousands of rows are handled in the sandbox and only the small result goes back, so the model reads a few tokens instead of the whole data set. Privacy: rows the model never sees can't leak through its answer or the provider's logs (NVIDIA's API by default).
 2. Name two ways sandboxed code could still cause harm, and which layer stops each.
 > [!success]- Answer
-> Any two of: sending data out to the internet with a tool or an allowed module (only plan approval and the screen step stop it, since the fence allows the internet); exhausting resources with a huge loop or allocation (the 256 MB limit, the timeout and the 8-run cap); writing or deleting files in the working directory (only that directory is reachable); changing data through the MCP tools (their read-only accounts); escaping Python's allowlist through its dynamism (the separate process, the hardened pod with no Kubernetes token, and the NetworkPolicy).
+> Any two of: sending data out to the internet with a tool or an allowed module (only plan approval and the screen step stop it); exhausting resources with a huge loop or allocation (the 256 MB limit, the timeout and the 8-run cap); writing or deleting files in the working directory (only that directory is reachable); changing data through the MCP tools (their read-only accounts); escaping Python's allowlist through its dynamism (the separate process, and the hardened pod with no Kubernetes token).
 
 3. Why does the description tell the model to look at a tool's data shape first, instead of giving it the return shape?
 > [!success]- Answer

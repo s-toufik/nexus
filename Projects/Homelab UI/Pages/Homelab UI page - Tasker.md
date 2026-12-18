@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab UI page - Tasker
@@ -31,7 +31,7 @@ updated: 2026-12-11
 | 12 | Editor · Workflows · Events · Admin | The editor; your workflows and their runs; your runs and notifications; one owner's at a time (admins). |
 
 ## Use it to
-Automate a check you do by hand, on a schedule: *every morning, ask Prometheus for disk usage and send me a notification if it's above 80 %*; *call an API, reshape the answer, ask the agent to summarise it*. Shift-click several cards and wrap them into a group, or into a for-each to run them once per item of a list.
+Automate a check you do by hand, on a schedule: *every morning, ask Prometheus for disk usage and send me a notification if it's above 80 %* ([[Tasker - Watch the homelab every day]]); *call an API, reshape the answer, ask the agent to summarise it*. Shift-click several cards and wrap them into a group, or into a for-each to run them once per item of a list.
 
 ## How it works
 The page edits the workflow and follows the run; [[Tasker]] runs it: tasker-service queues the run, a run worker walks its cards and records each step, and a Notification card becomes a message [[Notification service]] posts on Slack or sends by email. The page polls the run every 1.5 s while it's open ([[Homelab UI Tasker]]).

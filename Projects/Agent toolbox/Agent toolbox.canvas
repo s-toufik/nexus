@@ -64,7 +64,7 @@
 			"y": 30,
 			"width": 400,
 			"height": 190,
-			"text": "### Tools\nusers_tables (read-only SQL) · file_reader / file_writer · python_executor (in the scopes that list it, its scope's tools only)"
+			"text": "### Tools\nfile_reader / file_writer · python_executor (in the scopes that list it, its scope's tools only) · kitchen aliases"
 		},
 		{
 			"id": "ext",
@@ -73,7 +73,7 @@
 			"y": 30,
 			"width": 400,
 			"height": 190,
-			"text": "### McpBackedTool\ngrafana_* · mongodb_* · postgres_*\n[[Agent toolbox republished tools]]"
+			"text": "### McpBackedTool\ngrafana_* · postgres_*\n[[Agent toolbox republished tools]]"
 		},
 		{
 			"id": "sandbox",
@@ -92,7 +92,7 @@
 			"y": 30,
 			"width": 300,
 			"height": 190,
-			"text": "### Remote MCP servers\ngrafana-mcp, mongodb-mcp, postgres-mcp (homelab, read-only by default)"
+			"text": "### Remote MCP servers\ngrafana-mcp (Viewer token), postgres-mcp (restricted mode, read-only role)"
 		},
 		{
 			"id": "fence",

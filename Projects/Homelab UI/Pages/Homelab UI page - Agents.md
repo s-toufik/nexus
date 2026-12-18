@@ -2,12 +2,12 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Homelab UI page - Agents
 
-> **Route** `/agents` · **for** everyone (each person sees only the agents their account can use) · **reads** Prometheus (`http_server_active_requests`, `agent_delegations_active`) and the current conversation's own stream · **code** `src/app/features/agent/pages/agents-page/`
+> **Route** `/agents` · **for** everyone (each person sees only the agents their account can use) · **reads** each agent's activity (`/api/agents/<name>/v1/activity`) and the current conversation's own stream · **code** `src/app/features/agent/pages/agents-page/`
 > A live map of the Assistant and its helper agents as animated scenes, with lines drawn when the Assistant asks one of them to work.
 
 ![[Homelab UI - Agents.webp]]
@@ -24,9 +24,9 @@ updated: 2026-12-06
 See who's actually doing something right now without opening every conversation — a helper glowing "working" has live requests in flight; a line from the Assistant means it delegated to that helper and is waiting on the result.
 
 ## How it works
-Every 5 seconds (`POLL_MS`), two PromQL vectors are pulled: `sum by (job, service_name) (http_server_active_requests{job=~"(.+/)?agent-.+"})` for who's actively serving a request, and `sum by (...) (agent_delegations_active)` for who's mid-delegation and to whom — the exact metrics [[Agent runtime]] exposes per agent pod. That poll only runs if the account can see Metrics or Dashboards; otherwise the map falls back to what the open conversation's own event stream already shows (`delegationsInProgress`), so a non-admin still sees their own agent light up without needing Prometheus access.
+Every 5 seconds (`ACTIVITY_POLL_MS`), `AgentActivityStore` asks each agent the account may use for its activity, `GET /v1/activity`: the turns it is running and the tasks it has handed to other agents ([[Agent runtime]]). The open conversation's own event stream fills in between two polls, so your own agent lights up at once.
 
-A helper's mood (`moodOf`) folds together the server's active-request count, any delegation aimed at it, and whether its own conversation is mid-stream, into one of `working` / `waiting` / `trouble` / `idle`. The layout (`mapLayout`) lays helpers in a circle around the hub on wide screens, in two columns on narrow ones, and the curved connector (`linkPath` / `gutterPath`) bends around the hub rather than crossing straight through it.
+A helper's mood (`moodOf`) folds together its running turns, any delegation aimed at it, and whether its own conversation is mid-stream, into one of `working` / `waiting` / `trouble` / `idle`. The layout (`mapLayout`) lays helpers in a circle around the hub on wide screens, in two columns on narrow ones, and the curved connector (`linkPath` / `gutterPath`) bends around the hub rather than crossing straight through it.
 
 ## Try it
 1. 👀 Ask the Assistant something that needs a tool another agent owns → within 5 seconds a line lights up from the Assistant to that helper, and its card reads "asked by Assistant."

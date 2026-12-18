@@ -5,7 +5,7 @@ repo: tasker-service
 language: Python
 status: active
 tags: [repository, tasker, python]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # tasker-service
@@ -21,14 +21,15 @@ updated: 2026-12-11
 | `src/tasker_service/adapter/inbound/worker/` | `RunWorker`: claims a queued run and executes it |
 | `src/tasker_service/adapter/outbound/` | PostgreSQL repositories and the schedule book, the outbox writer, the httpx caller, the sandbox client, the clock |
 | `src/bootstrap/` | configuration, DI (`TaskerDI` with `CARD_KINDS`, storage, messaging), `TaskerContainer` (use cases, `boot()`), the FastAPI app and its routers |
-| `devops/docker/`, `devops/helm/values.yml` | the image (service and sandbox), and its chart values (port 8003, env, NetworkPolicy) |
+| `devops/docker/`, `devops/helm/values.yml` | the image (service and sandbox), and its chart values (port 8003, env, the migrations Job, the sandbox sidecar) |
+| `migrations/` | the SQL migrations of the `tasker` schema |
 | `.importlinter` | the import rules between layers, checked by `make imports` |
 
 ## How it runs
 `make run` serves the API on `:8003`; `boot()` starts the outbox relay, the schedule ticker, `RUN_WORKERS` run workers, the lease reaper and two retention jobs beside it. `make sandbox` serves the code sandbox on `127.0.0.1:8090` ([[Tasker run lifecycle]]). Config follows [[pycraftcore]]'s `root.yml` + `connector`/`operation` pattern.
 
 ## How it's released
-Tag on `main` → image (amd64 + arm64) + kube-charts `app` chart → `apps.taskerService` in homelab-infra's `versions.yaml` → `make apply R=tasker-service` ([[Homelab - Release an app]]). Until pycraftcore 8.0.0 is on PyPI, `[tool.uv.sources]` points at a local checkout.
+Tag on `main` → image + chart on kube-charts' `app` chart → the promote pull request in homelab-infra → Argo CD ([[Homelab - Release an app]]).
 
 ## Knowledge it uses
-[[Hexagonal architecture]] · [[Dependency injection]] · [[Transactional outbox]] · [[Event-carried state transfer]] · [[Kafka]] · [[Forward authentication]] · [[ASGI]] · [[pycraftcore]]
+[[Hexagonal architecture]] · [[Dependency injection]] · [[Transactional outbox]] · [[Event-carried state transfer]] · [[Kafka]] · [[Access tokens and resource servers]] · [[ASGI]] · [[pycraftcore]]
