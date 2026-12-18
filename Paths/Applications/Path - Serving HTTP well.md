@@ -4,7 +4,7 @@ track: Applications
 time: ~8 h
 projects: ["[[pycraftcore]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Path - Serving HTTP well
@@ -16,10 +16,10 @@ updated: 2026-11-10
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| Server vs application (ASGI) | Granian serving Litestar in agent-runtime; the toolbox's ASGI app |
+| Server vs application (ASGI) | Granian serving FastAPI in agent-runtime; the toolbox's ASGI app |
 | Framework choice on evidence | the web framework benchmark's result |
 | Streaming over HTTP | agent-runtime `/v1/api2a`; pycraftcore `event_stream`, `with_heartbeat` |
-| Health endpoints for orchestration | `/actuator/health`, `/health/readiness` (503 until boot) |
+| Health endpoints for orchestration | `/actuator/health`, `/actuator/health/readiness` (503 until boot) |
 | One contract over three frameworks | pycraftcore `web_litestar`, `web_fastapi`, `web_blacksheep` |
 | Retries and circuit breakers | pycraftcore `resilient_http`; agent-runtime's model calls |
 
@@ -41,7 +41,7 @@ updated: 2026-11-10
 
 **Example from our projects** — agent-runtime's `make run`:
 ```bash
-uv run granian --interface asgi --factory --host 0.0.0.0 --port 8001 --access-log \
+uv run granian --interface asgi --factory --host 127.0.0.1 --port 8001 --access-log \
   bootstrap.application.agent_application:create_agent_application
 ```
 In the image, `GRANIAN_*` variables configure the same server (`GRANIAN_WORKERS=2` → two processes, double memory).
@@ -60,7 +60,7 @@ In the image, `GRANIAN_*` variables configure the same server (`GRANIAN_WORKERS=
 - **Server-sent events** — a `text/event-stream` response of `event:`/`data:` frames separated by blank lines ([[Server-sent events]]).
 - **Heartbeat** — a comment line (`: heartbeat`) sent when the stream is quiet, so proxies don't close it.
 - **Disconnect** — the client leaves; the server should stop the work.
-- **Buffering** — a proxy or client collecting the whole response before passing it on (Caddy: `flush_interval -1` disables it).
+- **Buffering** — a proxy or client collecting the whole response before passing it on; a stream needs every hop to pass frames on as they come (nginx, for one, needs `proxy_buffering off`).
 
 **How it works**
 The controller starts the work in the background and returns the stream at once; a presenter turns domain events into frames; `with_heartbeat` interleaves comments when nothing arrived for 15 s; when the client leaves, the stream stops and the generator's `finally` runs.
@@ -75,7 +75,7 @@ async def updates() -> Stream:
 **Common mistake** — testing a stream with `curl` without `-N`: curl buffers and you see everything at the end.
 
 ### Do (from your Mac)
-1. `curl -N http://<HOMELAB_DOMAIN>:8000/v1/api2a -H 'Content-Type: application/json' -d '{"message":"What is a KV cache? Two sentences.","model_name":"<from /v1/models>","request_id":"path-http-2"}'` → status, tokens, final, complete.
+1. With a token ([[Agent runtime - Call the API#Get a token]]): `curl -N https://homelab.<tailnet>/api/agents/supervisor/v1/api2a -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"message":"What is a KV cache? Two sentences.","model_name":"<from /v1/models>","request_id":"path-http-2"}'` → status, tokens, final, complete.
 2. Same without `-N` → nothing until the end.
 
 ### Check
@@ -87,33 +87,44 @@ async def updates() -> Stream:
 
 ### Learn
 **Definitions**
-- **Actuator** — health and info endpoints: `/actuator/health`, `/health/liveness`, `/health/readiness`, `/actuator/info`.
-- **Base path** — a prefix for every route, for gateways that keep it.
+- **Actuator** — health and info endpoints: `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/info`.
+- **Root path** — the prefix the portal routes an app under (`/api/agents/supervisor`), given as `APP_ROOT_PATH`.
 - **Lifespan** — start-up/shutdown hook (open pools, discover tools).
 
 **How it works** — each toolkit exposes `create_app`, `actuator_router`, `event_stream`, `detail_handler` in its framework's own types; shared tests run the same orders app against all three ([[pycraftcore web toolkits]]).
 
-**Example from our projects** — agent-runtime builds its app (`litestar_api.py`):
+**Example from our projects** — agent-runtime builds its app (`src/bootstrap/application/fastapi/fastapi_api.py`, excerpt):
 ```python
-return create_app(
+app: FastAPI = create_app(
     api,
-    routes=[AgentRouter, actuator_router(actuator)],
-    lifespan=lifespan,
+    routes=[
+        agent_router(agent, models, agents, activity, routes),
+        conversation_router(conversations, conversation, forget_conversation),
+        a2a_card_router(agent_card, a2a_options, routes.a2a),
+        actuator_router(actuator),
+    ],
+    middleware=[
+        Middleware(
+            BearerTokenMiddleware,
+            verifier=verifier,
+            protected=[f"{api.base_path}{API_PATH}", f"{api.base_path}{routes.api2a}", f"{api.base_path}{routes.a2a}"],
+            required_role=required_role,
+        )
+    ],
     exception_handlers={ServerAtCapacityException: detail_handler(503)},
-    dependencies={"agent": Provide(agent, sync_to_thread=False), "models": Provide(models, sync_to_thread=False)},
 )
 ```
-`create_app` adds the request-id middleware, CORS, docs and the base path; over `MAX_CONCURRENT_STREAMS` the controller raises and the client gets `503 {"detail": …}`.
+`create_app` adds the request-id middleware, docs and the base path; the middleware asks for a token on the API, never on the actuator; over `MAX_CONCURRENT_STREAMS` the controller raises and the client gets `503 {"detail": …}`.
 
 **Common mistake** — readiness that says "ready" before the app can serve: Kubernetes sends traffic too early.
 
 ### Do
-👀 `curl -s http://<HOMELAB_DOMAIN>:8000/actuator/health`, `/health/readiness`; `ls src/pycraftcore/web_litestar src/pycraftcore/web_fastapi src/pycraftcore/web_blacksheep` in pycraftcore.
+👀 `curl -s https://homelab.<tailnet>/api/agents/supervisor/actuator/health` and `…/actuator/health/readiness` (no token needed); `ls src/pycraftcore/web_litestar src/pycraftcore/web_fastapi src/pycraftcore/web_blacksheep` in pycraftcore.
 
 ### Check
 1. Why does readiness answer 503 until boot is done?
 > [!success]- Answer
-> So no traffic arrives before the agent has discovered its tools and models; Kubernetes keeps the pod out of its Service and helmfile waits.
+> So no traffic arrives before the agent has discovered its tools and models: Kubernetes keeps the pod out of its Service, and Argo CD reports the app as progressing until it's ready.
 
 ## 4. Calls that fail gracefully · ~2 h
 

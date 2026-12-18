@@ -4,7 +4,7 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Path - Seeing inside
@@ -16,12 +16,12 @@ updated: 2026-12-05
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| Three signals | Prometheus (metrics), Loki (logs), Tempo (traces) |
-| One protocol for apps | OTLP to Alloy; `OTEL_*` env in agent-runtime, agent-toolbox |
-| An agent for what apps don't send | Alloy: host metrics, cAdvisor, Kafka metrics, pod logs |
-| Discovery, not target lists | Prometheus' `kubernetes_sd_configs` + `prometheus.io/*` annotations |
-| Correlation | `trace_id` in logs, exemplars, the request id in every log line |
-| Dashboards as code | `observability/grafana/dashboards/*.json` |
+| Three signals | Prometheus (metrics), Loki (logs), Tempo (traces), all in Grafana |
+| One protocol for apps | OTLP to the Alloy receiver; `OTEL_*` env set by the app chart for every app |
+| Collectors for what apps don't send | Alloy on every node (pod logs), node-exporter, kube-state-metrics, the kubelet's cAdvisor |
+| Discovery, not target lists | ServiceMonitors and PodMonitors, found by the Prometheus operator |
+| Correlation | `trace_id` in logs, the request id in every log line |
+| Alerts and probes as code | `gitops/local/observability`: rules, blackbox probes, Alertmanager |
 
 ## Warm-up (optional, from the paths before)
 1. Which signal answers "how many requests failed in the last hour", and which "why did this one fail"?
@@ -40,31 +40,29 @@ updated: 2026-12-05
 
 **How it works**
 ```text
-apps ── OTLP ──► Alloy ─┬─ traces ─► Tempo ── span metrics ─► Prometheus
-                        ├─ metrics ► Prometheus
-                        └─ logs ───► Loki
-Alloy ── host + cAdvisor + Kafka metrics ─► Prometheus;  every pod's stdout ─► Loki
-Grafana / homelab-ui ─► all three, linked
+apps ── OTLP ──► Alloy receiver ─┬─ traces ─► Tempo
+                                 └─ metrics ► Prometheus
+every node: Alloy reads pod stdout ─► Loki
+node-exporter, kube-state-metrics, kubelet/cAdvisor, ServiceMonitors ─► Prometheus
+Grafana ─► all three, linked
 ```
 
-**Example from our projects** — what makes a pod scraped: the chart's `metrics:` becomes annotations Prometheus discovers (`prometheus.yml`, excerpt):
-```yaml
-- job_name: pods
-  kubernetes_sd_configs:
-    - role: pod
-      namespaces: { names: [homelab] }
-  relabel_configs:
-    - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
-      regex: "true"
-      action: keep
-    - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
-      regex: '([^:]+)(?::\d+)?;(\d+)'
-      replacement: "$1:$2"
-      target_label: __address__
+**Example from our projects** — what makes something scraped without a list of targets: the app chart's ServiceMonitor (`charts/app/templates/servicemonitor.yaml`, excerpt):
+```text
+{{- with .Values.metrics.path }}
+kind: ServiceMonitor
+spec:
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" $ | nindent 6 }}
+  endpoints:
+    - port: http
+      path: {{ . }}
+{{- end }}
 ```
-1. Prometheus lists pods in `homelab` from the Kubernetes API.
-2. `keep` only those annotated `prometheus.io/scrape: "true"`.
-3. Rewrite the address to the pod IP + the annotated port. No list of targets to maintain.
+1. An app that serves Prometheus metrics sets `metrics.path`; the chart then renders a ServiceMonitor.
+2. The Prometheus operator finds every ServiceMonitor and turns it into scrape configuration: the Service's pods, that port, that path.
+3. Our apps send their metrics over OTLP instead, so they need neither: the receiver forwards them to Prometheus.
 
 **Common mistake** — a user id as a metric label: millions of series.
 
@@ -87,19 +85,19 @@ Grafana / homelab-ui ─► all three, linked
 **Example from our projects** — queries you'll use, and what they mean:
 ```promql
 up == 0
-sum by (container) (container_memory_working_set_bytes{namespace="homelab", container!=""})
-rate(container_cpu_usage_seconds_total{namespace="homelab", container="caddy"}[5m])
-changes(container_start_time_seconds{namespace="homelab"}[24h])
+sum by (container) (container_memory_working_set_bytes{namespace="apps", container!=""})
+rate(container_cpu_usage_seconds_total{namespace="apps", container="tasker-service"}[5m])
+changes(container_start_time_seconds{namespace="apps"}[24h])
 ```
 1. targets that failed their last scrape;
-2. memory per container (cAdvisor, via Alloy);
-3. Caddy's CPU in cores;
+2. memory per app container (cAdvisor, scraped from the kubelet);
+3. tasker-service's CPU in cores;
 4. how many times each container started in 24 h — restarts.
 
 **Common mistake** — graphing a raw counter: it only says "total since start" and drops at every restart.
 
 ### Do
-homelab-ui's **Metrics** page: run the four queries; `make targets`.
+Grafana (`https://grafana.<tailnet>`) → **Explore** → Prometheus: run the four queries; then **Status → Targets** in Prometheus' own UI through `kubectl --context homelab -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090`.
 
 ## 3. Logs and LogQL · ~1.5 h
 
@@ -108,19 +106,23 @@ homelab-ui's **Metrics** page: run the four queries; `make targets`.
 - **Stream** — the lines sharing one label set; Loki indexes labels only.
 - **Filter** — `|= "text"`, `!=`, `|~ "regex"`; **parser** — `| json`, `| logfmt`.
 
-**Example from our projects** — how Alloy labels pod logs (`observability/alloy/config.alloy`, excerpt):
-```text
-rule {
-  source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-  target_label  = "service_name"
-}
+**Example from our projects** — where logs come from (`gitops/values/k8s-monitoring.yaml`, excerpt):
+```yaml
+podLogsViaLoki:
+  enabled: true
+  collector: alloy-logs
+  destinations:
+    - loki
+applicationObservability:
+  logs:
+    enabled: false
 ```
-So `{service_name="caddy"} |= "error"` works for every app — and pods annotated `homelab.io/logs: otlp` are skipped, because they already send logs over OTLP.
+Every app writes its logs to stdout; Alloy reads them on each node and labels them with `namespace`, `pod` and `container`. Apps don't also send logs over OTLP, so no line is stored twice. So `{namespace="apps", container="tasker-service"} |= "error"` works for every app.
 
 **Common mistake** — a query over all streams for 30 days with a regex: Loki must read every chunk.
 
 ### Do
-**Logs** page: `{service_name="caddy"} |= "error"`; `sum by (service_name) (count_over_time({namespace="homelab"} |= "error" [1h]))`.
+Grafana → **Explore** → Loki: `{namespace="apps", container="tasker-service"} |= "error"`; `sum by (container) (count_over_time({namespace="apps"} |= "error" [1h]))`.
 
 ## 4. Traces and the pivot · ~2 h
 
@@ -145,15 +147,15 @@ async def __call__(self, state: GraphState) -> GraphState:
         await self.work(conversation, turn)
     return self._codec.encode(conversation, turn)
 ```
-The parent is the request's server span; the MCP SDK then puts the current span's context in each tool call's `_meta.traceparent`, and the toolbox continues it. Before this, the agent opened no span: every tool call and every model call was its own trace ([[Homelab UI page - Traces]]).
+The parent is the request's server span; the MCP SDK then puts the current span's context in each tool call's `_meta.traceparent`, and the toolbox continues it. Before this, the agent opened no span: every tool call and every model call was its own trace.
 
 **Common mistake** — searching three tools separately. Start from the symptom (metric), jump to an example (trace), then the detail (log). And a second one: believing propagation is "automatic". Libraries carry the *current* span — if your code never opens one, there is nothing to carry.
 
 ### Do
-1. Agent page (auto-approve on): ask for something that needs a tool.
-2. **Traces** page: that request's agent-runtime trace; its slowest span.
-3. Grafana Explore → Loki: a line with `trace_id` → the same trace.
-4. 👀 `make logs R=agent-toolbox` → the toolbox's lines carry the same request id.
+1. Assistant page (auto-approve on): ask for something that needs a tool.
+2. Grafana → **Explore** → Tempo: search service `agent-supervisor`; open that request's trace and find its slowest span.
+3. Grafana → **Explore** → Loki: a line with that `trace_id` → the same trace.
+4. 👀 `kubectl --context homelab -n apps logs deploy/agent-toolbox --since=10m | tail` → the toolbox's lines carry the same request id.
 
 ### Check
 1. How do you tie the agent's and the toolbox's records of one request together?

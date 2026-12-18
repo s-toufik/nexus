@@ -4,7 +4,7 @@ track: Judgement
 time: ~9 h
 projects: ["[[Homelab]]", "[[Agent toolbox]]", "[[Homelab UI]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-18
 ---
 
 # Path - Security and failure
@@ -16,17 +16,17 @@ updated: 2026-11-10
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| Threat modelling | the threats table in [[Homelab security model]] |
-| Defence in depth | network → TLS → identity → session → request → authorisation → pod → network inside → data → secrets → recovery → proof |
-| Least privilege | RBAC (no token by default), dropped capabilities, read-only accounts, RLS |
-| Secrets lifecycle | `scripts/secrets.sh`, k3s encryption, Reloader, CNPG reload |
-| Prove, don't assume | `make validate`, `make verify` |
-| A debugging method | status → describe → logs → network → verify |
+| Threat modelling | the layers table in [[Homelab security model]] |
+| Defence in depth | reach → servers → transport → identity → authorisation → workloads → secrets → change → recovery |
+| Least privilege | one database role and one realm role per app, Kafka ACLs, the read-only `mcp` role, no service-account token in pods |
+| Secrets lifecycle | generated in the cluster, kept in OpenBao, copied by External Secrets, applied by Reloader |
+| Prove, don't assume | `make check` (manifests, tailnet policy tests), Argo CD health, probes and alerts |
+| A debugging method | status → describe → logs → events → network |
 
 ## Warm-up (optional)
-1. Name two ways the gateway refuses a request before it reaches a tool.
+1. Name three ways a request is refused before an app does any work.
 > [!success]- Answer
-> No session (401 / redirect), a write without `X-Homelab-Request` (403), a path not on the allow-list (404), not `admin` where required (403).
+> The device isn't in the tailnet, or the policy doesn't grant it the address (no route at all); no valid token (401); a token without the app's role (403).
 
 ## 1. Defence in depth · ~2.5 h
 
@@ -43,17 +43,17 @@ updated: 2026-11-10
 **Example from our projects** — one threat traced through the layers: *a malicious web page you visit while signed in*.
 | Layer | Stops it because |
 |---|---|
-| Session | `SameSite=Lax`: its cross-site `fetch` carries no cookie |
-| Request | writes need `X-Homelab-Request`: a CORS preflight the gateway doesn't approve |
-| Routes | only allow-listed API paths exist |
-| Authorisation | Kubernetes, Kafka writes, model unload need `admin` |
+| Identity | the apps never read cookies: its cross-site `fetch` carries nothing they accept |
+| Origin | to add your token it would have to read it, which another origin can't; the header would also need a CORS preflight nobody approves |
+| Page | homelab-ui's Content-Security-Policy runs scripts only from the portal itself |
+| Authorisation | a stolen token still carries only your roles, and expires within 5 minutes |
 
-**Common mistake** — one strong wall and nothing behind it ("it's on Tailscale, so it's safe"): a stolen signed-in laptop is on the tailnet.
+**Common mistake** — one strong wall and nothing behind it ("it's on Tailscale, so it's safe"): a stolen laptop that's signed in is on the tailnet.
 
 ### Check
 1. A compromised homelab-ui container: what limits it?
 > [!success]- Answer
-> Non-root, read-only filesystem, no capabilities, no Kubernetes token; it holds no secrets (Caddy adds Tasker's); it serves static files — so the main risk is serving bad JavaScript, still bound by the gateway's sign-in and CSRF rules, which is why image provenance (CI on tags) matters.
+> Non-root, read-only root filesystem, no capabilities, no service-account token, Pod Security `restricted`. It holds no secrets — a public client knows only the issuer and its client id. It serves static files, so the main risk is serving bad JavaScript, which would act with the signed-in person's token and roles; that's why images are built, scanned and signed only by CI on tags.
 
 ## 2. Secrets and rights · ~2.5 h
 
@@ -64,36 +64,48 @@ updated: 2026-11-10
 - **securityContext** — user, capabilities, seccomp, read-only root ([[Pod security context]]).
 - **Capability** — one slice of root's power (`NET_BIND_SERVICE`: bind ports < 1024).
 
-**Example from our projects** — `scripts/secrets.sh`'s spec list (excerpt):
-```bash
-SPECS=(
-  "pg-role-postgrest|kubernetes.io/basic-auth|username=postgrest password:24"
-  "oauth2-proxy|Opaque|client-secret:32 cookie-secret:16"
-  "tasker-gateway|Opaque|secret:32"
-  "grafana-mcp|Opaque|token?"
-  "agent-runtime|Opaque|llm-api-key?"
-)
-```
-`name|type|keys`: `password:24` = generate 24 characters; `username=postgrest` = a fixed value; `token?` = you type it at a hidden prompt. `pg-role-*` Secrets get `cnpg.io/reload: "true"` so the operator re-applies passwords. And Caddy's capabilities:
-```yaml
-securityContext:
-  readOnlyRootFilesystem: true
-  capabilities:
-    add: [NET_BIND_SERVICE]
-```
-merged over the chart's `drop: [ALL]`: exactly one power, to listen on 443.
+**How it works**
+A password the cluster can make is generated there and pushed to OpenBao once; from then on OpenBao is the source of truth. External Secrets copies each one into the Secrets pods read and refreshes them; Reloader restarts the pods when one changes ([[Homelab secrets]]).
 
-**Common mistake** — a Secret value in a values file "just for now": it's in git forever, and the repository is shared.
+**Example from our projects** — the push, from the shared library chart (`gitops/local/lib/templates/_secrets.tpl`, excerpt), and what every app pod gets from the app chart (`charts/app/templates/_helpers.tpl`, excerpt):
+```yaml
+kind: PushSecret
+spec:
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  selector:
+    generatorRef:
+      kind: ClusterGenerator
+      name: password
+```
+```yaml
+automountServiceAccountToken: false
+securityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+containers:
+  - securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+```
+1. `IfNotExists` — the cluster never overwrites a value you rotated in OpenBao; `deletionPolicy: None` — deleting the chart never deletes the secret.
+2. No token, no capabilities, no writable root: a compromised app can't talk to the Kubernetes API or change its own files.
+
+**Common mistake** — a Secret value in a values file "just for now": it's in git forever, and the repository is public.
 
 ### Do
-1. 👀 `kubectl auth can-i list secrets -n homelab --as=system:serviceaccount:homelab:alloy` → `no`.
-2. 👀 `kubectl -n homelab get pod -l app.kubernetes.io/name=caddy -o jsonpath='{.items[0].spec.containers[0].securityContext}'; echo`.
-3. ✋ `make secret-rotate SECRET=llm-gateway KEY=api-key` → Caddy restarts (Reloader); update scripts using the key.
+1. 👀 `kubectl --context homelab auth can-i list secrets -n apps --as=system:serviceaccount:apps:default` → `no`.
+2. 👀 `kubectl --context homelab -n apps get pod -l app.kubernetes.io/name=homelab-ui -o jsonpath='{.items[0].spec.containers[0].securityContext}'; echo`.
+3. 👀 `make login` (raw: `BAO_ADDR=https://bao.<tailnet> bao login -method=oidc`), then `BAO_ADDR=https://bao.<tailnet> bao kv metadata get -mount=kv postgres/tasker-service` → its versions and when each was written.
 
 ### Check
-1. Trace a password from `make secrets` to PostgREST's process. Where is it encrypted, where plain?
+1. Trace tasker-service's database password from its creation to the process. Where is it encrypted, where plain?
 > [!success]- Answer
-> Generated by `secrets.sh`, sent to the API server, stored encrypted at rest by k3s; decrypted for the kubelet, injected as an env variable — plain in PostgREST's memory and environment.
+> Generated in the cluster, pushed once to OpenBao `postgres/tasker-service` (encrypted at rest there). External Secrets reads it and writes `role-tasker-service` for the operator and `tasker-service-postgres` for the app, stored encrypted in etcd by k3s. The kubelet decrypts it and injects it as environment variables: plain in the process's memory and environment.
 
 ## 3. Failure, decoded · ~2.5 h
 
@@ -104,29 +116,28 @@ merged over the chart's `drop: [ALL]`: exactly one power, to listen on 443.
 - **Events** — what Kubernetes did and why, at the bottom of `kubectl describe`.
 
 **How it works — the method**
-1. `make status` → the state. 2. `kubectl describe pod` → Kubernetes' reason. 3. `make logs` (`--previous` for the crash before the restart) → the app's reason. 4. a connection test from an allowed pod → the network. 5. `make verify` → the whole.
+1. `make status` → which Application isn't `Synced` and `Healthy`. 2. `kubectl describe pod` → Kubernetes' reason. 3. `kubectl logs` (`--previous` for the crash before the restart) → the app's reason. 4. Events and the Argo CD Application's message → what the controllers tried. 5. A request from another pod or your Mac → the network.
 
-**Example from our projects** — a real one, decoded: *Kubernetes warns `DNSConfigForming` every minute*. Symptom: events. Layer: node DNS. Cause: Ethernet and Wi-Fi both up → the router listed twice → more than 3 nameservers. Fix: k3s' own one-line `resolv.conf`. The path from symptom to cause took four layers.
+**Example from our projects** — a real one, decoded: *PostgreSQL in `CrashLoopBackOff`*. Logs: "could not send stop signal: Permission denied". Not PostgreSQL's fault: the host kernel had moved to stacked [[AppArmor]] profiles, and containerd's older profile blocked signals inside the container. Fix: k3s v1.37.4, which ships the fixed profile, then a reboot so containerd loads it. Four layers, from a pod state to the kernel.
 
 **Common mistake** — restarting things until it works: the cause stays, and comes back at 3 a.m.
 
 ### Check
 1. A pod is `Running 0/1` for ten minutes. Two causes, and the command that tells them apart?
 > [!success]- Answer
-> The app isn't ready (a dependency down, still booting) or the readiness probe is wrong (port/path). `kubectl describe pod` shows probe failures and messages; logs show what the app waits for.
-
-2. `make apply` says nothing changed, but a release's pods are gone. Why, and the fix?
+> The app isn't ready (a dependency down, still booting) or the readiness probe is wrong (port or path). `kubectl describe pod` shows the probe failures and their messages; the logs show what the app waits for.
+2. An Application is `Synced` but `Degraded`, and its pod shows `CreateContainerConfigError`. Cause and fix?
 > [!success]- Answer
-> Apply diffs git against the Helm release, not the cluster; a manual deletion isn't a Helm change. `make sync R=<release>`.
+> A Secret the pod reads doesn't exist: its ExternalSecret can't find the path in OpenBao. `kubectl --context homelab get externalsecrets -A` names it; store the keys with `make secret-set`.
 
 ## 4. Known limits · ~1.5 h
 
 ### Learn
-An honest design lists its gaps ([[Homelab security model]], *Known limits*): one disk for data and backups; forced 90-day password expiry (against current NIST advice); no MFA; the tailnet trusted by non-sign-in ports.
+An honest design lists its gaps. Today: backups sit on two disks in two machines, but both at home — no off-site copy; PostgreSQL and Kafka run one instance each, so the worker's reboot window is their downtime; one control plane, so its loss stops the API, Argo CD and CoreDNS until it's back; and alerts that matter when everything is down depend on an outside heartbeat ([[Homelab failure modes]]).
 
 ### Check
-1. Rank: off-site backups, MFA, Tailscale ACLs. Justify the first.
+1. Rank: off-site backups, a second PostgreSQL instance, a second control plane. Justify the first.
 > [!success]- Guidance
-> Start from impact × likelihood: a dead laptop disk loses data *and* backups — high impact, real likelihood — so off-site backups often come first; MFA protects admin power if a password leaks; ACLs narrow trust inside the tailnet.
+> Start from impact × likelihood: a fire, theft or power surge at home loses both servers *and* every backup — the highest impact, and the only one you can't recover from — so off-site backups usually come first; a second instance shortens downtime you can already survive.
 
 **Milestone:** you can defend the homelab's security design and its gaps, and you have a method for any symptom.

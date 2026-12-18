@@ -4,7 +4,7 @@ track: Platform
 time: ~10 h
 projects: ["[[Homelab]]"]
 tags: [path]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Path - Containers and Kubernetes
@@ -16,12 +16,12 @@ updated: 2026-12-05
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| Containers are isolated processes | every pod; k3s' containerd; `crictl` on the server |
-| Desired state and reconciliation | Deployments recreate deleted pods; CloudNativePG keeps PostgreSQL as declared |
-| Stable names in front of moving pods | `postgres-rw`, `keycloak`, `alloy` Services |
-| Configuration outside the image | `configFiles` → ConfigMaps (Caddyfile, prometheus.yml); `secretEnv` → Secrets |
-| Health decides traffic and restarts | startup/readiness/liveness probes in every values file |
-| Tasks vs servers | Jobs (realm sync, migrations), CronJobs (backups) |
+| Containers are isolated processes | every pod; k3s' containerd; `k3s crictl` on a server |
+| Desired state and reconciliation | Deployments recreate deleted pods; Argo CD and the operators keep everything as declared |
+| Stable names in front of moving pods | `postgres-rw`, `keycloak`, `kafka-kafka-bootstrap` Services |
+| Configuration outside the image | the app chart's `env:`; Secrets written by External Secrets from OpenBao |
+| Health decides traffic and restarts | startup, readiness and liveness probes on every app's `/actuator/health` |
+| Tasks vs servers | Jobs (migrations), CronJobs (Kitchen's refreshes, the conversation purge, OpenBao snapshots) |
 
 ## Warm-up (optional, from the paths before)
 1. What does `10.43.0.0/16` hold in k3s?
@@ -40,22 +40,22 @@ updated: 2026-12-05
 **How it works**
 The kubelet asks containerd to start a container from an image: containerd unpacks the layers, creates namespaces and cgroups, and runs the image's command as PID 1 inside them. To the host it's an ordinary process.
 
-**Example from our projects** — an app's image reference, rendered from `apps.homelabUi` in `versions.yaml`:
+**Example from our projects** — an app's image reference, rendered from its chart's version (`gitops/releases/homelab-ui.yaml`):
 ```text
-docker.io/toufik142/homelab-ui:1.1.3        ← tag: a name the publisher can move
-sha256:<64 hex characters>                 ← digest: the exact content running
+ghcr.io/<owner>/homelab-ui:3.0.1      ← tag: a name the publisher could move
+sha256:<64 hex characters>            ← digest: the exact content running
 ```
 `kubectl … -o jsonpath='{…imageID}'` shows the digest — the only proof of which build runs.
 
 **Common mistake** — rebuilding and pushing the same tag: `IfNotPresent` keeps the old cached image. Release a new version instead.
 
 ### Do
-1. 👀 `sudo k3s crictl ps | head`; `sudo k3s crictl images | grep toufik142`.
-2. 👀 `ps -eo pid,user,comm | grep -E 'caddy|postgres|mongod'` → containers as host processes, numeric users.
-3. 👀 `kubectl -n homelab get pod -l app.kubernetes.io/name=homelab-ui -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'; echo`.
+1. 👀 In a root shell on the worker (`tailscale ssh root@<worker>`): `k3s crictl ps | head`; `k3s crictl images | grep ghcr.io`.
+2. 👀 `ps -eo pid,user,comm | grep -E 'postgres|java|nginx'` → containers as host processes, numeric users.
+3. 👀 `kubectl --context homelab -n apps get pod -l app.kubernetes.io/name=homelab-ui -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'; echo`.
 
 ### Check
-1. Why is `mongod` visible in the host's `ps`, and what does that say about containers versus VMs?
+1. Why is `postgres` visible in the worker's `ps`, and what does that say about containers versus VMs?
 > [!success]- Answer
 > A container is a host process isolated by namespaces and cgroups; the kernel is shared, so the host sees it. A VM runs its own kernel, invisible in the host's process list.
 
@@ -67,8 +67,8 @@ sha256:<64 hex characters>                 ← digest: the exact content running
 **Definitions**
 - **Object** — a record in the Kubernetes API (`Pod`, `Deployment`, `Service`…) with a `spec` (desired) and a `status` (observed).
 - **Controller** — a loop that compares spec and status and acts to close the gap.
-- **Namespace** — a folder for objects; ours `homelab` (operators in `cnpg-system`, `reloader`).
-- **Label / selector** — key-value tags (`app.kubernetes.io/name: caddy`) and queries on them; how objects find each other.
+- **Namespace** — a folder for objects; ours by role: `apps`, `databases`, `kafka`, `identity`, `llm`, `monitoring`, `argocd`, `openbao`, `tailscale`…
+- **Label / selector** — key-value tags (`app.kubernetes.io/name: homelab-ui`) and queries on them; how objects find each other.
 
 **How it works**
 ```text
@@ -82,13 +82,13 @@ labels:
   app.kubernetes.io/name: homelab-ui
   app.kubernetes.io/instance: homelab-ui
 ```
-`make logs R=homelab-ui` runs `kubectl -n homelab logs -l app.kubernetes.io/instance=homelab-ui …` — by label, never by pod name (pod names change).
+`kubectl --context homelab -n apps logs -l app.kubernetes.io/name=homelab-ui` finds the pods by label, never by pod name (pod names change).
 
-**Common mistake** — `kubectl delete pod` to "stop" a service: the controller makes a new one. Stop by scaling to 0 or uninstalling.
+**Common mistake** — `kubectl delete pod` or `kubectl scale --replicas=0` to "stop" a service: the Deployment makes a new pod, and Argo CD puts the replica count from git back. Change `replicas` in git ([[Homelab - Stop, start and scale]]).
 
 ### Do
-1. 👀 `kubectl get nodes -o wide` → one node, `<internal-ip>`.
-2. ✋ `kubectl -n homelab delete pod -l app.kubernetes.io/name=homelab-ui`, then `kubectl -n homelab get pods -l app.kubernetes.io/name=homelab-ui -w` → a new pod within seconds. Nothing to undo.
+1. 👀 `kubectl --context homelab get nodes -o wide` → two nodes, each with its Tailscale address as `INTERNAL-IP`.
+2. ✋ `kubectl --context homelab -n apps delete pod -l app.kubernetes.io/name=homelab-ui`, then `kubectl --context homelab -n apps get pods -l app.kubernetes.io/name=homelab-ui -w` → a new pod within seconds. Nothing to undo.
 
 ### Check
 1. Who created the new pod, and how did it know to?
@@ -102,44 +102,43 @@ labels:
 ### Learn
 **Definitions**
 - **Pod** — one or more containers sharing an IP and volumes, scheduled together ([[Pod]]).
-- **Deployment** — keeps N interchangeable pods; rolling updates. **StatefulSet** — pods with stable names (`mongodb-0`) and one volume each ([[Deployment and StatefulSet]]).
+- **Deployment** — keeps N interchangeable pods; rolling updates. **StatefulSet** — pods with stable names (`openbao-0`) and one volume each ([[Deployment and StatefulSet]]).
 - **requests / limits** — CPU and memory reserved for scheduling / the hard ceiling (above the memory limit: `OOMKilled`).
 - **Rollout strategy** — `RollingUpdate` (new up, then old down) or `Recreate` (old down, then new up).
 - **Operator** — a controller that operates one kind of software from a custom resource ([[Operator]]).
 
 **How it works**
-The `app` chart's `kind:` chooses the controller; it switches to `Recreate` when a pod has volumes or host ports, because on one node two copies can't share them.
+Every app is a Deployment from the `app` chart. It switches to `Recreate` when the app has a volume: a `ReadWriteOnce` volume can't be shared by the old and the new pod. Stateful software comes with an operator instead: CloudNativePG for PostgreSQL, Strimzi for Kafka.
 
-**Example from our projects** — MongoDB's values (`repository/mongodb/values.yaml.gotmpl`, excerpt):
+**Example from our projects** — PostgreSQL as declared to its operator (`gitops/local/postgres/values.yaml`, excerpt):
 ```yaml
-kind: StatefulSet
-args: [mongod, --wiredTigerCacheSizeGB, "1"]
-ports:
-  - { name: mongodb, port: 27017, hostPort: 27017 }
+instances: 1
+storage: 20Gi
 resources:
-  requests: { cpu: 100m, memory: 512Mi }
-  limits: { memory: 3Gi }
-persistence:
-  data:
-    mountPath: /data/db
-    size: 20Gi
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 1536Mi
+parameters:
+  max_connections: "200"
+  shared_buffers: 256MB
 ```
-1. `StatefulSet` — stable identity `mongodb-0` and its own volume.
-2. `wiredTigerCacheSizeGB 1` — MongoDB's cache stays well under the 3 Gi limit, leaving room for connections and the OS.
-3. `requests` reserve 512 Mi for scheduling; `limits` kill it above 3 Gi.
-4. `hostPort` + volume → `Recreate` updates: a few seconds down per upgrade.
+1. `instances: 1` — one pod, `postgres-1`; CloudNativePG would add replicas and fail over if it were more.
+2. `shared_buffers: 256MB` — PostgreSQL's cache stays well under the 1.5 Gi limit, leaving room for connections and the OS.
+3. `requests` reserve 512 Mi for scheduling; `limits` kill it above 1.5 Gi.
 
-**Common mistake** — a memory limit without matching the app's own cache settings: the app happily grows to its default cache and is `OOMKilled`.
+**Common mistake** — a memory limit without matching the software's own cache settings: it grows to its default cache and is `OOMKilled`.
 
 ### Do
-1. 👀 `kubectl -n homelab get deploy,statefulset`.
-2. 👀 `kubectl -n homelab get clusters.postgresql.cnpg.io` → PostgreSQL is run by an operator.
-3. 👀 `make top` → memory per pod against the limits in [[homelab-infra]].
+1. 👀 `kubectl --context homelab -n apps get deploy`; `kubectl --context homelab -n openbao get statefulset,pods`.
+2. 👀 `kubectl --context homelab -n databases get clusters.postgresql.cnpg.io` → PostgreSQL is run by an operator.
+3. 👀 `kubectl --context homelab top pods -A --sort-by=memory | head` → memory per pod, against the limits in each app's `values.yml`.
 
 ### Check
 1. A pod shows `OOMKilled`. What happened and what do you change?
 > [!success]- Answer
-> It exceeded its memory limit and the kernel killed it. Fix a leak or tune the app's caches, or raise `resources.limits.memory` in its values file, then `make apply R=<release>`.
+> It exceeded its memory limit and the kernel killed it. Fix a leak or tune the software's caches, or raise `resources.limits.memory`: in the app's `devops/helm/values.yml` and release it, or in its `values:` in the apps registry.
 
 ## 4. Finding each other: Services · ~1 h
 
@@ -152,16 +151,20 @@ persistence:
 **How it works**
 Only pods passing their readiness probe are in the EndpointSlice; traffic to the Service IP is forwarded to one of them.
 
-**Example from our projects** — the database URL PostgREST uses (`repository/postgrest/values.yaml.gotmpl`):
-```yaml
-PGRST_DB_URI: host=postgres-rw port=5432 dbname=homelab user=postgrest password=$(POSTGREST_PASSWORD) sslmode=require
+**Example from our projects** — what an app with `database: true` receives (`gitops/local/postgres/templates/consumers.yaml`, the Secret's keys):
+```text
+DATABASE_HOST      postgres-rw.databases.svc
+DATABASE_PORT      5432
+DATABASE_NAME      tasker_service
+DATABASE_USER      tasker_service
+DATABASE_PASSWORD  <password>
 ```
-`postgres-rw` is a Service CloudNativePG keeps pointing at the primary — the pod can change, the name doesn't. `$(POSTGREST_PASSWORD)` is filled from another env variable set from a Secret.
+`postgres-rw` is a Service CloudNativePG keeps pointing at the primary — the pod can change, the name doesn't. `.databases.svc` reaches it from another namespace.
 
 **Common mistake** — connecting to a pod IP: it changes at every restart.
 
 ### Do
-👀 `kubectl -n homelab get svc postgres-rw keycloak`; `kubectl -n homelab get endpointslices -l kubernetes.io/service-name=keycloak`.
+👀 `kubectl --context homelab -n databases get svc postgres-rw`; `kubectl --context homelab -n identity get endpointslices -l kubernetes.io/service-name=keycloak`.
 
 ### Check
 1. A pod is `Running` but `0/1` Ready. Does its Service send it traffic?
@@ -173,38 +176,33 @@ PGRST_DB_URI: host=postgres-rw port=5432 dbname=homelab user=postgrest password=
 ### Learn
 **Definitions**
 - **ConfigMap / Secret** — key-value objects mounted as files or env variables; Secrets are base64-encoded, encrypted at rest only if the cluster does it (k3s here) ([[ConfigMap and Secret]]).
-- **PersistentVolumeClaim** — a request for storage; k3s' local-path provisioner makes a folder per claim ([[Volumes]]).
-- **hostPath / emptyDir** — a node folder / scratch space for the pod's life.
-- **Reloader** — restarts pods when a Secret they use changes.
+- **PersistentVolumeClaim** — a request for storage; k3s' local-path provisioner makes a folder per claim on the node ([[Volumes]]).
+- **emptyDir** — scratch space for the pod's life; the app chart's `writablePaths` uses it beside a read-only root filesystem.
+- **ExternalSecret** — asks External Secrets to copy keys from OpenBao into a Secret, and keeps it current ([[OpenBao and External Secrets]]).
+- **Reloader** — restarts pods when a ConfigMap or Secret they use changes.
 
 **How it works**
-The chart turns `configFiles:` into ConfigMaps (and a checksum annotation on the pod), `secretEnv:` into env variables read from Secrets, `persistence:` into claims kept across uninstalls.
+Values become env variables. Each registry entry adds Secrets as `envFrom`: `<app>-postgres` for a database, `<app>-kafka` for Kafka, `<app>-oidc` for a client, `<app>-secrets` for its own keys. External Secrets writes each one from OpenBao and refreshes it every 15 minutes; Reloader rolls the Deployment when one changes.
 
-**Example from our projects** — Keycloak's values (excerpt):
-```yaml
-secretEnv:
-  KC_DB_PASSWORD: { secret: pg-role-keycloak, key: password }
-configFiles:
-  sync:
-    mountPath: /opt/keycloak/sync
-    files:
-      sync.sh: |
-        {{- readFile "sync.sh" | nindent 8 }}
+**Example from our projects** — how the app chart picks the Secrets (`charts/app/templates/_helpers.tpl`, excerpt):
+```text
+{{- if $root.Values.global.app.database }}{{ $envFrom = append $envFrom (printf "%s-postgres" $name) }}{{ end }}
+{{- if $root.Values.global.app.kafka }}{{ $envFrom = append $envFrom (printf "%s-kafka" $name) }}{{ end }}
+{{- if $root.Values.global.app.client }}{{ $envFrom = append $envFrom (printf "%s-oidc" $name) }}{{ end }}
 ```
-1. `secretEnv` — the password never appears in values or git: the pod reads key `password` of Secret `pg-role-keycloak`.
-2. `configFiles` — `sync.sh` from git becomes a file in the pod; edit it → checksum changes → new pod.
-3. `readFile … | nindent 8` — helmfile's template pulls the file in, indented into the YAML ([[YAML and templating]]).
+1. The registry decides: `database: true` in `gitops/values.yaml` is all an app needs to receive its connection settings.
+2. No password ever appears in values or git: the pod reads the Secret, which External Secrets wrote from OpenBao.
 
-**Common mistake** — a new Secret added to a release but not created: the pod sits in `CreateContainerConfigError`. `make secrets` creates what's missing.
+**Common mistake** — a key the app needs but nobody stored in OpenBao: the ExternalSecret reports `SecretSyncedError`, and the pod sits in `CreateContainerConfigError`. `make secret-set` stores it ([[Homelab - Manage secrets]]).
 
 ### Do
-1. 👀 `kubectl -n homelab get configmap | head`; `make secrets-list`.
-2. 👀 `kubectl -n homelab get pvc`; `sudo ls /var/lib/rancher/k3s/storage/ | head`.
+1. 👀 `kubectl --context homelab -n apps get externalsecrets` → every one `SecretSynced`.
+2. 👀 `kubectl --context homelab get pvc -A`; on the worker, `ls /var/lib/rancher/k3s/storage/ | head`.
 
 ### Check
-1. You change the Caddyfile and apply. Why does Caddy restart, when Kubernetes doesn't restart pods on ConfigMap changes?
+1. You rotate an app's secret in OpenBao. How does the app pick it up, and how long can it take?
 > [!success]- Answer
-> The chart puts a checksum of the config files in a pod-template annotation; a changed file changes the template, so the Deployment rolls out a new pod.
+> External Secrets rewrites the Secret at its next refresh, within 15 minutes; Reloader sees the Secret change and rolls the Deployment, so new pods start with the new value.
 
 ## 6. Health and tasks · ~1.5 h
 
@@ -214,29 +212,36 @@ configFiles:
 - **Job / CronJob** — runs to completion / on a schedule; Helm **hooks** run Jobs on deploy ([[Jobs and CronJobs]]).
 
 **How it works**
-Readiness gates traffic (and helmfile's wait); liveness restarts; startup holds the other two off until the app has started.
+Readiness gates traffic (and Argo CD's health); liveness restarts; startup holds the other two off until the app has started.
 
-**Example from our projects** — Keycloak's probes:
+**Example from our projects** — the app chart's defaults, which every app inherits (`charts/app/values.yaml`):
 ```yaml
 probes:
   startup:
-    httpGet: { path: /health/started, port: management }
+    httpGet:
+      path: /actuator/health
+      port: http
     periodSeconds: 5
-    failureThreshold: 60
+    failureThreshold: 36
   readiness:
-    httpGet: { path: /health/ready, port: management }
+    httpGet:
+      path: /actuator/health/readiness
+      port: http
     periodSeconds: 10
   liveness:
-    httpGet: { path: /health/live, port: management }
+    httpGet:
+      path: /actuator/health/liveness
+      port: http
     periodSeconds: 20
     failureThreshold: 6
 ```
-Startup allows 60 × 5 s = 5 minutes to boot (Keycloak is slow); then readiness every 10 s; liveness restarts it only after 6 × 20 s = 2 minutes of failures.
+Startup allows 36 × 5 s = 3 minutes to boot; then readiness every 10 s; liveness restarts it only after 6 × 20 s = 2 minutes of failures.
 
 **Common mistake** — a liveness probe that checks the database: a database blip restarts every app at once.
 
 ### Do
-1. 👀 `kubectl -n homelab get jobs,cronjobs`; `kubectl -n homelab logs job/keycloak-sync | tail -5` → `keycloak sync done`.
+1. 👀 `kubectl --context homelab -n apps get jobs,cronjobs` → the last `<app>-migrations` Jobs and the scheduled ones.
+2. 👀 `kubectl --context homelab -n apps logs job/tasker-service-migrations | tail -5` → the migrations applied, or none pending.
 
 ### Check
 1. Why should liveness never check a dependency?

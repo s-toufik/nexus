@@ -4,7 +4,7 @@ track: Platform
 time: ~9 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Path - Data
@@ -16,201 +16,221 @@ updated: 2026-12-11
 ## Principles → projects
 | Principle | Where it lives in our projects |
 |---|---|
-| One role per app, least privilege | PostgreSQL roles `postgrest`, `issues_web`, `tasker_service`, `keycloak`, `mcp` |
-| Authorisation in the database | RLS on `issues.reports` |
-| A REST API from a schema | PostgREST over `issues` |
-| Versioned schema changes | dbmate migrations `001`, `002`, … |
-| Documents vs relations | MongoDB for the agent's conversations, PostgreSQL for Tasker's tasks and runs |
-| An event log | Kafka, KRaft, 7 days |
-| Backups you have restored | nightly `pg_dump` / `mongodump` CronJobs |
+| One database and one role per app | the apps registry's `database: true` → CloudNativePG's managed roles and `Database` objects |
+| Least privilege for readers | the role `mcp`: `pg_read_all_data`, for the PostgreSQL MCP server |
+| Authorisation in the domain | portal-service's `IssueAccess`: who sees and triages which issue |
+| Versioned schema changes | `pycraftcore-migrate`, files `001_…sql`, a `PreSync` Job per app |
+| Documents inside a relational database | `jsonb`: the agent's checkpoints, Kitchen's recipe versions |
+| An event log with per-app rights | Strimzi Kafka; one SCRAM user and its ACLs per app |
+| Backups you have restored | Barman Cloud: continuous WAL and a daily base backup, to Garage on both servers |
 
 ## Warm-up (optional, from the paths before)
 1. Why is PostgreSQL run by an operator rather than a plain StatefulSet?
 > [!success]- Answer
-> The operator knows how to operate it: roles, passwords, TLS, failover, backups — reconciled from a declared `Cluster` object.
+> The operator knows how to operate it: roles, passwords, failover, backups and restores — reconciled from a declared `Cluster` object.
 
 ## 1. Roles and privileges · ~2 h
 
 ### Learn
 **Definitions**
 - **Role** — PostgreSQL's user *and* group concept; `LOGIN` roles can connect ([[PostgreSQL roles and privileges]]).
-- **Privilege** — a right on an object: `USAGE` on a schema, `SELECT/INSERT/UPDATE/DELETE` on a table, `EXECUTE` on a function.
-- **Membership / INHERIT** — a role can be granted another; with `NOINHERIT` it must `SET ROLE` to use the granted rights.
-- **Owner** — the role that created an object; can do anything to it.
-- **Predefined roles** — `pg_read_all_data`, `pg_write_all_data` (rows only, no schema changes).
+- **Privilege** — a right on an object: `CONNECT` on a database, `USAGE` on a schema, `SELECT/INSERT/UPDATE/DELETE` on a table.
+- **Membership** — a role can be granted another and use its rights.
+- **Owner** — the role that owns an object; can do anything to it.
+- **Predefined roles** — `pg_read_all_data` (read every table), `pg_monitor` (read the statistics views).
 
 **How it works**
-CloudNativePG creates and keeps the roles declared in `repository/postgres/values.yaml.gotmpl`, with passwords from `basic-auth` Secrets; migrations grant table rights.
+The `postgres` chart reads the apps registry. Every app with `database: true` becomes a **consumer**: a login role and a database it owns, both named after the app with underscores. The chart generates each password into OpenBao; CloudNativePG keeps the roles as declared ([[Homelab data]]).
 
-**Example from our projects** — the roles (`repository/postgres/values.yaml.gotmpl`):
+**Example from our projects** — the managed roles (`gitops/local/postgres/templates/cluster.yaml`, excerpt) and the extra consumers (`gitops/local/postgres/values.yaml`, excerpt):
+```text
+managed:
+  roles:
+    {{- range $consumers }}
+    - name: {{ .name | replace "-" "_" }}
+      ensure: present
+      login: true
+      passwordSecret:
+        name: role-{{ .name }}
+    {{- end }}
+```
 ```yaml
-roles:
-  - name: issues_web
-    login: false
-  - name: postgrest
-    login: true
-    inherit: false
-    inRoles: [issues_web]
-    passwordSecret: { name: pg-role-postgrest }
+databases:
+  - name: keycloak
+    namespace: identity
   - name: mcp
-    login: true
-    inRoles: [pg_read_all_data{{ if .Values.mcp.postgres.write }}, pg_write_all_data{{ end }}]
-    passwordSecret: { name: pg-role-mcp }
-  - name: tasker_service
-    login: true
-    passwordSecret: { name: pg-role-tasker-service }
+    namespace: llm
+    connectTo: kitchen_atelier
+    inRoles:
+      - pg_read_all_data
+      - pg_monitor
 ```
-and the grants (`repository/db-migrate/migrations/007_create_issues_schema.sql`, excerpt):
-```sql
-REVOKE ALL ON SCHEMA issues FROM PUBLIC;
-GRANT USAGE ON SCHEMA issues TO issues_web;
-GRANT SELECT, INSERT, UPDATE ON issues.reports TO issues_web;
-```
-1. `issues_web` can't log in: it's a set of rights PostgREST *becomes*.
-2. `postgrest` logs in with nothing (`inherit: false`) and switches to `issues_web` per request.
-3. `mcp` reads everything (and writes rows only when the switch says so).
-4. `tasker_service` is an ordinary app role: it logs in as itself and gets rights on schema `tasker` only (migration `014`); the app checks who may see what ([[Tasker]]).
-5. `REVOKE … FROM PUBLIC` — by default every role could use a new schema's objects; we close it.
+1. `tasker-service` becomes the role `tasker_service`, owner of the database `tasker_service`, and nothing else.
+2. `mcp` reads, never writes: the PostgreSQL MCP server, which agents use, gets read rights and statistics only.
+3. Every password lives in OpenBao and reaches the app as `<app>-postgres`; nobody types one.
 
-**Common mistake** — every app using the owner or `postgres`: one leaked password exposes everything.
+**Common mistake** — every app using the owner of everything, or `postgres`: one leaked password exposes all the data.
 
 ### Do
-1. 👀 `make psql`, `\du`, `\dn+ issues`.
-2. 👀 `SELECT rolname, rolinherit FROM pg_roles WHERE rolname IN ('postgrest','issues_web','mcp','tasker_service');`
+1. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -c '\l'` → one database per app, plus `keycloak`.
+2. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -c '\du'` → one login role per consumer; `mcp` member of `pg_read_all_data`.
 
 ### Check
-1. Why is `postgrest` `NOINHERIT`?
+1. A bug in kitchen-atelier runs `DROP TABLE` on the wrong name. What can it reach?
 > [!success]- Answer
-> It logs in with almost no rights and gains `issues_web`'s only when it switches role for a request: a leaked `postgrest` password alone can't read the issue reports.
+> Only what `kitchen_atelier` owns: its own database. Every other app's database belongs to another role, and kitchen-atelier's password can't connect as them.
 
-## 2. Row-level security · ~2 h
+## 2. Who may see which row · ~2 h
 
 ### Learn
 **Definitions**
-- **RLS** — table-level policies that filter rows per query ([[Row-level security]]).
-- **Policy** — `USING` (which rows are visible/updatable) and `WITH CHECK` (which rows may be written).
-- **FORCE ROW LEVEL SECURITY** — applies policies to the table owner too.
-- **Pre-request function** — PostgREST runs it before every request ([[PostgREST]]).
+- **Authorisation** — deciding what a known person may do; the token says who they are, the app decides the rest ([[Access tokens and resource servers]]).
+- **Domain rule** — a business rule in the app's domain layer, tested without a database ([[Hexagonal architecture]]).
+- **Row-level security (RLS)** — the same kind of rule written as database policies ([[Row-level security]]); an alternative we don't use today.
 
 **How it works**
 ```text
-Caddy: X-Gateway-Secret + Remote-User ─► PostgREST: SET ROLE issues_web; request.headers = {...}
-  ─► issues.check_request(): secret right? user present? ─► query ─► policy reporter = issues.current_username()
+token ─► BearerTokenMiddleware: valid, audience, role app:issues ─► Requester(principal, roles, groups)
+      ─► use case ─► IssueAccess.ensure_can_see(requester, issue) ─► repository: owner-filtered queries
 ```
+Every row an app writes carries its owner, taken from the token (`reporter_subject`, `owner`), never from the request body.
 
-**Example from our projects** — the identity function and the insert policy (migration `007`):
-```sql
-CREATE FUNCTION issues.current_username() RETURNS text LANGUAGE sql STABLE AS $$
-    SELECT nullif(current_setting('request.headers', true)::json ->> 'remote-user', '')
-$$;
+**Example from our projects** — portal-service's rule (`src/issues/domain/service/issue_access.py`, excerpt):
+```python
+def ensure_can_use(self, requester: Requester) -> None:
+    if self.required_role not in requester.roles:
+        raise IssueAccessDenied(f"The role {self.required_role} is required")
 
-ALTER TABLE issues.reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE issues.reports FORCE ROW LEVEL SECURITY;
-CREATE POLICY reports_insert_own ON issues.reports
-    FOR INSERT TO issues_web
-    WITH CHECK (reporter = issues.current_username());
-CREATE POLICY reports_admin_select ON issues.reports
-    FOR SELECT TO issues_web
-    USING (true);
+def sees_every_issue(self, requester: Requester) -> bool:
+    return self.admin_group in requester.groups
+
+def ensure_can_see(self, requester: Requester, issue: Issue) -> None:
+    self.ensure_can_use(requester)
+    if not (self.sees_every_issue(requester) or issue.reported_by(requester)):
+        raise IssueAccessDenied("This issue belongs to someone else")
 ```
-1. `current_setting('request.headers', true)` — PostgREST puts the HTTP headers in a setting; `true` = NULL if absent.
-2. `WITH CHECK` refuses a report filed under someone else's name; `reporter` defaults to the current user, so the UI never sends it.
-3. `USING (true)` lets `issues_web` read every report: listing is kept to admins by Caddy (`admin_only`), not by the database. RLS and the gateway share the job.
+1. The role opens the feature; the group `homelab-admins` sees every issue and triages.
+2. Anyone else sees only what they reported.
+3. The rule is plain Python: its tests need no database and no token.
 
-**Common mistake** — RLS without `FORCE`: the table owner (who runs migrations) bypasses it — fine for migrations, a hole if an app connects as the owner.
+**Common mistake** — taking the owner from the request body (`{"reporter": "alice"}`): anyone could file or read under someone else's name. The owner always comes from the verified token.
 
-### Do (in `make psql`)
-1. 👀 `SET ROLE issues_web; INSERT INTO issues.reports (reporter, title, description) VALUES ('alice', 't', 'd'); RESET ROLE;` → `new row violates row-level security policy for table "reports"`.
-2. 👀 `SET ROLE issues_web; SELECT count(*) FROM issues.reports; RESET ROLE;` → every report: the select policy lets it read them all.
+### Do
+1. 👀 In portal-service: read `IssueAccess` and its tests; find where the use case calls it.
+2. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -d portal_service -c '\d issues.issue'` → `reporter_subject`, not null.
 
 ### Check
-1. Why is the insert as `issues_web` refused in psql?
+1. When would RLS be the better tool than a domain rule?
 > [!success]- Answer
-> No request headers in psql, so `current_username()` is NULL, and `'alice' = NULL` is not true: the `WITH CHECK` refuses the row. `postgres` is a superuser and bypasses RLS.
-
-2. Someone calls PostgREST's pod directly with `Remote-User: alice`. What stops them?
-> [!success]- Answer
-> `check_request()` requires `X-Gateway-Secret` to match the secret only Caddy holds → 403; and Caddy strips `Remote-User` from clients.
+> When several programs reach the same tables with their own credentials, so no single app sees every query: the database is then the only place every access passes. Here each database has exactly one app, so the rule lives where it can be read and tested with the rest of the domain.
 
 ## 3. Changing the schema · ~1 h
 
 ### Learn
 **Definitions**
 - **Migration** — a versioned SQL file with `-- migrate:up` and `-- migrate:down` ([[Database migrations]]).
-- **dbmate** — applies pending files in order, recording them in `schema_migrations`.
-- **Schema cache** — PostgREST's view of the tables; reloaded by `NOTIFY pgrst, 'reload schema'`.
+- **`pycraftcore-migrate`** — applies pending files in order inside a transaction each, records them in `public.schema_migrations`, and holds an advisory lock so two runs never overlap.
+- **PreSync hook** — a Job Argo CD runs before the rest of a sync; if it fails, the sync stops.
 
-**How it works** — the `db-migrate` release is jobs-only: on each deploy a Job runs `dbmate --wait migrate` with the files mounted from git.
+**How it works** — each app ships its `migrations/` folder in its image. Its chart renders a `<app>-migrations` Job as a `PreSync` hook, so the schema changes before the new pods start, and a failure leaves the old version running.
 
-**Example from our projects** — `repository/db-migrate/values.yaml.gotmpl` mounts every migration file:
+**Example from our projects** — tasker-service's `devops/helm/values.yml` (excerpt), and the hook in the app chart (`charts/app/templates/migrations.yaml`, excerpt):
 ```yaml
-configFiles:
-  migrations:
-    mountPath: /db/migrations
-    files:
-{{- range $path := readDir "migrations" }}
-      {{ base $path }}: |
-        {{- readFile $path | nindent 8 }}
-{{- end }}
+migrations:
+  command:
+    - pycraftcore-migrate
+    - /app/migrations
+```
+```yaml
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 ```
 
 **Common mistake** — editing an applied migration: it never runs again, so databases diverge. Write a new one.
 
 ### Do
-👀 `make migrate-status` → five `[X]`; read `003_create_auth_functions.sql`.
+1. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -d tasker_service -c 'SELECT * FROM public.schema_migrations'` → the applied versions.
+2. 👀 `kubectl --context homelab -n apps get jobs` → the last `<app>-migrations` Jobs, `Complete`.
 
 ## 4. Documents and events · ~1.5 h
 
 ### Learn
 **Definitions**
-- **Document database** — JSON-like documents in collections, flexible fields ([[MongoDB]]).
+- **`jsonb`** — a PostgreSQL column holding a JSON document, indexable and queryable; [[MongoDB]] compares it with a document database.
 - **Topic / partition / offset / consumer group** — Kafka's log, its shards, a position in it, readers sharing the work ([[Kafka]]).
-- **Advertised listener** — the address Kafka tells clients to use.
+- **SCRAM** — a password mechanism where the password never crosses the wire.
+- **ACL** — which user may read or write which topic, and join which group.
 
-**Example from our projects** — Kafka's two listeners (`message-broker/kafka/values.yaml.gotmpl`):
+**How it works**
+Data that is read and written whole lives in `jsonb` next to the relational rows: one database, one backup, one transaction. Events between services go through Kafka, with one user per app holding exactly the rights its registry entry names.
+
+**Example from our projects** — notification-service's Kafka rights (`gitops/values.yaml`, excerpt) and what the `kafka` chart makes of them (`gitops/local/kafka/templates/users.yaml`, excerpt):
 ```yaml
-KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
-KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://<HOMELAB_DOMAIN>:9094
+notification-service:
+  kafka:
+    read:
+      - notifications
+    write:
+      - notifications.dlq
+    groups:
+      - notification-service
 ```
-Pods are told `kafka:9092`; tailnet devices `<HOMELAB_DOMAIN>:9094`. A client given the wrong one can't connect after its first request.
+```text
+{{- range .read }}
+- resource:
+    type: topic
+    name: {{ . }}
+    patternType: literal
+  operations: [Read, Describe]
+{{- end }}
+```
+The app reads `notifications`, writes only its dead-letter topic, and can't touch any other topic.
 
-**Common mistake** — Kubernetes' `KAFKA_PORT=tcp://…` service variables read as Kafka settings → `enableServiceLinks: false`.
+**Common mistake** — one shared Kafka user for every app: any service could read any other's events, or write into a topic it doesn't own.
 
 ### Do
-👀 `make mongosh`: `show dbs`, `use agent_runtime`, `show collections`; `make topics`; `make groups`.
+1. 👀 `kubectl --context homelab -n kafka get kafkatopics,kafkausers`.
+2. 👀 `make kafka-consume TOPIC=notifications APP=notification-service` → the last notifications, read as that app.
 
 ### Check
-1. Why are conversations in MongoDB but Tasker's workflows in PostgreSQL?
+1. Why are the agent's conversations in PostgreSQL, when a checkpoint is a document?
 > [!success]- Answer
-> A conversation checkpoint is a self-contained, evolving document read and written whole by one service; Tasker's data is rows that relate (a run and its block results, a task and its runs) and are queried by owner, status and time, with transactions spanning a row and its outbox event.
+> A `jsonb` column holds the document as well as a document store would, and the conversation's other data (owner, title, times) is relational and queried by owner. One PostgreSQL means one backup, one restore and one set of credentials instead of two systems.
 
 ## 5. Getting it back · ~2 h
 
 ### Learn
 **Definitions**
-- **Logical backup** — a dump of contents (`pg_dump`, `mongodump`); **RPO** — how much you may lose; **RTO** — how long to recover; **3-2-1** — 3 copies, 2 media, 1 off-site ([[Backups and restores]]).
+- **Base backup** — a full copy of the database files; **WAL** — the log of every change since, archived continuously.
+- **Point-in-time recovery** — a base backup plus WAL replayed up to a chosen moment.
+- **RPO** — how much you may lose; **RTO** — how long to recover; **3-2-1** — 3 copies, 2 media, 1 off-site ([[Backups and restores]]).
 
-**Example from our projects** — the PostgreSQL backup CronJob's command (`repository/backups/values.yaml.gotmpl`, excerpt):
-```bash
-for db in homelab keycloak; do
-  pg_dump --format=custom --dbname="$db" --file="$dir/${db}_$stamp.dump.tmp"
-  mv "$dir/${db}_$stamp.dump.tmp" "$dir/${db}_$stamp.dump"
-done
-find "$dir" -name '*.dump' -mtime +"$KEEP_DAYS" -print -delete
+**How it works**
+CloudNativePG's Barman Cloud plugin archives WAL as it's written and takes a base backup daily at 03:00, to the `postgres` bucket in Garage; Garage keeps the bucket on both servers. A restore bootstraps a new `Cluster` from the bucket ([[Homelab - Back up and restore#3. Restore PostgreSQL]]).
+
+**Example from our projects** — the restore settings of the `postgres` chart (`gitops/local/postgres/values.yaml`, the shape you set during a restore):
+```yaml
+backup:
+  serverName: <new folder>
+restore:
+  enabled: true
+  serverName: <folder>
+  backupID: "<ID>"
 ```
-Write to `.tmp`, rename when complete (a half-written dump never looks finished), delete dumps older than 14 days.
+A restored cluster writes to a new folder: archiving over the WAL it came from would mix two histories, so the chart refuses the same name twice.
 
 **Common mistake** — never testing a restore. A backup you haven't restored is a hope.
 
-### Do ✋ (a scratch database)
-1. `make backups` → last night's `homelab_<date>.dump`.
-2. `make psql`, `CREATE DATABASE scratch;`, `\q`.
-3. `kubectl -n homelab exec -i "$(kubectl -n homelab get pod -l cnpg.io/cluster=postgres,cnpg.io/instanceRole=primary -o name)" -c postgres -- pg_restore -d scratch --no-owner < <(sudo cat /var/backups/homelab/postgres/homelab_<date>.dump)`.
-4. `make psql`, `\c scratch`, `SELECT count(*) FROM tasker.workflows;`. Undo: `\c homelab`, `DROP DATABASE scratch;`.
+### Do
+1. 👀 `kubectl --context homelab -n databases get backups` → one `completed` per day.
+2. 👀 `kubectl --context homelab -n databases get scheduledbackups` → the daily schedule, `0 0 3 * * *`.
+3. ✋ On a test cluster only, or during a planned window: follow [[Homelab - Back up and restore#3. Restore PostgreSQL]] to a `targetTime`, then check a table you changed after it.
 
 ### Check
 1. Our RPO and RTO, and what's missing from 3-2-1?
 > [!success]- Answer
-> RPO up to 24 h, RTO minutes per database; the backups are on the same disk — no off-site copy.
+> RPO: the WAL not yet archived, minutes at most. RTO: the time to bootstrap a new cluster from the bucket and replay WAL, tens of minutes. The backups sit on two disks in two machines, but both are at home: no off-site copy.
 
-**Milestone:** you can say where any piece of data lives, who can read it, and restore it — and you've done a restore. Deep dive: [[Homelab data]].
+**Milestone:** you can say where any piece of data lives, who can read it, how its schema changes, and how to restore it. Deep dive: [[Homelab data]].
