@@ -24,5 +24,5 @@ tags: [log, homelab, postgresql, cloudnativepg, backups]
 
 ## Next
 - [x] Merge `feature/postgres-restore` into develop.
-- [ ] Release homelab-infra 2.1.0 (develop → main).
+- [x] Release homelab-infra 2.1.0 (develop → main): `v2.1.0`, deployed by Argo CD.
 - [ ] Rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once, including the Argo CD pause.

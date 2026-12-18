@@ -18,4 +18,4 @@ tags: [log, homelab, keycloak]
 
 ## Next
 - [x] Merge `fix/user-add` into develop.
-- [ ] Release homelab-infra 2.1.0 (develop → main).
+- [x] Release homelab-infra 2.1.0 (develop → main): `v2.1.0`, deployed by Argo CD.
