@@ -16,6 +16,8 @@ updated: 2026-12-18
 
 ![[Homelab - Servers, cluster and placement.excalidraw]]
 
+![[Homelab - Components, data and delivery.excalidraw]]
+
 ## Why it exists
 - **To run your own projects** ([[Tasker]], [[Kitchen Atelier]], the agents, the [[Homelab UI]]) on infrastructure you own, built from the same blocks companies use.
 - **To learn by operating it.** Every piece is something a senior engineer is expected to understand: configuration management, GitOps, secret management, single sign-on, operator-run data services, an observability pipeline, a zero-trust network. Running them yourself is the fastest way to know them.
@@ -53,6 +55,7 @@ updated: 2026-12-18
 Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 
 ## Drawings
+- [[Homelab - Components, data and delivery.excalidraw]] — every component, the data it owns and uses, and how a change reaches it
 - [[Homelab - Servers, cluster and placement.excalidraw]]
 - [[Homelab - From a commit to the cluster.excalidraw]]
 - [[Homelab - Secrets from OpenBao to a pod.excalidraw]]
@@ -72,7 +75,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 ## Where it stands (2026-12-18)
 - **Running:** homelab-infra v2.0.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
 - **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
-- **Next:** release the `postgres` chart's restore switch (homelab-infra 2.1.0, on `feature/postgres-restore`); the app chart's default `global.cluster` and description still name the old layout; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** release the `postgres` chart's restore switch (homelab-infra 2.1.0, merged into develop); the app chart's default `global.cluster` and description still name the old layout; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].
