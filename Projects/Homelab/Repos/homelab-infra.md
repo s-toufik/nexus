@@ -2,44 +2,38 @@
 type: repository
 project: "[[Homelab]]"
 repo: https://github.com/s-toufik/homelab-infra
-language: YAML, Go templates, Bash
+language: YAML, Helm templates, Ansible, Python
 status: active
 tags: [repository, homelab]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # homelab-infra
 
-> The release train: every release on the server, its version, its settings and the config files it reads, plus the `make` commands and the guides to operate it.
+> Everything that builds and runs the [[Homelab]]: the Ansible roles for the servers, the gitops chart Argo CD deploys, the tailnet policy, and the workflows that release it.
 
 ## Layout
 | Path | What it holds |
 |---|---|
-| `helmfile.yaml.gotmpl` | Every release: chart, group label, `needs:`, hooks — [[helmfile]] |
-| `environments/versions.yaml` | Every chart, image and app version |
-| `environments/default.yaml` | Settings: timezone, LLM URL, retention, backups, MCP switches |
-| `environments/global.yaml.gotmpl` | `global.*` every release gets; validates `local.yaml` |
-| `environments/local.yaml` | This server's Tailscale name and IP — git-ignored, `make local` |
-| `<group>/<release>/values.yaml.gotmpl` | One release's settings, and its config files beside it |
-| `scripts/` | What `make` runs: `secrets.sh`, `validate.sh`, `verify.sh`, `users.sh`, `backups.sh`… |
-| `Makefile` | Every command (`make help`) |
-| `templates/myapi-a/` | A starting point for a new Python API |
-| `devops_guide.md`, `Q&A.md` | The operations guides; in the nexus, split into one note per job: [[Homelab guides]] |
-
-## The one rule
-Release `<release>` in group `<group>` → `<group>/<release>/values.yaml.gotmpl`. Config files next to it are pulled in with `readFile` and mounted through `configFiles:`; a checksum restarts the pod when they change.
+| `ansible/inventory/` | `hosts.example.yml` (the real `hosts.yml` is git-ignored), `group_vars/` for every server and per group |
+| `ansible/playbooks/` | `servers`, `bootstrap`, `openbao`, `pin` |
+| `ansible/roles/` | `base`, `firewall`, `power`, `tailscale`, `garage`, `k3s`, `cluster_bootstrap`, `openbao` |
+| `gitops/values.yaml` | the components, the apps registry, pod security |
+| `gitops/versions.yaml` | third-party charts and images, kept current by Renovate |
+| `gitops/values/` | one values file per third-party chart |
+| `gitops/local/` | the homelab's own charts: `namespaces`, `tailscale-config`, `secret-store`, `postgres`, `kafka`, `keycloak`, `observability`, `openbao-backup`, `llm`, `mcp`, `portal`, `lib` |
+| `gitops/releases/` | one version file per app chart |
+| `tailscale/policy.hujson` | the tailnet policy |
+| `tools/` | `render.py` renders everything as Argo CD would; `policy.py` checks the policy |
+| `.github/workflows/` | `check`, `release`, `promote` |
 
 ## How it runs
-Cloned on the server; every operation is `make <target>` there, as a user in `k3s-admin`. The `make` targets print their raw command in the guide, so you always know what really happens. See [[Homelab deployment]].
+- `make servers`, `make bootstrap` and `make openbao` from the Mac ([[Homelab - Build the homelab from zero]]).
+- From then on, Argo CD deploys the newest tag ([[Homelab deployment]]).
 
-## Scripts worth reading
-| Script | Teaches you |
-|---|---|
-| `secrets.sh` | Idempotent Secret creation, hidden prompts, stdin, base64 in manifests |
-| `validate.sh` | Pre-flight checks: tool versions, firewall, port clashes, every config checked by its own tool (`caddy validate`, `promtool check config`, `loki -verify-config`, `alloy fmt`), each run as a throwaway pod with the exact image version that will run it |
-| `verify.sh` | Post-deploy proof: HTTPS, sign-in redirects, data paths, NetworkPolicy fences tested from inside pods |
-| `users.sh` | Driving Keycloak's `kcadm.sh` inside its pod, passwords on stdin |
-| `_common.sh` | Shared helpers: `k` = kubectl in namespace `homelab`, reading `local.yaml`, finding the PostgreSQL primary |
+## How it's released
+- Pull requests to develop, then develop to main. The release workflow applies the tailnet policy, tags the `pyproject.toml` version or the next patch, and merges main back into develop.
+- Deployment pull requests from the Promote workflow are releases too.
 
 ## Knowledge it uses
-[[helmfile]], [[Helm]], [[Kubernetes]], [[Secrets management]], [[Reverse proxy]], [[Row-level security]], [[Database migrations]].
+- [[Ansible]], [[GitOps and Argo CD]], [[Helm]], [[OpenBao and External Secrets]], [[Tailscale Kubernetes operator]], [[CI with GitHub Actions]]

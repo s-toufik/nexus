@@ -13,7 +13,8 @@ updated: 2026-12-18
 
 ## 1. Use them
 1. In homelab-ui, open the agent panel → the supervisor answers and calls the specialists.
-2. List the models: `kubectl --context homelab -n llm exec deploy/llm -- wget -qO- http://127.0.0.1:8080/v1/models`
+2. Forward the router: `kubectl --context homelab -n llm port-forward svc/llm 8080:8080`
+3. List the models: `curl -s http://localhost:8080/v1/models`
 
 ## 2. Add a model
 1. Add it under `models:` in `gitops/local/llm/files/config.yml`, and to the `on-demand` group's members.

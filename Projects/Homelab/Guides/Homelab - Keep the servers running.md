@@ -22,9 +22,9 @@ updated: 2026-12-18
 6. Release the change ([[Homelab - Deploy a change]]).
 
 ## 2. Check the self-healing
-1. Watchdog and health check: `ssh root@<server>.<tailnet> systemctl status tailscale-health.timer` → active.
+1. Watchdog and health check: `ssh root@<server>.<tailnet> systemctl is-active tailscale-watchdog.timer` → `active`.
 2. Last reboot: `ssh root@<server>.<tailnet> uptime -s` → inside the group's window when an update needed it.
-3. Battery limit on a laptop: `ssh root@<worker>.<tailnet> cat /sys/class/power_supply/BAT0/charge_control_end_threshold` → `80`.
+3. Battery limit on a laptop: `ssh root@<worker>.<tailnet> 'cat /sys/class/power_supply/BAT*/charge_control_end_threshold'` → `80`. No such file: the firmware has no limit to set, so set it in the BIOS if it offers one.
 
 ## If it goes wrong
 - A node stays `NotReady` after an upgrade: `ssh root@<server>.<tailnet> journalctl -u k3s -n 100`.

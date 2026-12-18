@@ -4,39 +4,30 @@ project: "[[Homelab]]"
 repo: https://github.com/s-toufik/kube-charts
 language: Helm templates
 status: active
-tags: [repository, homelab, helm]
-updated: 2026-11-08
+tags: [repository, homelab]
+updated: 2026-12-18
 ---
 
 # kube-charts
 
-> The Helm charts everything runs on: `app` (any container), `pg-cluster` (a CloudNativePG PostgreSQL), and `homelab-lib` (helpers they share).
+> The `app` chart, the base of every homelab app's chart: one Deployment wired to what the app declares in the apps registry.
 
 ## Layout
 | Path | What it holds |
 |---|---|
-| `charts/app/values.yaml` | **The contract**: every key a service can set, with comments. Read this file first. |
-| `charts/app/values.schema.json` | JSON Schema: a typo in a values key fails the render instead of being ignored |
-| `charts/app/templates/` | `workload.yaml` (Deployment/StatefulSet), `resources.yaml` (Service, ConfigMaps, PVCs, NetworkPolicy, RBAC), `jobs.yaml`, `_pod.tpl` (the pod spec) |
-| `charts/app/ci/*-values.yaml` | Test values rendered by `make check` |
-| `charts/pg-cluster/` | A `Cluster` custom resource with roles and databases |
-| `charts/homelab-lib/` | Library chart: names, labels, image, env, secure defaults |
-| `.github/workflows/app-chart.yml` | Reusable workflow apps call on a tag: build the app's chart from `app` + its `values.yml` |
+| `charts/app/values.yaml` | the contract: every key and its default |
+| `charts/app/values.schema.json` | the schema every app's values are checked against |
+| `charts/app/templates/` | Deployment, Service, NetworkPolicy, ServiceMonitor, volumes, migrations Job, CronJobs |
+| `charts/app/ci/` | test values: minimal and full |
 
-## What the `app` chart gives every pod
-- `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false`, `capabilities: drop [ALL]` — merged under what a release sets ([[Pod security context]]).
-- No service-account token unless `rbac.rules` / `clusterRules` are set ([[RBAC]]).
-- `hostPort` only with `hostIP: global.hostIP` — the chart *refuses* to publish a port without the Tailscale address ([[hostPort and hostNetwork]]).
-- `TZ` from `global.timezone`; `enableServiceLinks: false`.
-- A config checksum annotation → pods restart when their config files change ([[ConfigMap and Secret]]).
-- `kind: Deployment | StatefulSet | None` (None = jobs only) ([[Deployment and StatefulSet]], [[Jobs and CronJobs]]).
-- `strategy: Recreate` when the pod has volumes or host ports.
-- `metrics:` → Prometheus scrape annotations.
-- `networkPolicy:` → raw ingress/egress rules; setting a direction denies everything else in it ([[NetworkPolicy]]).
-- `jobs:` → Helm post-install/post-upgrade hooks; `cronJobs:` → scheduled.
+## How it runs
+- An app's release workflow pulls `app` at the version in its `app-chart-version`, renames it after the app, merges the app's `devops/helm/values.yml`, and publishes `oci://ghcr.io/<owner>/charts/<app>`.
+- At deploy time, homelab-infra adds `global.site`, `global.cluster` and the app's registry entry. The chart turns them into environment variables (OpenTelemetry, OIDC, the required role, the root path) and `envFrom` the app's Secrets (`<app>-postgres`, `-kafka`, `-oidc`, `-secrets`).
+- Every pod is non-root, read-only, without capabilities or service account token, behind a NetworkPolicy.
 
 ## How it's released
-A chart's `version` bump in `Chart.yaml` on `main` → CI publishes it to `oci://ghcr.io/s-toufik/charts`. homelab-infra picks it in `versions.yaml` (`charts.app`).
+- Bump `version` in `charts/app/Chart.yaml`, run `make check`, merge to main: CI publishes the versions the registry doesn't have.
+- Then raise `app-chart-version` in each app and release it ([[Homelab - Change a chart]]).
 
 ## Knowledge it uses
-[[Helm]], [[Kubernetes]], [[Pod security context]], [[NetworkPolicy]], [[Operator]], [[CI with GitHub Actions]].
+- [[Helm]], [[Deployment and StatefulSet]], [[NetworkPolicy]], [[Pod security context]], [[Jobs and CronJobs]], [[OpenTelemetry]]

@@ -20,7 +20,7 @@ updated: 2026-12-18
 
 ## 3. When one fails
 1. The sync stops and the old version keeps running. Read the log, fix the migration in the app, release a new version.
-2. To run it again without a new version, sync the app again: `kubectl --context homelab -n argocd annotate application <app> argocd.argoproj.io/refresh=hard --overwrite`
+2. Argo CD retries the sync on its own, with a backoff of up to 5 minutes, so a migration that failed for a passing reason runs again.
 
 ## If it goes wrong
 - `CreateContainerConfigError` on the Job: the app's Secrets aren't there yet. See [[Homelab - Manage secrets]].

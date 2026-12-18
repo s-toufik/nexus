@@ -12,7 +12,7 @@ updated: 2026-12-18
 **Where:** `https://grafana.<tailnet>` · **All guides:** [[Homelab guides]]
 
 ## 1. Logs
-1. Explore, Loki: `{namespace="apps", app_kubernetes_io_name="<app>"}`
+1. Explore, Loki: `{namespace="apps", container="<app>"}`
 
 ## 2. Traces
 1. Explore, Tempo: search by service name `<app>`.

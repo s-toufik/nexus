@@ -19,7 +19,7 @@ Next: [[Homelab cluster and network]]
 |---|---|---|
 | Hardware | mini PC | laptop |
 | Inventory group | `control_plane` (exactly one host) | `workers` (one or more) |
-| Power profile | `minipc`: never sleeps | `laptop`: never sleeps, ignores the lid, charges to 80 % |
+| Power profile | `minipc`: never sleeps | `laptop`: never sleeps, ignores the lid, charges to 80 % if the firmware allows it |
 | Nightly reboot window | 04:00 | 04:30 |
 | Runs | the k3s server and etcd, delivery, secrets, observation | the k3s agent, data services, the apps |
 
@@ -40,7 +40,7 @@ They reboot half an hour apart, so the cluster never loses both at once. Both ru
 |---|---|
 | `base` | packages; UTC; unattended upgrades with a reboot inside the group's window; a 1 GB journal; kernel settings (`kernel.panic=10`, `panic_on_oops`, inotify limits); the software watchdog fed by [[systemd]]; no swap; the `internal0` interface |
 | `firewall` | [[Firewall and nftables]]: accept from `lo`, `tailscale0`, `cni0`, `flannel.1` and Tailscale's UDP port; drop the rest |
-| `power` | masks every sleep target; for a laptop, ignores the lid and caps the battery at 80 % |
+| `power` | masks every sleep target; for a laptop, ignores the lid and caps the battery at 80 % through `charge_control_end_threshold`, when the firmware exposes it; otherwise the BIOS must do it |
 | `tailscale` | Tailscale SSH and auto-update; `tailscaled` always restarts; a health check every 2 minutes that restarts it and reboots as a last resort; OpenSSH off; records the node's Tailscale address for the next roles |
 | `garage` | Garage S3 as a systemd service; all nodes in one layout with replication factor 2; one bucket and one key per consumer |
 | `k3s` | the k3s binary checked against its release checksum; its config, policies and service; the node `Ready` before the play ends |

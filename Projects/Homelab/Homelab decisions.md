@@ -2,121 +2,93 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
 
-## 2026-12-08 — Tasker leaves PostgREST for services of its own
-- **Updated (2026-12-11):** one tasker-service instead of tasker-api and tasker-executor; notifications on Slack and email.
-- **Context:** Tasker stored workflows through PostgREST with row-level security and ran graphs in the browser. Server-side runs, schedules, an agent block and notifications need code that runs somewhere: a schema can store rows, not run a scheduler or talk to Kafka.
-- **Decision:** [[Tasker]] (tasker-service) and [[Notification service]] join the `apps` group. Migration `013` drops Tasker's RLS policies, its gateway functions and `tasker_web`; `014` converts the saved blocks to cards and adds schedules, runs, run steps and the outbox under a `tasker_service` login role; `015` creates the `notification` schema for `notification_service`. Caddy sends `/api/tasker` to tasker-service (admin paths `admin_only`) and `/api/notifications` to notification-service, each with its own gateway secret. The Tasker PostgREST release is uninstalled; `postgrest-issues` stays.
-- **Why:** the access rule (owner or admin) is easier to express and test in a service than in policies, and the services need the rows anyway. PostgREST keeps doing what it does well: plain CRUD for the issue reports.
-- **Alternatives:** keep PostgREST for storage and add a separate runner (two ways into the same tables, two places for the access rule); an API and a separate executor joined by Kafka, first built and then folded into one service before any deploy ([[Tasker decisions]]).
-- **Consequences:** `mcp` (the agent's SQL tools) can read Tasker's tables now that RLS is gone, so the full `postgres_*` set stays limited to the `analysis` scope (kitchen only gets aliases fixed to its own tables). The move needs a once-only sequence on the server (DevOps guide, "Move Tasker from PostgREST to tasker-service (once)"). Workflows keep their rows; their JavaScript code blocks must be rewritten in Python.
+## 2026-12-18 — k3s v1.37.4 for the AppArmor fix
+- **Context:** On Ubuntu 26.04, `kernel.apparmor_restrict_unprivileged_unconfined=1` turns runc's profile change into a stack, `cri-containerd.apparmor.d//&unconfined`. containerd's default profile allowed signals only to its exact label, so processes in one container couldn't signal each other. PostgreSQL could not stop its own server and crash-looped.
+- **Decision:** Run k3s v1.37.4, whose containerd 2.3.8 allows signals and ptrace to the stacked label. Reboot each node after the upgrade.
+- **Why:** It fixes the cause, where the responsibility is: the runtime's profile. containerd keeps a profile that is already loaded, so the reboot makes the kernel load the new one.
+- **Alternatives:** turning the restriction off with the sysctl (weakens a host protection for every process); running PostgreSQL `unconfined` (removes AppArmor from the container that holds the data); loading our own copy of the profile (a patch to maintain against every containerd release).
+- **Consequences:** k3s upgrades are a guide of their own, with a reboot. [[AppArmor]] explains the mechanism.
 
-## 2026-12-05 — Alloy is the one collector
-- **Context:** three collectors ran side by side: the OTel Collector (the apps' OTLP), kafka-exporter (Kafka's metrics) and Alloy (the server, containers, pod logs). Three images to upgrade, three configs, two more Prometheus targets, and Prometheus scraped the LLM twice (a static target and llm-sd's).
-- **Decision:** Alloy receives the apps' OTLP (`otelcol.receiver.otlp` on `10.250.0.1:4317/4318` and the Tailscale address) and runs Kafka's exporter (`prometheus.exporter.kafka`, pushed as `job="kafka"`). The OTel Collector and kafka-exporter releases are gone. Apps set `OTEL_HOST: alloy`; behind a NetworkPolicy they reach it through `ipBlock 10.250.0.1/32`, because Alloy is on the host network. Each source is collected once, by Alloy or by Prometheus. Every store is on a persistent volume and deletes its own old data: Prometheus 30 days / 50 GB, Loki's compactor 30 days, Tempo 7 days; `make verify` checks each.
-- **Why:** Alloy contains the OTel Collector's components and the exporters, so one process does the job of three, with one config and one UI that shows the whole pipeline.
-- **Alternatives:** keep the OTel Collector for OTLP (a known, plain component, but two collectors to understand); the Kafka exporter as a sidecar of Kafka (still a separate image and target).
-- **Consequences:** Alloy needs Prometheus, Loki, Tempo and Kafka to start, and after a reboot restarts until Kafka answers. `:9308` is gone from the gateway. Alloy's memory limit went up to 1 GiB, and its `memory_limiter` drops OTLP data at 80% rather than letting it be killed. The chart copies `podAnnotations` to Jobs and CronJobs, so their logs aren't stored twice.
+## 2026-12-18 — Ingresses advertise in HTTP redirect mode
+- **Context:** Every Tailscale Service but Argo CD stayed at "0 hosts". In HTTPS-only mode, the proxy advertises a Service only once it holds a certificate. The certificate needs the name approved, and auto-approval happens only on advertise: a loop with no way out.
+- **Decision:** Every Ingress carries `tailscale.com/http-redirect: "true"` through the shared `lib.ingress` template. The proxy advertises at once, the policy approves by tag, and the certificate follows. Port 80 only redirects.
+- **Why:** No human step, and the same for every Ingress.
+- **Alternatives:** approving each Service by hand (a manual step on every rebuild); one proxy per Ingress without proxy groups (more devices, more pods).
+- **Consequences:** Port 80 is open to members, and only redirects. The policy grants 443 and 80 to `tag:k8s-ingress`.
 
-## 2026-12-05 — Scheduled jobs stay CronJobs
-- **Context:** kitchen-atelier's `refresh-ingredients` and `refresh-products` run as Kubernetes CronJobs. Celery with Kafka was considered.
-- **Decision:** keep CronJobs. `kubectl -n homelab create job --from=cronjob/<name> <name>-now` runs one on demand.
-- **Why:** the schedule is the cluster's, a run is a pod with its own logs and exit code, and nothing runs between runs. Celery needs a broker, a beat scheduler and workers that are always on; Kafka isn't a scheduler, and isn't a good Celery broker.
-- **Alternatives:** Celery (with Redis or RabbitMQ); arq or Dramatiq for jobs triggered by a user or an event, if that need comes.
-- **Consequences:** no new service. A job that must react to an event, not a clock, would be the moment to look again.
+## 2026-12-18 — One cluster on two servers
+- **Context:** The first rebuild had two clusters, hub and workloads, linked by Tailscale proxies: an API proxy, egress proxies and a telemetry intake. It needed per-cluster values, cross-cluster secrets and three kinds of proxy, and it was hard to understand.
+- **Decision:** One k3s cluster: the control plane is the k3s server, tainted, and runs delivery, secrets and observation. The worker joins as an agent and runs everything else. Placement is a toleration and a node selector.
+- **Why:** Same separation of duties, without anything to link: one Argo CD, one secret store, one API, one values file per component.
+- **Alternatives:** two clusters (kept the separation but doubled the moving parts); a single node (no separation: the observer dies with the observed).
+- **Consequences:** The control plane is a single point of failure for the API, CoreDNS and delivery. The worker can fail without losing observation.
 
-## 2026-11-19 — A PostgREST role's membership belongs in the chart, not a migration
-- **Context:** the Issues feature's `GET /api/issues/reports` failed every request with Postgres `42501` ("permission denied to set role \"issues_web\""), surfaced through PostgREST as a `401` and by homelab-ui as a generic "you don't have access" message. A migration (`007_create_issues_schema.sql`) granted `issues_web` to `postgrest` on creation; re-running an equivalent `GRANT` in a later migration (`010`) didn't fix it either — `pg_has_role('postgrest', 'issues_web', 'member')` kept coming back `false`.
-- **Decision:** `postgrest` is a CloudNativePG-managed role (`repository/postgres/values.yaml.gotmpl`, so CNPG can inject its password from a Secret), declared with `inRoles: [tasker_web]` — and CloudNativePG's managed-roles reconciler treats that list as the role's *complete* desired membership, revoking anything granted outside it on every reconcile. A migration's `GRANT issues_web TO postgrest` took effect for one reconcile cycle and was then silently reverted, over and over. The fix is declarative, not another grant: add `issues_web` (`login: false`, mirroring `tasker_web`) to the chart's `roles:` list and to `postgrest`'s `inRoles`, so CloudNativePG itself keeps granting it instead of fighting it.
-- **Why:** whichever system is declarative and reconciling wins against whichever is imperative and one-shot. The migration's grant was correct SQL that simply couldn't survive contact with a controller converging to a different declared state every few minutes.
-- **Consequences:** homelab-infra's `Q&A.md` — "How do I add another PostgREST role like tasker_web?" — now spells out both required edits (the migration *and* `postgrest`'s `inRoles`) so the next schema added behind PostgREST doesn't lose a day to the same silent revert. `make apply R=postgres` applies it.
+## 2026-12-18 — Pods reach the tailnet through their node
+- **Context:** Grafana, Argo CD and OpenBao must reach `keycloak.<tailnet>` for sign-in, and the probes must call every address.
+- **Decision:** CoreDNS forwards the tailnet zone to Tailscale's resolver, and the node's `tailscaled` carries the traffic as `tag:server`. The policy allows `tag:server` → `tag:k8s-ingress:443` and nothing else outside the cluster ports.
+- **Why:** No egress proxies or sidecars, and one rule in the policy.
+- **Alternatives:** egress proxy groups (more devices and Services to maintain); Tailscale sidecars in each pod (privileged containers everywhere).
+- **Consequences:** Every pod on a node shares the node's tailnet identity, so the policy must stay narrow.
 
-## 2026-11-15 — The gateway checks the page, not only the sign-in
-- **Decision:** every `/api/<tool>/` route also asks oauth2-proxy for the page's role (`(page_access)`, `allowed_groups=role:admin,role:<page>`), and `/api/people/` reaches Keycloak's admin API with the admin's own token; the `admin` role carries realm-management's `view-users`, `query-users`, `manage-users`. Page roles are listed once in `gateway/keycloak/pages.txt`.
-- **Why:** homelab-ui now hides pages per person ([[Homelab UI decisions]]); hiding must never be the only lock.
-- **Consequences:** a role given or taken counts at the next session refresh (at most 4 minutes); `make user-grant` / `make user-revoke` do it from the terminal.
+## 2026-12-17 — OpenBao is the only home of secrets
+- **Context:** Secrets used to come from values files on the Mac and live only in Kubernetes Secrets: no audit, no rotation, no backup.
+- **Decision:** OpenBao on the control plane, with Raft storage, a static seal, a daily snapshot and an audit log. External Secrets copies paths into Kubernetes Secrets. The cluster generates every password it can and pushes it once; you give only outside credentials.
+- **Why:** One source of truth with policies, an audit trail and a backup; nothing secret in git or on the Mac.
+- **Alternatives:** SOPS or Sealed Secrets in git (encrypted, but no audit or rotation, and a key to protect anyway); HashiCorp Vault (same model, not open source); plain Secrets (no source of truth).
+- **Consequences:** OpenBao must be up for new Secrets, and its configuration is applied by `make openbao` because it must run first.
 
-## 2026-11-15 — One release per agent
-- **Context:** agent-runtime became one runtime for many agents ([[Agent runtime agents]]).
-- **Decision:** a release `agent-<name>` per agent, generated in `helmfile.yaml.gotmpl` from `agents:` in `environments/default.yaml`, each with its own `apps/agent-<name>/values.yaml.gotmpl` (`AGENT`, its MongoDB database `agent_<name>`, its tasks table `tasks_<name>`). The entry agent (the orchestrator, the supervisor since it replaced orchestrator and chat) keeps `:8000` and `/api/agent`, and gets every agent's URL; the gateway adds `/api/agents/<name>/`; the toolbox admits pods labelled `homelab.io/role: agent`. The old `agent-runtime` release is `installed: false`.
-- **Why:** separate state, tools, restarts and logs per agent, and the same image for all.
-- **Alternatives:** one release with several containers (one restart takes all); one values file templated from the release's labels (fewer files, but helmfile can't be rendered on the Mac to check it).
-- **Consequences:** eight pods at 256–512 MiB each; adding an agent touches `agents:`, its values folder, the supervisor's values and the gateway pattern ([[Homelab - Run the LLM and agent]]).
+## 2026-12-17 — Argo CD follows the newest tag; a deployment is a one-file pull request
+- **Context:** Deployments ran `helmfile` from the Mac: nothing recorded what ran, and nothing healed drift.
+- **Decision:** The root Application follows `targetRevision: "*"`. Every merge to main is tagged. `make deploy` opens a pull request that changes only `gitops/releases/<chart>.yaml` and merges itself.
+- **Why:** Every running state is a named version in git, drift heals itself, and two deployments never conflict.
+- **Alternatives:** Argo CD on the main branch (a moving target); Argo CD Image Updater (writes back to git outside review); one shared versions file (every deployment conflicted with the next).
+- **Consequences:** A deployment makes a homelab-infra patch release. `make pin` exists to try a branch.
 
-## 2026-11-08 — MCP servers' write access is a deployment switch
-- **Context:** the agent can use Grafana, MongoDB and PostgreSQL through their MCP servers. Writing is useful sometimes, dangerous always.
-- **Decision:** one switch per server, `mcp.<server>.write` (default `false`), that sets both the server's mode flag and its database account's rights.
-- **Why:** two independent locks; a bug in one doesn't open the other. Changing it needs a commit, so it's deliberate and visible in history.
-- **Alternatives:** read-only forever (too limiting); write always on (one prompt injection away from damage); a runtime toggle in the UI (invisible, easy to forget on).
-- **Consequences:** turning write on is a deploy and a toolbox restart.
+## 2026-12-17 — Ansible configures the servers
+- **Context:** The old server was set up by following a long guide by hand.
+- **Decision:** Roles `base`, `firewall`, `power`, `tailscale`, `garage` and `k3s`, run from the Mac over Tailscale SSH; `make servers`.
+- **Why:** Repeatable, reviewable, and a new or rebuilt server is one command.
+- **Alternatives:** the guide by hand (drifts, forgets steps); cloud-init only (runs once, can't converge later).
+- **Consequences:** Every server change goes through a role.
 
-## 2026-11-07 — Headlamp for admins, through kube-api
-- **Context:** a full Kubernetes dashboard was wanted; Kubernetes Dashboard was retired in January 2026.
-- **Decision:** Headlamp on `:4466`, admins only, pointed at `kube-api` (a `kubectl proxy` with cluster-admin) — no token of its own.
-- **Why:** one place holds the admin credentials, fenced by NetworkPolicy and the `admin` role at Caddy.
-- **Alternatives:** Headlamp with its own service-account token (a second copy of admin power); only homelab-ui's own Kubernetes page (less complete).
+## 2026-12-17 — Tailnet-only exposure through the Tailscale operator
+- **Context:** A gateway (Caddy with oauth2-proxy) published every tool on one domain, with a forward-auth check in front.
+- **Decision:** Each Ingress becomes a Tailscale Service with its own certificate. Keycloak signs people in, and each app checks the token's audience and role itself.
+- **Why:** No public surface, no gateway to maintain, and authorisation sits next to the code it protects.
+- **Alternatives:** Caddy and oauth2-proxy (a gateway and a session layer to maintain); a public tunnel (an internet surface).
+- **Consequences:** Only tailnet members can reach anything, so an account needs a tailnet device and a Keycloak account.
 
-## 2026-11-07 — Rebuild every tool UI natively in homelab-ui
-- **Context:** Grafana, Kafka UI etc. each have their own look; iframes can't share the theme or the assistant panel.
-- **Decision:** homelab-ui calls the tools' APIs through Caddy's `/api/<tool>/*` routes (path-allow-listed) and draws its own pages; the original UIs stay on their ports.
-- **Why:** one coherent control center with the agent beside every page.
-- **Consequences:** Caddy grew one allow-listed route per tool API; writes need `X-Homelab-Request` and sometimes `admin`.
+## 2026-12-17 — PostgreSQL only
+- **Context:** MongoDB held the agents' conversations, PostgREST served Tasker, and both needed their own operations.
+- **Decision:** PostgreSQL for every service, one database and role per consumer. MongoDB and PostgREST are gone.
+- **Why:** One database engine to back up, monitor and secure.
+- **Alternatives:** keeping MongoDB for documents (JSONB covers the need).
+- **Consequences:** The agents store their history in PostgreSQL.
 
-## 2026-11-06 — One folder per release, grouped
-- **Decision:** `<group>/<release>/values.yaml.gotmpl` with the config files it reads beside it; groups `platform`, `repository`, `message-broker`, `observability`, `gateway`, `llm`, `apps` — also helmfile labels (`make apply G=…`).
-- **Why:** one rule to find any file; groups map to how you think about the system.
-- **Alternatives:** a flat list (hard to navigate at 30 releases), an `ai` group (rejected: `apps` is only *your* apps).
+## 2026-12-17 — Garage on the hosts holds the backups
+- **Context:** Backups must outlive the cluster, and etcd snapshots need S3 before the cluster exists.
+- **Decision:** Garage runs as a systemd service on every server, replication factor 2, one bucket and key per consumer, reached on a node-local address.
+- **Why:** Every backup exists on both disks and survives a lost cluster.
+- **Alternatives:** MinIO in the cluster (dies with it); a cloud bucket (cost, and data leaves home).
+- **Consequences:** Off-site copies are not covered yet.
 
-## 2026-11-03 — MongoDB pinned to 7.0
-- **Context:** MongoDB 8 refuses to start on Linux 6.19–7.0.13; the server runs 7.0.0.
-- **Decision:** 7.0.x until the kernel or MongoDB changes.
-- **Lesson:** upgrades have platform requirements; read release notes.
+## 2026-12-17 — Keep main and develop
+- **Context:** Changes need a place to stack up and be tried before a release.
+- **Decision:** `feature/` and `fix/` branches go into develop; develop goes to main. A `vX.Y.Z-snapshot.N` tag on develop is a snapshot; `vX.Y.Z` on main is a release, deployed automatically.
+- **Why:** Releases stay deliberate, and snapshots can still be deployed on purpose.
+- **Alternatives:** trunk-based development (turned down: don't propose it again).
+- **Consequences:** CI rejects a release tag on develop and a snapshot tag on main.
 
-## 2026-10-30 — Greenfield on Kubernetes, no Docker Compose
-- **Context:** the homelab ran on Docker Compose.
-- **Decision:** stop Compose, rebuild on k3s with Helm and helmfile, no coexistence, no data migration; Docker removed from the server.
-- **Why:** declarative desired state, self-healing, probes, NetworkPolicies, RBAC, operators (CloudNativePG), and the same skills as in companies.
-- **Alternatives:** keep Compose (simpler, but no policies, no operators, manual ordering); full Kubernetes with kubeadm (heavy for one node); Nomad (smaller ecosystem).
-- **Consequences:** more concepts to learn — that's the point.
-
-## 2026-10-30 — k3s, pinned, without Traefik and ServiceLB
-- **Why k3s:** a certified Kubernetes in one binary, low memory, built-in containerd, local-path storage, CoreDNS, metrics-server.
-- **Why without Traefik:** Caddy stays the gateway — it handles Tailscale certificates natively and `forward_auth` simply.
-- **Why without ServiceLB:** ports are published with `hostPort` on the Tailscale address instead of `LoadBalancer` Services that would bind every address.
-- **Alternatives:** minikube / kind (dev tools, not for always-on), MicroK8s (snap-based), kubeadm (more to maintain).
-
-## 2026-10-30 — One generic `app` chart for everything
-- **Decision:** kube-charts' `app` chart runs every service; each release only sets what differs.
-- **Why:** secure defaults in one place; a fix there fixes all; values files read alike.
-- **Alternatives:** upstream charts per service (Bitnami etc.: each with its own conventions, often more than needed; Bitnami's free images also changed terms in 2025); a chart per app (duplication).
-- **Exceptions:** CloudNativePG and Reloader (public charts are the right tool).
-
-## 2026-10-30 — App release = git tag; image and chart share the version
-- **Decision:** `vX.Y.Z` on an app → image `toufik142/<app>:X.Y.Z` and chart `ghcr.io/s-toufik/charts/<app>:X.Y.Z`; the app's `devops/helm/values.yml` is baked into its chart. The server picks a version in `versions.yaml`.
-- **Why:** one number = one release; rollback is one command; the app owns how it runs, the server only adds what's local.
-- **Alternatives:** `latest` tags (no rollback, no idea what runs); GitOps controller (Argo CD, Flux) — more moving parts for one server, though it's the natural next step.
-
-## 2026-10-30 — CloudNativePG for PostgreSQL
-- **Why:** declarative roles and databases (replaces hand-written provisioning scripts), password reload, TLS, metrics, a path to replicas and backups to object storage.
-- **Alternatives:** a plain StatefulSet (you write the operations yourself), Bitnami chart.
-
-## 2026-10-30 — Secrets created on the server, never in git
-- **Decision:** `scripts/secrets.sh` with a `SPECS` list generates or prompts for every Secret; k3s encrypts them at rest; Reloader restarts pods on change.
-- **Why:** nothing secret in the repository, which is shareable; simple for one server.
-- **Alternatives:** SOPS / sealed-secrets (secrets in git, encrypted: good for teams and rebuilds), External Secrets with a vault (heavier).
-- **Consequences:** a rebuilt server gets *new* secrets; data restored from backup needs its passwords re-applied.
-
-## 2026-10-30 — Tailnet only, a fixed node IP
-- **Decision:** every published port binds to the Tailscale address; Kubernetes uses `10.250.0.1` on a dummy interface; nftables keeps Kubernetes' ports off the LAN.
-- **Why:** nothing exposed to the internet or the home network; Ethernet↔Wi-Fi failover doesn't break the cluster.
-- **Alternatives:** expose through a reverse tunnel (Cloudflare Tunnel) — more reach, more attack surface.
-
-## Before the move — Caddy + oauth2-proxy + Keycloak for single sign-on
-- **Why:** every tool behind one sign-in without each needing OIDC support; accounts with a real password policy; Caddy's `forward_auth` keeps the gateway config readable.
-- **Alternatives:** Authelia / Authentik (all-in-one, also good), each tool's own login (N passwords), basic auth (no policy, no logout).
+## 2026-12-17 — Rebuild from scratch
+- **Context:** The single-server homelab had grown by patches: helmfile, a gateway, two databases, hand-run setup.
+- **Decision:** A greenfield rebuild on two servers, with empty data and no migration of the old one.
+- **Why:** A design chosen as a whole, not inherited piece by piece.
+- **Alternatives:** migrating the old setup step by step (keeps its shape and its patches).
+- **Consequences:** Old accounts, secrets and data were not carried over.

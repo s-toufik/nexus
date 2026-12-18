@@ -2,76 +2,76 @@
 type: project
 status: active
 started: 2026-10-30
-repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier]
+repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # Homelab
 
-> One laptop turned into an always-on server that runs a small company's worth of platform: HTTPS and one sign-in in front of every tool, databases, Kafka, metrics, logs and traces, local LLMs and an AI agent — all on Kubernetes, all deployed by one command, all reachable only from your own devices.
+> Two small machines at home run a production-shaped platform: one Kubernetes cluster that Argo CD keeps in step with git, secrets in OpenBao, one sign-in for everything, databases, Kafka, metrics, logs and traces, local LLMs and a team of agents. It is reachable only from your own tailnet.
 
 ## In one picture
 ![[Homelab.canvas]]
 
-## Why it exists
-- **To run your own projects** (Tasker, the agent, future APIs) on infrastructure you own, with the same building blocks companies use.
-- **To learn by operating it.** Every piece here is something a senior engineer is expected to understand: a gateway, single sign-on, an operator-managed database, an observability pipeline, network isolation, a release process. Running them yourself is the fastest way to really know them.
+![[Homelab - Servers, cluster and placement.excalidraw]]
 
-## What it does, in five sentences
-1. Your browser, on any device in your [[Tailscale]] network, opens `https://<domain>/`.
-2. [[Reverse proxy|Caddy]], the gateway, asks [[Forward authentication|oauth2-proxy]] whether you're signed in; if not, [[OAuth 2.0 and OpenID Connect|Keycloak]] shows the sign-in page once for every tool.
-3. Behind the gateway run homelab-ui (the control center), Grafana, Prometheus, Kafka UI, the LLM playground and the agent's API, each in its own [[Pod]].
-4. The data lives in PostgreSQL (run by the [[Operator|CloudNativePG operator]]) and [[MongoDB]], with every night a [[Backups and restores|backup]] outside the cluster; events go through [[Kafka]].
-5. Everything reports metrics, logs and traces to Prometheus, Loki and Tempo through [[OpenTelemetry]] and [[Grafana Alloy|Alloy]], and Grafana shows them linked together.
+## Why it exists
+- **To run your own projects** ([[Tasker]], [[Kitchen Atelier]], the agents, the [[Homelab UI]]) on infrastructure you own, built from the same blocks companies use.
+- **To learn by operating it.** Every piece is something a senior engineer is expected to understand: configuration management, GitOps, secret management, single sign-on, operator-run data services, an observability pipeline, a zero-trust network. Running them yourself is the fastest way to know them.
+
+## What it does, in six sentences
+1. [[Ansible]] configures two Ubuntu servers from the Mac over [[Tailscale]]: the **control plane** (a mini PC) and the **worker** (a laptop).
+2. They form one [[k3s]] cluster whose nodes talk only through the tailnet. A taint keeps the control plane for what delivers, holds secrets and watches.
+3. [[GitOps and Argo CD|Argo CD]] deploys the newest release tag of homelab-infra: every platform component and every app is one Application rendered from one chart.
+4. Every credential lives in [[OpenBao and External Secrets|OpenBao]], generated in the cluster when it can be, and copied into the Kubernetes Secrets each pod reads.
+5. The [[Tailscale Kubernetes operator]] turns each Ingress into a tailnet address with a certificate. Keycloak signs people in, and each app checks the token's role.
+6. Prometheus, Loki and Tempo keep the metrics, logs and traces, and Alertmanager tells you when something breaks. Backups go to [[Object storage and Garage|Garage]] on both servers.
 
 ## How it's built
 | Part | Repository | Role |
 |---|---|---|
-| The release train | [[homelab-infra]] | Every release, its settings and its version; the `make` commands; the guides |
-| The charts | [[kube-charts]] | The generic `app` [[Helm]] chart every service runs on, and `pg-cluster` for PostgreSQL |
-| The front door | [[Homelab UI]] | Angular control center: status, every tool as a page, the agent beside every page, Tasker |
-| The agent | [[Agent runtime]], [[Agent toolbox]] | The AI agent and its tools ([[Model Context Protocol\|MCP]]), fenced off by [[NetworkPolicy]] |
-| Kitchen | [[Kitchen Atelier]] | Recipes and a French ingredient catalog, behind homelab-ui's Kitchen page and the kitchen agent's own scoped tools |
-| Tasker | [[Tasker]], [[Notification service]] | Workflows run and scheduled on the server, over Kafka; notifications sent and tracked |
-
-The platform runs on [[k3s]], a small [[Kubernetes]]. Every service is a Helm release; [[helmfile]] deploys them together, in order — the *release train*.
+| The platform | [[homelab-infra]] | Ansible roles, the gitops chart, the tailnet policy, the workflows, the `make` commands |
+| The base chart | [[kube-charts]] | the `app` chart every app's chart is built on |
+| The front door | [[Homelab UI]] | the Angular portal at `/` |
+| The agents | [[Agent runtime]], [[Agent toolbox]] | a supervisor and specialists, and the tools they call |
+| The apps | [[Tasker]], [[Notification service]], [[Kitchen Atelier]], portal-service | each declared once in the apps registry |
 
 ## Read it in this order
-The architecture notes walk through the homelab one layer at a time. Each links the concepts it needs; read those when a word is new.
+1. [[Homelab servers]] — the machines and what Ansible guarantees on them.
+2. [[Homelab cluster and network]] — one cluster over Tailscale, and where each pod runs.
+3. [[Homelab deployment]] — from a commit to the cluster: branches, releases, Argo CD, the gitops chart.
+4. [[Homelab secrets]] — OpenBao, External Secrets, what is generated and what you give.
+5. [[Homelab gateway and sign-in]] — tailnet addresses, the portal, Keycloak.
+6. [[Homelab data]] — PostgreSQL, Kafka, backups.
+7. [[Homelab observability]] — metrics, logs, traces, probes, alerts.
+8. [[Homelab LLM and agent]] — local models, the agents and their tools.
+9. [[Homelab security model]] — every layer and what it stops.
+10. [[Homelab failure modes]] — what breaks and how it looks.
+11. [[Homelab change cookbook]] — to change X, edit Y.
 
-1. [[Homelab servers]] — the machine: why a laptop, how it never sleeps, survives network changes and freezes.
-2. [[Homelab deployment]] — how a change goes from git to a running pod: the release train, the settings layers, `make apply` step by step.
-3. [[Homelab gateway and sign-in]] — one request, from the browser to a pod and back, and how single sign-on works.
-4. [[Homelab data]] — PostgreSQL, row-level security, MongoDB, migrations, backups.
-5. [[Homelab observability]] — how a metric, a log line and a trace reach Grafana.
-6. [[Homelab LLM and agent]] — local models, the agent, its tools and its fence.
-7. [[Homelab security model]] — every layer of defence, and what each one stops.
-8. [[Homelab failure modes]] — what breaks, why, and how to tell. The edge cases.
-9. [[Homelab change cookbook]] — to change X, edit Y, then run Z.
+Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 
-Then [[Homelab decisions]] — why it's built this way and what was turned down — and the learning paths in [[Paths]] (Platform track first).
+## Drawings
+- [[Homelab - Servers, cluster and placement.excalidraw]]
+- [[Homelab - From a commit to the cluster.excalidraw]]
+- [[Homelab - Secrets from OpenBao to a pod.excalidraw]]
+- [[Homelab - How an Ingress becomes a tailnet address.excalidraw]]
 
 ## Knowledge it uses
-- **Kubernetes:** [[Kubernetes]], [[k3s]], [[Pod]], [[Deployment and StatefulSet]], [[Service]], [[ConfigMap and Secret]], [[Volumes]], [[Probes]], [[Jobs and CronJobs]], [[NetworkPolicy]], [[RBAC]], [[Pod security context]], [[hostPort and hostNetwork]], [[Operator]], [[CoreDNS]]
-- **Delivery:** [[Container image]], [[Helm]], [[helmfile]], [[Semantic versioning]], [[CI with GitHub Actions]]
-- **Networking:** [[DNS]], [[TLS and certificates]], [[Reverse proxy]], [[Tailscale]], [[Firewall and nftables]], [[IP addresses and CIDR]]
-- **Security:** [[OAuth 2.0 and OpenID Connect]], [[Forward authentication]], [[Cookies and sessions]], [[CSRF]], [[Password hashing]], [[Secrets management]], [[Least privilege and defence in depth]]
-- **Data:** [[PostgreSQL roles and privileges]], [[Row-level security]], [[Database migrations]], [[PostgREST]], [[MongoDB]], [[Kafka]], [[Backups and restores]]
+- **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
+- **Kubernetes:** [[Kubernetes]], [[k3s]], [[Pod]], [[Deployment and StatefulSet]], [[Service]], [[ConfigMap and Secret]], [[Volumes]], [[Probes]], [[Jobs and CronJobs]], [[NetworkPolicy]], [[RBAC]], [[Pod security context]], [[Operator]], [[CoreDNS]]
+- **Delivery:** [[GitOps and Argo CD]], [[Helm]], [[Container image]], [[Semantic versioning]], [[Git flow]], [[CI with GitHub Actions]], [[YAML and templating]]
+- **Networking:** [[Tailscale]], [[Tailscale Kubernetes operator]], [[DNS]], [[TLS and certificates]]
+- **Security:** [[OpenBao and External Secrets]], [[Secrets management]], [[OAuth 2.0 and OpenID Connect]], [[Least privilege and defence in depth]]
+- **Data:** [[PostgreSQL roles and privileges]], [[Database migrations]], [[Kafka]], [[Backups and restores]]
 - **Observability:** [[Observability]], [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]]
-- **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]], [[AI agents and sandboxing]]
-- **Linux:** [[systemd]]
+- **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]]
 
-## Where it stands (2026-12-11)
-- **Built, not yet deployed (2026-12-11):** [[Tasker]] (tasker-service) and [[Notification service]] (Slack and email) take Tasker off PostgREST, which now serves only the issue reports (`postgrest-issues`). Migrations `013`–`015`, new roles and Secrets, Caddy routes and NetworkPolicies are in homelab-infra; the move is a once-only scenario in its DevOps guide ([[Homelab decisions]]). Pinned: tasker-service 1.0.0, notification-service 0.2.0, homelab-ui 2.12.0, agent-toolbox 1.3.4, agent-runtime 2.4.7.
-- **Done:** all three phases are deployed: core (charts, PostgreSQL, Keycloak, oauth2-proxy, Caddy, homelab-ui), data and agent (MongoDB, Kafka, PostgREST, migrations, agent-runtime, agent-toolbox, [[Kitchen Atelier]]), observability, LLM and backups. homelab-ui rebuilt every tool UI natively; Headlamp is there for admins.
-- **Observability moved onto [[Grafana Alloy|Alloy]]** (2026-12-05): it replaces the OTel Collector and the standalone Kafka exporter for OTLP ingestion. The Grafana, MongoDB and PostgreSQL MCP servers for the agent's toolbox are rolled out; the Grafana one needed a fresh token after a reset (2026-12-06).
-- **Kitchen is live:** `kitchen.products` (PostgreSQL) holds the Open Food Facts catalog alongside CIQUAL, indexed by popularity for paged browsing; Caddy's gateway allow-list was fixed so the store-product search actually reaches [[Kitchen Atelier]].
-- **Versions on the server** (`versions.yaml`, 2026-12-06): kitchen-atelier 0.5.0, homelab-ui 2.10.0, agent-runtime 2.4.6, agent-toolbox 1.3.4.
-- **Next:** see the latest note in [[Log]].
+## Where it stands (2026-12-18)
+- **Running:** homelab-infra v2.0.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+- **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
+- **Next:** a restore switch in the `postgres` chart; the app chart's default `global.cluster` and description still name the old layout; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
-[[Homelab guides]] — one guide per job, steps only: setting up the server, deploying, releasing, accounts, secrets, databases, backups, the LLM, troubleshooting. Start with:
-- [[Homelab - Deploy a change]] and [[Homelab - Release an app]] — the everyday ones.
-- [[Homelab - Check the homelab]] and [[Homelab - Troubleshooting]] — when something looks wrong.
-- [[Homelab UI guides]] — working on the UI.
+[[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].
