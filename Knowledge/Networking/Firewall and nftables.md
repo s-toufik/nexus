@@ -23,12 +23,12 @@ Listening on an address doesn't mean you want everyone on that network to connec
 `/etc/homelab/k3s-lan-guard.nft`, loaded by its own `k3s-lan-guard` service *before* k3s ([[Homelab servers]]):
 - accept anything from `lo`, `tailscale0`, `k3s0`, `cni0`, `flannel.1`;
 - drop the Kubernetes API (6443), kubelet (10250), Flannel VXLAN (8472/udp) from everywhere else — i.e. the LAN;
-- drop traffic to the node address `10.250.0.1` arriving from the LAN.
+- drop traffic to the node address `<internal-ip>` arriving from the LAN.
 It starts with `table … ; delete table …` so reloading replaces only *our* table.
 
 ## Pitfalls we met
 - **Never enable Ubuntu's `nftables` service**: its default config does `flush ruleset` — every table, including k3s' and Tailscale's.
-- `make validate` checks the guard has the `10.250.0.1` line (added after the first install).
+- `make validate` checks the guard has the `<internal-ip>` line (added after the first install).
 
 ## Check yourself
 1. Why accept by interface first, then drop by port?

@@ -1,475 +1,346 @@
 {
 	"nodes": [
 		{
-			"id": "g-gw",
-			"type": "group",
-			"x": -1380,
-			"y": -560,
-			"width": 1120,
-			"height": 1043,
-			"color": "1",
-			"label": "gateway"
-		},
-		{
-			"id": "g-obs",
-			"type": "group",
-			"x": 280,
-			"y": 400,
-			"width": 1580,
-			"height": 540,
-			"color": "5",
-			"label": "observability"
-		},
-		{
-			"id": "g-repo",
-			"type": "group",
-			"x": 560,
-			"y": -250,
-			"width": 800,
-			"height": 610,
-			"color": "2",
-			"label": "repository"
-		},
-		{
-			"id": "g-apps",
-			"type": "group",
-			"x": -180,
-			"y": -1140,
-			"width": 820,
-			"height": 480,
-			"color": "4",
-			"label": "apps"
-		},
-		{
-			"id": "g-srv",
-			"type": "group",
-			"x": -760,
-			"y": 1000,
-			"width": 1840,
-			"height": 200,
-			"color": "6",
-			"label": "the server: one laptop, single-node k3s"
-		},
-		{
-			"id": "g-llm",
-			"type": "group",
-			"x": 1080,
-			"y": -1140,
-			"width": 720,
-			"height": 480,
-			"color": "3",
-			"label": "llm"
-		},
-		{
-			"id": "g-mb",
-			"type": "group",
-			"x": 1650,
-			"y": -95,
-			"width": 420,
-			"height": 150,
-			"color": "2",
-			"label": "message-broker"
-		},
-		{
-			"id": "caddy",
+			"id": "you",
 			"type": "text",
-			"text": "### Caddy\nHTTPS, routes, sign-in check, strips forged headers\n[[Reverse proxy]] · [[TLS and certificates]] · [[CSRF]]",
-			"x": -910,
-			"y": -505,
-			"width": 420,
-			"height": 150
-		},
-		{
-			"id": "devices",
-			"type": "text",
-			"text": "## Your devices\nBrowser, Compass, scripts\non the **tailnet** only\n[[Tailscale]] · [[DNS]]",
-			"x": -1940,
-			"y": -505,
-			"width": 300,
+			"x": -1500,
+			"y": -420,
+			"width": 320,
 			"height": 170,
+			"text": "## You\nbrowser, `kubectl`, `bao`, `make`\non the **tailnet**",
 			"color": "5"
 		},
 		{
-			"id": "kc",
-			"type": "text",
-			"text": "### Keycloak\naccounts, sign-in page\n[[OAuth 2.0 and OpenID Connect]]",
-			"x": -490,
-			"y": 80,
-			"width": 200,
-			"height": 130
+			"id": "g-gh",
+			"type": "group",
+			"x": -1560,
+			"y": 120,
+			"width": 440,
+			"height": 520,
+			"color": "4",
+			"label": "GitHub"
 		},
 		{
-			"id": "k3s",
+			"id": "infra",
 			"type": "text",
-			"text": "### k3s\nnamespace `homelab`, local-path volumes, encrypted Secrets\n[[k3s]] · [[Kubernetes]]",
-			"x": -740,
-			"y": 1030,
+			"x": -1520,
+			"y": 170,
+			"width": 360,
+			"height": 190,
+			"text": "### homelab-infra\nAnsible, gitops chart, tailnet policy\nrelease tag `vX.Y.Z` on main\n[[homelab-infra]]"
+		},
+		{
+			"id": "ghcr",
+			"type": "text",
+			"x": -1520,
+			"y": 410,
+			"width": 360,
+			"height": 190,
+			"text": "### App repositories and GHCR\nimages and signed charts\nbuilt on [[kube-charts]]"
+		},
+		{
+			"id": "g-cp",
+			"type": "group",
+			"x": -980,
+			"y": -760,
+			"width": 1000,
+			"height": 1500,
+			"color": "6",
+			"label": "control plane: k3s server, tainted"
+		},
+		{
+			"id": "proxies",
+			"type": "text",
+			"x": -940,
+			"y": -700,
 			"width": 420,
-			"height": 150
+			"height": 210,
+			"text": "### Tailscale proxies\n`ingress`: every `<name>.<tailnet>`\n`api`: `homelab-api.<tailnet>`\n[[Tailscale Kubernetes operator]]"
 		},
 		{
-			"id": "net",
+			"id": "argocd",
 			"type": "text",
-			"text": "### Network\nTailscale address for every port; node IP 10.250.0.1 on a dummy interface; nftables LAN guard\n[[Firewall and nftables]] · [[IP addresses and CIDR]]",
-			"x": -300,
-			"y": 1030,
+			"x": -940,
+			"y": -420,
 			"width": 420,
-			"height": 150
+			"height": 170,
+			"text": "### Argo CD\none Application per component and app\n[[GitOps and Argo CD]]"
 		},
 		{
-			"id": "plat",
+			"id": "bao",
 			"type": "text",
-			"text": "### platform\nCloudNativePG operator · Reloader\n[[Secrets management]]",
-			"x": 140,
-			"y": 1030,
+			"x": -440,
+			"y": -420,
 			"width": 420,
-			"height": 150
+			"height": 170,
+			"text": "### OpenBao\nevery secret, audit log, daily snapshot\n[[OpenBao and External Secrets]]"
 		},
 		{
-			"id": "deploy",
+			"id": "obs",
 			"type": "text",
-			"text": "### How it ships\ngit tag → image + chart → `versions.yaml` → `make apply`\n[[Homelab deployment]] · [[Helm]] · [[helmfile]]",
-			"x": 580,
-			"y": 1030,
-			"width": 480,
-			"height": 150
-		},
-		{
-			"id": "loki",
-			"type": "text",
-			"text": "### Loki\nlogs\n[[Loki and LogQL]]",
-			"x": 1020,
-			"y": 680,
-			"width": 170,
-			"height": 120
-		},
-		{
-			"id": "prom",
-			"type": "text",
-			"text": "### Prometheus\nmetrics\n[[Prometheus and PromQL]]",
-			"x": 1020,
-			"y": 520,
-			"width": 170,
-			"height": 120
+			"x": -940,
+			"y": -180,
+			"width": 420,
+			"height": 170,
+			"text": "### Observability\nPrometheus \u00b7 Loki \u00b7 Tempo \u00b7 Grafana\nAlertmanager \u00b7 blackbox probes"
 		},
 		{
 			"id": "alloy",
 			"type": "text",
-			"text": "### Alloy\nthe one collector\n- OTLP from your apps\n- the server's, every container's and Kafka's metrics\n- every pod's logs\n\n[[Grafana Alloy]] · [[OpenTelemetry]]",
-			"x": 290,
-			"y": 430,
-			"width": 280,
-			"height": 485
+			"x": -440,
+			"y": -180,
+			"width": 420,
+			"height": 130,
+			"text": "### Alloy receiver\nOTLP from the apps"
 		},
 		{
-			"id": "graf",
+			"id": "dns",
 			"type": "text",
-			"text": "### Grafana\ndashboards, explore, signals linked by trace_id and exemplars\n[[Grafana]] · [[Observability]]",
-			"x": 1280,
-			"y": 800,
-			"width": 570,
-			"height": 115
+			"x": -940,
+			"y": 60,
+			"width": 420,
+			"height": 150,
+			"text": "### CoreDNS\ncluster names; the tailnet zone\nforwarded to Tailscale"
 		},
 		{
-			"id": "tempo",
+			"id": "etcd",
 			"type": "text",
-			"text": "### Tempo\ntraces\n[[Distributed tracing and Tempo]]",
-			"x": 1640,
-			"y": 430,
-			"width": 190,
-			"height": 120
+			"x": -440,
+			"y": 60,
+			"width": 420,
+			"height": 150,
+			"text": "### etcd\nthe cluster state\nsnapshot every 6 h"
 		},
 		{
-			"id": "bk",
-			"type": "text",
-			"text": "backups 03:00 → /var/backups · [[Backups and restores]]",
-			"x": 820,
-			"y": 300,
-			"width": 400,
-			"height": 35
+			"id": "g-w",
+			"type": "group",
+			"x": 140,
+			"y": -760,
+			"width": 1100,
+			"height": 1500,
+			"color": "2",
+			"label": "worker: k3s agent"
 		},
 		{
-			"id": "mongo",
+			"id": "keycloak",
 			"type": "text",
-			"text": "### MongoDB\nconversations\n[[MongoDB]]",
-			"x": 1160,
-			"y": 120,
-			"width": 190,
-			"height": 130
-		},
-		{
-			"id": "pgrst",
-			"type": "text",
-			"text": "### PostgREST\nTasker's API\n[[Row-level security]]",
-			"x": 580,
-			"y": 120,
-			"width": 190,
-			"height": 130
-		},
-		{
-			"id": "pg",
-			"type": "text",
-			"text": "### PostgreSQL (CloudNativePG)\nroles per app, databases homelab · keycloak\n[[Operator]] · [[PostgreSQL roles and privileges]]",
-			"x": 855,
-			"y": -240,
-			"width": 400,
-			"height": 110
-		},
-		{
-			"id": "kafka",
-			"type": "text",
-			"text": "### Kafka · Kafka UI\nKRaft, 7 days\n[[Kafka]]",
-			"x": 1670,
-			"y": -65,
-			"width": 380,
-			"height": 100
-		},
-		{
-			"id": "ui",
-			"type": "text",
-			"text": "### homelab-ui\ncontrol center, Tasker, agent panel (pick an agent)",
-			"x": 0,
-			"y": -1120,
-			"width": 400,
-			"height": 80
-		},
-		{
-			"id": "rt",
-			"type": "text",
-			"text": "### the agents (agent-runtime)\none pod per agent; the supervisor answers or calls the others over A2A\n[[AI agents and sandboxing]] · [[Agent runtime agents]]",
-			"x": -140,
-			"y": -935,
-			"width": 190,
-			"height": 150
-		},
-		{
-			"id": "tb",
-			"type": "text",
-			"text": "### agent-toolbox\nMCP tools by scope, fenced\n[[NetworkPolicy]]",
 			"x": 180,
-			"y": -835,
-			"width": 190,
-			"height": 150
+			"y": -700,
+			"width": 480,
+			"height": 170,
+			"text": "### Keycloak\nrealm `homelab`, password and TOTP\nroles per app"
+		},
+		{
+			"id": "portal",
+			"type": "text",
+			"x": 700,
+			"y": -700,
+			"width": 500,
+			"height": 170,
+			"text": "### Portal\nhomelab-ui at `/`, APIs at `/api/<app>`"
+		},
+		{
+			"id": "apps",
+			"type": "text",
+			"x": 180,
+			"y": -440,
+			"width": 1020,
+			"height": 170,
+			"text": "### Apps\nTasker \u00b7 Kitchen \u00b7 notifications \u00b7 portal-service\nagents \u00b7 agent-toolbox\neach declared in the apps registry"
+		},
+		{
+			"id": "eso",
+			"type": "text",
+			"x": 180,
+			"y": -180,
+			"width": 480,
+			"height": 170,
+			"text": "### External Secrets\nOpenBao paths \u2192 Kubernetes Secrets\ngenerated passwords pushed once"
 		},
 		{
 			"id": "llm",
 			"type": "text",
-			"text": "### llm (llama-swap)\nlocal models, OpenAI API\n[[llama-swap]] · [[OpenAI-compatible API]]",
-			"x": 1240,
-			"y": -1070,
-			"width": 380,
-			"height": 100
+			"x": 700,
+			"y": -180,
+			"width": 500,
+			"height": 170,
+			"text": "### LLM and MCP\nllama-swap \u00b7 grafana-mcp \u00b7 postgres-mcp\n[[Homelab LLM and agent]]"
 		},
 		{
-			"id": "mcp",
+			"id": "pg",
 			"type": "text",
-			"text": "### grafana-mcp · mongodb-mcp · postgres-mcp\nread-only unless `mcp.<server>.write`\n[[Model Context Protocol]]",
-			"x": 1240,
-			"y": -825,
-			"width": 380,
-			"height": 130
-		},
-		{
-			"id": "oauth",
-			"type": "text",
-			"text": "### oauth2-proxy\nsession cookie\n[[Forward authentication]]",
-			"x": -800,
+			"x": 180,
 			"y": 80,
-			"width": 200,
-			"height": 130
+			"width": 480,
+			"height": 170,
+			"text": "### PostgreSQL\nCloudNativePG, one database per app\nbackup every night"
 		},
 		{
-			"id": "kube",
+			"id": "kafka",
 			"type": "text",
-			"text": "### kube-api · Headlamp\n`kubectl proxy`, admins only\n[[RBAC]]",
-			"x": -1330,
+			"x": 700,
 			"y": 80,
-			"width": 420,
-			"height": 120
+			"width": 500,
+			"height": 170,
+			"text": "### Kafka\nStrimzi, SCRAM users, ACLs per app"
 		},
 		{
-			"id": "read",
+			"id": "ds",
 			"type": "text",
-			"text": "## Read in order\n1. [[Homelab servers]]\n2. [[Homelab deployment]]\n3. [[Homelab gateway and sign-in]]\n4. [[Homelab data]]\n5. [[Homelab observability]]\n6. [[Homelab LLM and agent]]\n7. [[Homelab security model]]\n8. [[Homelab failure modes]]\n9. [[Homelab change cookbook]]\n\n[[Homelab decisions]] · [[Homelab guides]] · [[Paths]]",
-			"x": -1940,
-			"y": -1055,
-			"width": 300,
-			"height": 440,
-			"color": "6"
+			"x": 180,
+			"y": 340,
+			"width": 1020,
+			"height": 130,
+			"text": "### On both nodes\nnode-exporter \u00b7 Alloy logs \u00b7 Garage \u00b7 Tailscale"
+		},
+		{
+			"id": "g-garage",
+			"type": "group",
+			"x": -980,
+			"y": 820,
+			"width": 2220,
+			"height": 220,
+			"color": "3",
+			"label": "Garage on both hosts, two copies of everything"
+		},
+		{
+			"id": "garage",
+			"type": "text",
+			"x": -940,
+			"y": 870,
+			"width": 2140,
+			"height": 130,
+			"text": "### Buckets\n`etcd` \u00b7 `postgres` \u00b7 `openbao`, one key each\n[[Object storage and Garage]]"
 		}
 	],
 	"edges": [
 		{
 			"id": "e0",
-			"fromNode": "devices",
+			"fromNode": "you",
 			"fromSide": "right",
-			"toNode": "caddy",
+			"toNode": "proxies",
 			"toSide": "left",
-			"label": "HTTPS :443 and tool ports"
+			"label": "HTTPS 443"
 		},
 		{
 			"id": "e1",
-			"fromNode": "caddy",
-			"fromSide": "bottom",
-			"toNode": "oauth",
-			"toSide": "top",
-			"label": "signed in?"
+			"fromNode": "infra",
+			"fromSide": "right",
+			"toNode": "argocd",
+			"toSide": "left",
+			"label": "newest v* tag"
 		},
 		{
 			"id": "e2",
-			"fromNode": "oauth",
+			"fromNode": "ghcr",
 			"fromSide": "right",
-			"toNode": "kc",
-			"toSide": "left",
-			"label": "OIDC"
+			"toNode": "argocd",
+			"toSide": "bottom",
+			"label": "app charts"
 		},
 		{
 			"id": "e3",
-			"fromNode": "kc",
+			"fromNode": "proxies",
 			"fromSide": "right",
-			"toNode": "pg",
+			"toNode": "portal",
 			"toSide": "left",
-			"label": "accounts"
+			"label": "routes"
 		},
 		{
 			"id": "e4",
-			"fromNode": "caddy",
+			"fromNode": "proxies",
 			"fromSide": "right",
-			"toNode": "g-apps",
+			"toNode": "keycloak",
 			"toSide": "left",
-			"label": "/ · /api/agent"
+			"label": "sign-in"
 		},
 		{
 			"id": "e5",
-			"fromNode": "caddy",
+			"fromNode": "argocd",
 			"fromSide": "right",
-			"toNode": "pgrst",
+			"toNode": "apps",
 			"toSide": "left",
-			"label": "/api/tasker + secret"
+			"label": "sync"
 		},
 		{
 			"id": "e6",
-			"fromNode": "caddy",
-			"fromSide": "bottom",
-			"toNode": "kube",
-			"toSide": "top",
-			"label": "/api/kube · :4466"
+			"fromNode": "bao",
+			"fromSide": "right",
+			"toNode": "eso",
+			"toSide": "left",
+			"label": "JWT sign-in"
 		},
 		{
 			"id": "e7",
-			"fromNode": "pgrst",
+			"fromNode": "eso",
 			"fromSide": "top",
-			"toNode": "pg",
+			"toNode": "apps",
 			"toSide": "bottom",
-			"label": "RLS"
+			"label": "Secrets"
 		},
 		{
 			"id": "e8",
-			"fromNode": "rt",
-			"fromSide": "right",
-			"toNode": "tb",
-			"toSide": "left",
-			"label": "MCP"
+			"fromNode": "portal",
+			"fromSide": "bottom",
+			"toNode": "apps",
+			"toSide": "top",
+			"label": "/api/<app>"
 		},
 		{
 			"id": "e9",
-			"fromNode": "rt",
-			"fromSide": "bottom",
-			"toNode": "mongo",
-			"toSide": "top",
-			"label": "conversations"
-		},
-		{
-			"id": "e10",
-			"fromNode": "rt",
-			"fromSide": "right",
-			"toNode": "llm",
-			"toSide": "left",
-			"label": "OpenAI API (or NVIDIA)"
-		},
-		{
-			"id": "e11",
-			"fromNode": "tb",
-			"fromSide": "right",
-			"toNode": "mcp",
-			"toSide": "left",
-			"label": "only way to data"
-		},
-		{
-			"id": "e12",
-			"fromNode": "mcp",
+			"fromNode": "apps",
 			"fromSide": "bottom",
 			"toNode": "pg",
 			"toSide": "top",
-			"label": "read-only role"
+			"label": "SQL"
 		},
 		{
-			"id": "e13",
-			"fromNode": "mcp",
+			"id": "e10",
+			"fromNode": "apps",
 			"fromSide": "bottom",
-			"toNode": "mongo",
+			"toNode": "kafka",
 			"toSide": "top",
-			"label": "read-only user"
+			"label": "events"
 		},
 		{
-			"id": "e14",
-			"fromNode": "g-apps",
-			"fromSide": "bottom",
+			"id": "e11",
+			"fromNode": "apps",
+			"fromSide": "left",
 			"toNode": "alloy",
-			"toSide": "top",
+			"toSide": "right",
 			"label": "OTLP"
 		},
 		{
-			"id": "e15",
+			"id": "e12",
 			"fromNode": "alloy",
-			"fromSide": "right",
-			"toNode": "prom",
-			"toSide": "left",
-			"label": "OTLP + remote write"
+			"fromSide": "left",
+			"toNode": "obs",
+			"toSide": "right",
+			"label": "metrics, traces"
 		},
 		{
-			"id": "e16",
-			"fromNode": "alloy",
-			"fromSide": "right",
-			"toNode": "loki",
-			"toSide": "left",
-			"label": "OTLP + pod logs"
-		},
-		{
-			"id": "e17",
-			"fromNode": "alloy",
-			"fromSide": "right",
-			"toNode": "tempo",
-			"toSide": "left",
-			"label": "traces"
-		},
-		{
-			"id": "e20",
-			"fromNode": "graf",
-			"fromSide": "top",
-			"toNode": "prom",
-			"toSide": "right"
-		},
-		{
-			"id": "e21",
-			"fromNode": "graf",
-			"fromSide": "top",
-			"toNode": "loki",
-			"toSide": "bottom"
-		},
-		{
-			"id": "e22",
-			"fromNode": "graf",
-			"fromSide": "top",
-			"toNode": "tempo",
-			"toSide": "bottom"
-		},
-		{
-			"id": "e23",
-			"fromNode": "rt",
+			"id": "e13",
+			"fromNode": "pg",
 			"fromSide": "bottom",
-			"toNode": "alloy",
-			"toSide": "top"
+			"toNode": "garage",
+			"toSide": "top",
+			"label": "WAL and base backups"
+		},
+		{
+			"id": "e14",
+			"fromNode": "bao",
+			"fromSide": "bottom",
+			"toNode": "garage",
+			"toSide": "top",
+			"label": "snapshots"
+		},
+		{
+			"id": "e15",
+			"fromNode": "etcd",
+			"fromSide": "bottom",
+			"toNode": "garage",
+			"toSide": "top",
+			"label": "snapshots"
 		}
 	]
 }

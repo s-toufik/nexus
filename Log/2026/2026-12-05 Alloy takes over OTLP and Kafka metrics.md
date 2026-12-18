@@ -10,7 +10,7 @@ tags: [log, observability, alloy]
 ## What we did
 - **One collector.** [[Grafana Alloy|Alloy]] receives the apps' OTLP and collects Kafka's metrics; the OTel Collector and kafka-exporter releases are removed from homelab-infra, the gateway (`:9308`), `make validate` and the Postman collection.
 - Alloy's OTLP chain: `otelcol.receiver.otlp` (node address and Tailscale address) → `memory_limiter` (80%) → `transform` (`deployment.environment`) → `batch` → Tempo, Prometheus (`/api/v1/otlp`), Loki (`/otlp`). Kafka: `prometheus.exporter.kafka` → `job="kafka"` → remote write.
-- **The apps point at Alloy.** agent-runtime, every agent, agent-toolbox and kitchen-atelier (its CronJobs too) set `OTEL_HOST: alloy`. Their NetworkPolicies reach it with `ipBlock 10.250.0.1/32` on 4317/4318.
+- **The apps point at Alloy.** agent-runtime, every agent, agent-toolbox and kitchen-atelier (its CronJobs too) set `OTEL_HOST: alloy`. Their NetworkPolicies reach it with `ipBlock <internal-ip>/32` on 4317/4318.
 - **Each source scraped once.** The LLM's static Prometheus target went: llm-sd already lists every model. `make verify` now fails if an endpoint is scraped twice or a Kafka series is duplicated.
 - **Storage and retention.** Every store is on a persistent volume; `make verify` checks the volumes are bound, Prometheus' limits and oldest sample, Loki's last compactor run and Tempo's retention errors.
 - **kube-charts 0.3.1** copies `podAnnotations` to Jobs and CronJobs, so `homelab.io/logs: otlp` reaches them.

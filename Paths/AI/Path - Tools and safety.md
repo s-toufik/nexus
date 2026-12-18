@@ -187,7 +187,7 @@ Inspector: `postgres_list_schemas`, `mongodb_list_databases`. Agent: "Using Pyth
 egress:
   - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
     ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
-  - to: [{ ipBlock: { cidr: 10.250.0.1/32 } }]   # Alloy's OTLP receivers: Alloy is on the host network
+  - to: [{ ipBlock: { cidr: <internal-ip>/32 } }]   # Alloy's OTLP receivers: Alloy is on the host network
   - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: grafana-mcp } } }, { podSelector: { matchLabels: { app.kubernetes.io/name: postgres-mcp } } }]
   - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16] } }]
 ```

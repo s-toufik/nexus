@@ -27,7 +27,7 @@ By default every pod can reach every other pod. If one is compromised, it can re
 - `make verify` tests the fences from inside the pods: the toolbox must *fail* to reach PostgreSQL.
 
 ## Pitfalls we met
-- Traffic from the node itself (kubelet probes, hostNetwork pods like Alloy, hostPort traffic) arrives from the node's addresses — `10.250.0.1` and the CNI gateway `10.42.0.1` had to be allowed explicitly for agent-toolbox.
+- Traffic from the node itself (kubelet probes, hostNetwork pods like Alloy, hostPort traffic) arrives from the node's addresses — `<internal-ip>` and the CNI gateway `10.42.0.1` had to be allowed explicitly for agent-toolbox.
 - A timeout (not "refused") is the signature of a NetworkPolicy drop.
 
 ## Check yourself

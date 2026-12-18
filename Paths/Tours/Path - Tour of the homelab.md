@@ -4,257 +4,202 @@ track: Tours
 time: ~6 h
 projects: ["[[Homelab]]"]
 tags: [path, tour]
-updated: 2026-12-05
+updated: 2026-12-18
 ---
 
 # Path - Tour of the homelab
 
-> **Goal:** know the whole homelab end to end — what runs, why, how it's organised, how a change reaches it, how your other projects sit on it — and the principles that hold it together.
+> **Goal:** know the whole homelab end to end: what runs and where, how a change reaches it, where secrets live, how people get in, how it is watched and protected.
 > **Time:** ~6 h. A complete first pass; the topic paths go deeper afterwards.
-> **Before:** nothing — start here. **Then:** [[Path - Tour of Homelab UI]] · [[Path - Tour of the agent runtime]]. **All paths:** [[Paths]]
+> **Before:** nothing, start here. **Then:** [[Path - Tour of Homelab UI]] · [[Path - Tour of the agent runtime]]. **All paths:** [[Paths]]
 
 How each lesson works: **Learn** (definitions, how it works, an example from our code, a common mistake) → **Do** (👀 only looks, ✋ changes something, with its undo) → **Check** (answer before opening) → **You can now**.
 
-## 1. What the homelab is · ~1 h
+## 1. What the homelab is · ~45 min
 
 ### Learn
 **Definitions**
-- **Homelab** — servers you run at home to host your own services and to learn operations. Ours is one laptop.
-- **Platform** — the shared services other software runs on: a gateway, sign-in, databases, a message broker, observability, a model server. Applications (the UI, the agent) use them instead of each reinventing them.
-- **Cluster** — the set of machines Kubernetes manages; here a single *node* (the laptop) running [[k3s]].
-- **Release** — one deployed unit: a Helm chart installed with its settings, e.g. `caddy`, `postgres`, `agent-runtime`. The homelab is about 30 releases.
-- **Release train** — all releases with their versions, deployed together in order by one command (`make apply`).
-- **Tailnet** — your private network of devices joined by [[Tailscale]]; the only way in.
+- **Homelab**: servers you run at home to host your own services and to learn operations. Ours is two: a mini PC and a laptop.
+- **Platform**: the shared services apps run on: sign-in, secrets, databases, a message broker, observability, a model server.
+- **Cluster**: the machines [[Kubernetes]] manages as one. Ours is one [[k3s]] cluster with two nodes.
+- **Control plane** and **worker**: the control plane runs Kubernetes itself and what must outlive a broken app (delivery, secrets, observation); the worker runs the apps and their data.
+- **Tailnet**: your private network of devices joined by [[Tailscale]]. The only way in.
 
 **How it works**
-The homelab is a stack of layers, each giving something to the ones above:
+![[Homelab.canvas]]
+
+Layers, each giving something to the ones above:
 ```text
- your apps        homelab-ui · agent-runtime · agent-toolbox · your APIs
- platform         gateway (Caddy, Keycloak, oauth2-proxy) · data (PostgreSQL, MongoDB, Kafka)
-                  observability (Prometheus, Loki, Tempo, Grafana) · LLM (llama-swap)
- orchestration    Kubernetes (k3s): runs, connects, heals every container
- machine          Ubuntu laptop: never sleeps, fixed node address, LAN guard, watchdogs
- network          Tailscale: private, encrypted, the only way in
+ apps            homelab-ui · Tasker · Kitchen · agents · notifications
+ platform        Keycloak · OpenBao · PostgreSQL · Kafka · Prometheus, Loki, Tempo · llama-swap
+ delivery        Argo CD: the cluster follows git
+ orchestration   k3s: runs, connects and heals every container
+ machines        Ubuntu, configured by Ansible
+ network         Tailscale: private, encrypted, the only way in
 ```
-A request from your phone travels down this stack from the network to an app; a change from your Mac travels through git, `make apply` and Kubernetes to a new pod.
 
-**Example from our projects** — the groups of releases, as `helmfile.yaml.gotmpl` labels them and the Status page shows them:
+**Example from our code:** `gitops/values.yaml` in [[homelab-infra]] lists every component and every app. Reading it is reading the platform.
 
-| Group | Releases | Gives |
-|---|---|---|
-| platform | cnpg, reloader | the PostgreSQL operator; restarts on Secret change |
-| repository | postgres, db-migrate, postgrest, mongodb, backups | data and its API |
-| message-broker | kafka, kafka-ui | events |
-| observability | prometheus, loki, tempo, alloy, mongodb-exporter, grafana | the three signals |
-| gateway | caddy, keycloak, oauth2-proxy, kube-api, headlamp | the front door |
-| llm | llm, llm-sd, mcp-inspector, grafana-mcp, mongodb-mcp, postgres-mcp | models and MCP servers |
-| apps | homelab-ui, agent-runtime, agent-toolbox | your own software |
-
-**Common mistake** — seeing it as "a bunch of containers". It's a *system*: groups depend on each other (Keycloak on PostgreSQL, Grafana on Keycloak, the toolbox on the MCP servers). When something fails, ask "what depends on it, and what does it depend on?".
+**Common mistake:** seeing it as a heap of containers. It is a system with dependencies: Grafana signs in with Keycloak, Keycloak stores in PostgreSQL, PostgreSQL gets its password from OpenBao. When something fails, ask what it depends on.
 
 ### Do
-1. 👀 Open `https://<HOMELAB_DOMAIN>/status`: every container in the groups above, Ready or not.
-2. 👀 Open the control center (`/`) and **Tool UIs**: the tools' own interfaces.
-3. 👀 On the server: `make status` → the same pods; `make releases` → each release with its chart and version.
+1. 👀 `make status` → the two nodes and every Argo CD application with its sync and health.
+2. 👀 Open `https://argocd.<tailnet>` and the `homelab` application: the tree of everything.
 
 ### Check
-1. In two sentences, what is the homelab for?
+1. Why does the control plane run observability, and not the worker?
 > [!success]- Answer
-> It runs your own projects (the UI, the agent, its tools, your APIs) on one always-on laptop, on top of the building blocks companies use: HTTPS and one sign-in, databases, events, metrics/logs/traces, local LLMs. And it's where you learn those building blocks by operating them.
-
-2. Grafana is down. Which groups could be the cause?
+> So the thing that tells you the worker is broken doesn't break with it. If the worker dies, Prometheus, Alertmanager and Grafana still run and alert.
+2. Grafana won't let you sign in. Name three components that could be the cause.
 > [!success]- Answer
-> observability (Grafana itself, or Prometheus/Loki/Tempo behind it), gateway (Grafana signs in with Keycloak) and repository (Keycloak needs PostgreSQL). Follow the `needs:` chain.
+> Keycloak (the sign-in), PostgreSQL (Keycloak's storage), and OpenBao or External Secrets (the client secret Grafana reads). Follow the dependencies.
 
-**You can now:** name every group of the homelab and what it gives the others.
+**You can now:** name every layer and what runs on each node.
 
-## 2. The machine and the network · ~45 min
+## 2. The machines and the network · ~1 h
 
 ### Learn
 **Definitions**
-- **Dummy interface** — a virtual network interface that exists only inside the machine; `k3s0` holds `10.250.0.1/32`, the node address that never changes.
-- **hostPort** — a pod port published on the node; here always on the Tailscale IP only ([[hostPort and hostNetwork]]).
-- **Watchdog** — something that resets a system that stopped responding: the hardware watchdog (fed by systemd) and our Tailscale watchdog timer.
-- **LAN guard** — our nftables table that drops Kubernetes' ports arriving from the home network.
+- **[[Ansible]]**: configures servers over SSH from roles that describe a state, changing only what differs.
+- **Taint and toleration**: a taint keeps pods off a node unless they tolerate it. The control plane's taint keeps apps away.
+- **Flannel**: the pod network between nodes. Ours runs inside WireGuard, over `tailscale0`.
+- **Dummy interface**: a virtual interface inside one machine. `internal0` holds the same `<internal-ip>` on every node, so a pod reaches *its own node's* Garage.
 
 **How it works**
-A laptop wants to sleep, roam between networks and save power. The server setup undoes each habit: masked sleep targets, lid ignored, no desktop, Ethernet preferred with Wi-Fi as fallback, a fixed node address on `k3s0`, the LAN guard, reboot on kernel panic, a hardware watchdog, a Tailscale watchdog, a heartbeat to an outside monitor, automatic security updates at 04:00.
+![[Homelab - Servers, cluster and placement.excalidraw]]
 
-**Example from our projects** — k3s' configuration on the server (`/etc/rancher/k3s/config.yaml`), read line by line:
-```yaml
-node-ip: 10.250.0.1
-flannel-iface: k3s0
-write-kubeconfig-mode: "0640"
-write-kubeconfig-group: k3s-admin
-secrets-encryption: true
-resolv-conf: /etc/rancher/k3s/resolv.conf
-disable:
-  - traefik
-  - servicelb
-tls-san:
-  - <HOMELAB_DOMAIN>
-  - <tailscale-ip>
-```
-1. `node-ip` / `flannel-iface` — Kubernetes and the pod network use the dummy interface, so switching Ethernet ↔ Wi-Fi changes nothing for them.
-2. `write-kubeconfig-*` — the admin kubeconfig is readable by group `k3s-admin`, so you run `kubectl` without `sudo`.
-3. `secrets-encryption` — Secrets are encrypted in k3s' database on disk.
-4. `resolv-conf` — CoreDNS forwards to one nameserver (the router); avoids the 3-nameserver limit warning.
-5. `disable` — no Traefik (Caddy is the gateway) and no ServiceLB (ports are hostPorts on the Tailscale IP).
-6. `tls-san` — the API server's certificate is valid for the Tailscale name and IP.
+- `make servers` runs the roles `base`, `firewall`, `power`, `tailscale`, `garage` and `k3s` on both servers.
+- The nodes know each other only by their tailnet address; the firewall drops everything else from the LAN.
+- Pods reach tailnet names through their node: CoreDNS forwards the tailnet zone to Tailscale.
 
-**Common mistake** — enabling Ubuntu's `nftables` service: its config starts with `flush ruleset` and wipes k3s' and Tailscale's own rules.
+**Example from our code:** `ansible/roles/k3s/templates/config.yaml.j2`: `node-ip` is the Tailscale address, and `flannel-iface` is `tailscale0`.
+
+**Common mistake:** expecting the LAN to work. A device on the home network but off the tailnet reaches nothing, by design.
 
 ### Do
-1. 👀 `ip -4 -br addr` → LAN (`192.168…`), Tailscale (`100.…`), `k3s0` (`10.250.0.1`), CNI (`10.42.0.1`).
-2. 👀 `sudo cat /etc/rancher/k3s/config.yaml` → the file above.
+1. 👀 `kubectl --context homelab get nodes -o wide` → the internal IPs are tailnet addresses.
+2. 👀 `kubectl --context homelab describe node <control-plane> | grep Taints` → `NoSchedule`.
 
 ### Check
-1. Why can't a guest on your Wi-Fi reach the homelab?
+1. Why does every node have the same `<internal-ip>`?
 > [!success]- Answer
-> Published ports bind only to the Tailscale address; the LAN guard drops Kubernetes' ports and the node address from the LAN; nothing is forwarded on the router.
+> Clients configured once (CloudNativePG, the snapshot jobs, k3s) talk to Garage at one address, and each lands on the Garage of the node it runs on. Garage copies the object to the other node.
 
-**You can now:** explain why the server stays reachable, private and alive. Deep dive: [[Homelab servers]].
+**You can now:** explain where a pod runs, and how it reaches another node and the tailnet. Deeper: [[Homelab servers]], [[Homelab cluster and network]].
 
-## 3. How a change reaches the server · ~1 h
+## 3. How a change reaches the cluster · ~1 h
 
 ### Learn
 **Definitions**
-- **Desired state** — what you declare should run (files in git); tools make reality match. The opposite of running commands by hand.
-- **Chart** — a Helm package of templated Kubernetes manifests; ours: kube-charts' generic `app`, plus `pg-cluster`.
-- **Values** — the settings a chart is rendered with.
-- **helmfile** — the file listing every release, its chart, version, values and order (`needs:`).
-- **Hook** — a command helmfile runs before (`presync`) or after (`postsync`) a release.
+- **[[GitOps and Argo CD|GitOps]]**: the cluster's desired state is in git; a controller makes the cluster match it.
+- **Release**: a `vX.Y.Z` tag on main. Argo CD follows the newest one.
+- **Snapshot**: a `vX.Y.Z-snapshot.N` tag on develop, deployed only on purpose.
+- **Apps registry**: the `apps:` block that gives each app its route, role, database, Kafka rights, client and secrets.
 
 **How it works**
-```text
-Mac: edit → commit → push
-server: git pull → make diff (preview) → make apply (only changed releases, in needs: order)
-                                              └─► helm upgrade → Kubernetes rolls out new pods → helmfile waits for Ready
-```
-A setting comes from four layers, each overriding the one before: kube-charts' `app` defaults → the app's own `devops/helm/values.yml` (apps only) → `environments/global.yaml.gotmpl` (domain, Tailscale IP, timezone) → `<group>/<release>/values.yaml.gotmpl` (this server's choices).
+![[Homelab - From a commit to the cluster.excalidraw]]
 
-**Example from our projects** — oauth2-proxy's entry in `helmfile.yaml.gotmpl`:
-```yaml
-- name: oauth2-proxy
-  inherit: [{ template: homelab }]
-  labels: { group: gateway }
-  needs: [homelab/keycloak, homelab/caddy]
-  hooks:
-    - { events: [presync], showlogs: true, command: ./scripts/secrets.sh, args: [check, oauth2-proxy] }
-```
-1. `inherit: homelab` — namespace `homelab`, the `app` chart, and two values files: `global.yaml.gotmpl` and `gateway/oauth2-proxy/values.yaml.gotmpl` (the path built from the `group` label).
-2. `labels.group` — also lets you deploy a group: `make apply G=gateway`.
-3. `needs` — deployed after Keycloak and Caddy; if Keycloak fails, this one doesn't run.
-4. `presync` hook — fails early if its Secret `oauth2-proxy` is missing.
+- Platform change: pull request to develop, then develop to main. The release workflow tags it and Argo CD deploys it.
+- App version: `make deploy APP=<chart> VERSION=<X.Y.Z>` opens a pull request changing one file, `gitops/releases/<chart>.yaml`. It merges itself and becomes a release.
 
-**Common mistake** — editing the cluster directly (`kubectl edit`). The next `make apply` puts git's version back, and nobody knows what was changed.
+**Example from our code:** `gitops/templates/components.yaml` and `apps.yaml` turn each component and app into an Application, with its wave and sync options.
+
+**Common mistake:** `kubectl edit` or `kubectl scale` on something Argo CD owns. It reverts it. Change git.
 
 ### Do
-1. 👀 On the server: `make diff` → empty: the server runs exactly what git says.
-2. 👀 Open `environments/versions.yaml`: every chart, image and app version in one file.
+1. 👀 `kubectl --context homelab -n argocd get application homelab -o jsonpath='{.spec.source.targetRevision}'` → `*`.
+2. ✋ `make pin VERSION=develop`, then `make status` → applications at develop's commit. Undo: `make unpin`.
 
 ### Check
-1. Where would you change Loki's retention, and how does it reach Loki?
+1. Why does each app have its own release file instead of one shared versions file?
 > [!success]- Answer
-> In `observability/loki/config.yml` (`retention_period`), on your Mac; commit, push; on the server `git pull`, `make diff R=loki`, `make apply R=loki`. The file is read into Loki's values and mounted as a ConfigMap; its checksum changes, so the pod restarts with it.
+> Two deployments in flight would both edit the shared file and conflict. One file per chart means a deployment pull request never touches another's lines.
 
-**You can now:** say where any setting lives and the path a change takes. Deep dive: [[Homelab deployment]].
+**You can now:** ship an app version and a platform change, and roll either back. Deeper: [[Homelab deployment]].
 
-## 4. The front door and the data · ~1 h
+## 4. Secrets and sign-in · ~1 h 15 min
 
 ### Learn
 **Definitions**
-- **Gateway / reverse proxy** — the single entry point that terminates HTTPS and routes each request to a service (Caddy).
-- **Single sign-on (SSO)** — sign in once, use every tool (Keycloak as identity provider, oauth2-proxy holding the session).
-- **Forward auth** — the gateway asks an auth service "is this request signed in?" before forwarding it.
-- **Row-level security (RLS)** — the database filters rows per user on every query.
+- **[[OpenBao and External Secrets|OpenBao]]**: the secret store, with policies, audit and snapshots.
+- **ExternalSecret** and **PushSecret**: copy a path into a Kubernetes Secret, or a generated Secret into OpenBao.
+- **[[Tailscale Kubernetes operator]]**: turns each Ingress into `<name>.<tailnet>` with a certificate.
+- **Realm role**: a Keycloak role such as `app:tasker`; each app requires its own.
 
 **How it works**
-Every browser request: Caddy strips forged identity headers → asks oauth2-proxy → if signed out, Keycloak's sign-in page → a session cookie → Caddy forwards to the tool with `Remote-User`. For Tasker: Caddy adds a secret, the user and their groups → tasker-service checks the secret and shows only that user's rows.
+![[Homelab - Secrets from OpenBao to a pod.excalidraw]]
 
-**Example from our projects** — the Tasker route in `gateway/caddy/Caddyfile`:
-```text
-handle_path /api/tasker/* {
-    import page_access * role:admin,role:app:tasker
-    @blocked not path /v1/* /actuator/health/*
-    respond @blocked 404
-    import no_cross_site_writes
-    @tasker_admin path /v1/admin /v1/admin/*
-    import admin_only @tasker_admin
-    reverse_proxy tasker-service:8003 {
-        header_up X-Gateway-Secret {$TASKER_GATEWAY_SECRET}
-        header_up -Authorization
-        header_up -Cookie
-    }
-}
-```
-1. `handle_path` — matches `/api/tasker/…` and strips that prefix before forwarding.
-2. `page_access` — only admins and people given the Tasker page get through; `@blocked` keeps everything but the API and its health check out.
-3. `no_cross_site_writes` — a change needs the `X-Homelab-Request` header another site can't send ([[CSRF]]); `admin_only` keeps `/v1/admin` to admins.
-4. `X-Gateway-Secret` — a secret only Caddy holds (from Secret `tasker-gateway`); tasker-service refuses requests without it.
-5. `-Authorization`, `-Cookie` — the client's credentials never reach tasker-service.
+![[Homelab - How an Ingress becomes a tailnet address.excalidraw]]
 
-**Common mistake** — trusting a header the client could set. That's why `strip_identity` removes `Remote-User` from every incoming request before anything else.
+- The cluster generates every password it can (databases, Kafka users, OIDC clients) and pushes it to OpenBao once. You give only outside credentials, with `make secret-set`.
+- A member opens `https://homelab.<tailnet>`, signs in with Keycloak (password and TOTP), and the portal calls `/api/<app>` with a token each app checks.
+
+**Example from our code:** the `lib.external` template in `gitops/local/lib/templates/_secrets.tpl` builds every ExternalSecret the same way.
+
+**Common mistake:** putting a secret in a values file "just for now". It lands in git, forever. Use `make secret-set`.
+
+### Do
+1. 👀 `make login`, then `bao kv list -mount=kv apps` → the apps with secrets.
+2. 👀 `kubectl --context homelab get externalsecrets -A` → every one `SecretSynced`, except those waiting for you.
 
 ### Check
-1. Why can't someone on the tailnet call tasker-service directly and read your workflows?
+1. Who can read `kv/postgres/tasker-service`?
 > [!success]- Answer
-> Its NetworkPolicy lets only Caddy in on `:8003`; and even then, tasker-service answers 401 unless `X-Gateway-Secret` matches the secret only Caddy holds, then shows only the rows whose `owner` is the user Caddy set (or everything to an admin).
+> External Secrets (policy `external-secrets`) and administrators signed in through Keycloak's `homelab-admins`. The app reads only its Kubernetes Secret.
+2. A tailnet member without a Keycloak account opens the portal. What happens?
+> [!success]- Answer
+> The network lets them reach it; Keycloak stops them at the sign-in. Both layers are needed.
 
-**You can now:** explain how one sign-in protects every tool and every account's data. Deep dives: [[Homelab gateway and sign-in]] · [[Homelab data]].
+**You can now:** trace a secret from OpenBao to a pod, and a request from a browser to an app. Deeper: [[Homelab secrets]], [[Homelab gateway and sign-in]].
 
-## 5. Seeing inside, and the AI layer · ~1 h
+## 5. Data, observability and the AI layer · ~1 h
 
 ### Learn
 **Definitions**
-- **Metrics / logs / traces** — numbers over time / events in text / one request's path across services ([[Observability]]).
-- **OTLP** — the OpenTelemetry protocol apps use to send all three.
-- **Model server** — a process serving a language model over an API (llama-swap in front of llama.cpp).
-- **MCP server** — a service publishing tools for AI agents ([[Model Context Protocol]]).
+- **CloudNativePG**: an [[Operator]] that runs PostgreSQL: one database and role per app, nightly backups to Garage.
+- **Strimzi**: runs Kafka; each app has a SCRAM user with ACLs on its topics.
+- **Alloy**: collects logs on every node and receives the apps' OTLP, feeding Prometheus, Loki and Tempo.
+- **llama-swap**: loads local models on demand behind one OpenAI-compatible endpoint.
 
 **How it works**
-Apps send OTLP to Alloy → Prometheus, Loki, Tempo; Alloy also collects the machine's, every container's and Kafka's metrics and every pod's logs; Grafana shows them linked by trace id. Alongside, `llm` serves local models, `agent-runtime` thinks, `agent-toolbox` acts — fenced by a NetworkPolicy, with read-only MCP servers for Grafana, MongoDB and PostgreSQL.
+- Data: [[Homelab data]]. Signals: [[Homelab observability]]. Models and agents: [[Homelab LLM and agent]].
+- Probes call every address every minute; alerts reach you by email and Slack, and a heartbeat tells you if Alertmanager itself is down.
 
-**Example from our projects** — Alloy's OTLP pipeline (`observability/alloy/config.alloy`, condensed):
-```alloy
-otelcol.receiver.otlp "cluster"            { grpc { endpoint = "10.250.0.1:4317" }  http { endpoint = "10.250.0.1:4318" } … }
-otelcol.processor.memory_limiter "default" { limit_percentage = 80 … }
-otelcol.processor.transform "environment"  { /* deployment.environment = "homelab" if missing */ }
-otelcol.processor.batch "default" {
-  output { traces = [otelcol.exporter.otlp.tempo.input]
-           metrics = [otelcol.exporter.otlphttp.prometheus.input]
-           logs = [otelcol.exporter.otlphttp.loki.input] }
-}
-```
-One receiver, the same processors (protect memory, tag `deployment.environment=homelab`, batch), one store per signal. A new app only sets `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318`.
+**Example from our code:** `gitops/local/observability/templates/rules.yaml`: every alert the homelab can raise.
 
-**Common mistake** — high-cardinality metric labels (a user id): every value is a new time series, and Prometheus runs out of memory.
+**Common mistake:** trusting a backup you never restored. Try [[Homelab - Back up and restore]] on purpose.
+
+### Do
+1. 👀 In Grafana, Explore, Loki: `{namespace="apps"}` → the apps' logs.
+2. 👀 `kubectl --context homelab -n databases get backups` → one per night.
 
 ### Check
-1. The agent was slow at 10:00. Which tool do you open first, and what do you look for?
+1. The worker dies at 02:00. Which backups still exist?
 > [!success]- Answer
-> Traces (homelab-ui's Traces page or Grafana → Tempo): agent-runtime's trace around 10:00 and its slowest span (a model call? a tool?). Then that request's log lines.
+> All of them: Garage keeps two copies, one per node, so the control plane's copy survives. What's lost is anything written since the last backup and WAL segment.
 
-**You can now:** find what the system is doing and where the agent lives in it. Deep dives: [[Homelab observability]] · [[Homelab LLM and agent]].
+**You can now:** find a log line, a metric and a trace, and say where each kind of data is backed up.
 
-## 6. Running it, and the principles inside · ~45 min
+## 6. Running it, and the principles inside · ~1 h
 
 ### Learn
-The guides are one per job ([[Homelab guides]]); `make validate` checks before a deploy, `make verify` proves after. The table is your map for the rest of the journey: each principle, where it lives here, and the path that teaches it fully.
+- Security in layers: [[Homelab security model]].
+- What breaks and how it looks: [[Homelab failure modes]].
+- What to edit for each change: [[Homelab change cookbook]].
+- Why it is built this way: [[Homelab decisions]].
 
-| Principle | Concept | Where it lives here | Go deep |
+| Principle | Concept | Where you saw it | Go deeper |
 |---|---|---|---|
-| Desired state, reconciled | [[Kubernetes]] | every release; pods recreated by controllers | [[Path - Containers and Kubernetes]] |
-| Configuration as code, a release train | [[helmfile]], [[Helm]] | `helmfile.yaml.gotmpl`, `versions.yaml`, the `app` chart | [[Path - Shipping changes]] |
-| One door, one sign-in | [[Reverse proxy]], [[Forward authentication]], [[OAuth 2.0 and OpenID Connect]] | Caddyfile, oauth2-proxy, Keycloak `sync.sh` | [[Path - The front door]] |
-| Least privilege, defence in depth | [[Least privilege and defence in depth]] | NetworkPolicies, pod security, database roles, RLS | [[Path - Security and failure]] |
-| Security in the data layer | [[Row-level security]] | the issue reports | [[Path - Data]] |
-| Operators for stateful software | [[Operator]] | CloudNativePG | [[Path - Data]] |
+| The cluster follows git | [[GitOps and Argo CD]] | release tags, the apps registry | [[Path - Shipping changes]] |
+| Servers as code | [[Ansible]] | `make servers` | [[Path - Linux, Git and the server]] |
+| One home for secrets | [[OpenBao and External Secrets]] | generated passwords, `make secret-set` | [[Path - Security and failure]] |
+| Least privilege, defence in depth | [[Least privilege and defence in depth]] | tailnet grants, roles, NetworkPolicies, Pod Security | [[Path - Security and failure]] |
+| Private by network | [[Tailscale]], [[Tailscale Kubernetes operator]] | tailnet-only addresses | [[Path - Networks you can reason about]] |
+| Operators for stateful software | [[Operator]] | CloudNativePG, Strimzi | [[Path - Data]] |
+| Backups outside what they protect | [[Object storage and Garage]] | Garage on both hosts | [[Path - Data]] |
 | Three signals, linked | [[Observability]] | Alloy, Prometheus, Loki, Tempo, Grafana | [[Path - Seeing inside]] |
-| Private by network | [[Tailscale]], [[Firewall and nftables]] | hostPorts on the Tailscale IP, the LAN guard | [[Path - Networks you can reason about]] |
-| A self-healing machine | [[systemd]] | watchdogs, timers | [[Path - Linux, Git and the server]] |
 
 ### Do
-👀 `make verify` → every line ✓. Pick one line and find the check that prints it in `scripts/verify.sh`.
+👀 Follow [[Homelab - Check the homelab]] from top to bottom.
 
-**Milestone:** you can give a 10-minute tour of the homelab to another engineer: what runs, why, how a change reaches it, how it's protected, and where to look when it breaks.
+**Milestone:** you can give a 10-minute tour of the homelab to another engineer: what runs and where, how a change reaches it, how it is protected, and where to look when it breaks.

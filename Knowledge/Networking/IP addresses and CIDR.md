@@ -26,7 +26,7 @@ Firewalls, NetworkPolicies, Kubernetes networking and VPNs all speak CIDR. Readi
 | `100.64.0.0/10` | Tailscale addresses (the server's, your devices') |
 | `10.42.0.0/16` | k3s pod network (`10.42.0.1` = the CNI bridge on the node) |
 | `10.43.0.0/16` | k3s Service IPs |
-| `10.250.0.1/32` | The node IP on the dummy interface `k3s0` ([[Homelab servers]]) |
+| `<internal-ip>/32` | The node IP on the dummy interface `k3s0` ([[Homelab servers]]) |
 | `192.168.x.0/24` | The home LAN (kept off Kubernetes' ports) |
 
 The agent-toolbox fence allows `0.0.0.0/0` except `10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `169.254/16`: the internet, nothing internal ([[NetworkPolicy]]).

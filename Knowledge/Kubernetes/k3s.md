@@ -21,7 +21,7 @@ Full Kubernetes (kubeadm) needs several components to install, upgrade and secur
 - **Upgrades**: re-run the installer with a new `INSTALL_K3S_VERSION`.
 
 ## In our projects
-`config.yaml` on the server sets `node-ip: 10.250.0.1` and `flannel-iface: k3s0` (the dummy interface, [[Homelab servers]]), `secrets-encryption: true`, `resolv-conf:` (its own DNS file), disables `traefik` and `servicelb` (Caddy is the gateway, ports are hostPorts), adds the Tailscale name and IP to the API certificate (`tls-san`), and makes the kubeconfig readable by group `k3s-admin`. The version is pinned (`v1.36.5+k3s1`).
+`config.yaml` on the server sets `node-ip: <internal-ip>` and `flannel-iface: k3s0` (the dummy interface, [[Homelab servers]]), `secrets-encryption: true`, `resolv-conf:` (its own DNS file), disables `traefik` and `servicelb` (Caddy is the gateway, ports are hostPorts), adds the Tailscale name and IP to the API certificate (`tls-san`), and makes the kubeconfig readable by group `k3s-admin`. The version is pinned (`v1.36.5+k3s1`).
 
 ## Pitfalls we met
 - Changing `config.yaml` needs `sudo systemctl restart k3s`; pods keep running during it.
@@ -33,7 +33,7 @@ Full Kubernetes (kubeadm) needs several components to install, upgrade and secur
 > Traefik, the ingress controller: Caddy is the gateway instead. ServiceLB, which gives LoadBalancer Services an address on the node: ports are published as hostPorts on the Tailscale address instead.
 2. Why must `node-ip` be stable?
 > [!success]- Answer
-> Kubernetes records the node's IP in its certificates and its database, and pods reach the node through it. If it changed, when the laptop moves from Ethernet to Wi-Fi, k3s would break. The dummy interface `k3s0` gives `10.250.0.1`, which never changes.
+> Kubernetes records the node's IP in its certificates and its database, and pods reach the node through it. If it changed, when the laptop moves from Ethernet to Wi-Fi, k3s would break. The dummy interface `k3s0` gives `<internal-ip>`, which never changes.
 
 ## Go further
 - [k3s docs](https://docs.k3s.io/) — start with [Architecture](https://docs.k3s.io/architecture).

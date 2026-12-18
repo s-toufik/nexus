@@ -87,7 +87,7 @@ labels:
 **Common mistake** — `kubectl delete pod` to "stop" a service: the controller makes a new one. Stop by scaling to 0 or uninstalling.
 
 ### Do
-1. 👀 `kubectl get nodes -o wide` → one node, `10.250.0.1`.
+1. 👀 `kubectl get nodes -o wide` → one node, `<internal-ip>`.
 2. ✋ `kubectl -n homelab delete pod -l app.kubernetes.io/name=homelab-ui`, then `kubectl -n homelab get pods -l app.kubernetes.io/name=homelab-ui -w` → a new pod within seconds. Nothing to undo.
 
 ### Check

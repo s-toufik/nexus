@@ -149,7 +149,7 @@ The server never commits: git history is the complete record of what changed, wh
 
 ### Learn
 **Definitions**
-- **Node IP** — the address Kubernetes knows the machine by; ours `10.250.0.1` on the dummy interface `k3s0`.
+- **Node IP** — the address Kubernetes knows the machine by; ours `<internal-ip>` on the dummy interface `k3s0`.
 - **nftables table** — a named set of firewall rules; ours `homelab_lan_guard` ([[Firewall and nftables]]).
 
 **How it works**
@@ -163,7 +163,7 @@ table inet homelab_lan_guard {
     iifname { "lo", "tailscale0", "k3s0", "cni0", "flannel.1" } accept
     tcp dport { 6443, 10250 } drop
     udp dport 8472 drop
-    ip daddr 10.250.0.1 drop
+    ip daddr <internal-ip> drop
   }
 }
 ```
@@ -174,13 +174,13 @@ table inet homelab_lan_guard {
 **Common mistake** — `systemctl enable nftables`: Ubuntu's default config flushes every table, including k3s' and Tailscale's.
 
 ### Do
-1. 👀 `ip -4 addr show k3s0` → `inet 10.250.0.1/32`.
+1. 👀 `ip -4 addr show k3s0` → `inet <internal-ip>/32`.
 2. 👀 `sudo nft list table inet homelab_lan_guard` → the rules above.
 3. On paper: the laptop, its two networks, the dummy interface, Tailscale, k3s on top.
 
 ### Check
 1. Why does k3s use a dummy interface address instead of the laptop's real IP?
 > [!success]- Answer
-> The real IP changes between Ethernet and Wi-Fi; Kubernetes stores the node IP in certificates and its database, so a change would break it. `k3s0` keeps `10.250.0.1/32` whatever network is up.
+> The real IP changes between Ethernet and Wi-Fi; Kubernetes stores the node IP in certificates and its database, so a change would break it. `k3s0` keeps `<internal-ip>/32` whatever network is up.
 
 **Milestone:** you can explain how the server boots, heals itself and stays private — to someone who has never seen it. Deep dive: [[Homelab servers]].
