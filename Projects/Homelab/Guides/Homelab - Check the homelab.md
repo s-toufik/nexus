@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Homelab - Check the homelab
@@ -22,6 +22,12 @@ updated: 2026-12-18
 2. Secrets not read: `kubectl --context homelab get externalsecrets -A | grep -v SecretSynced` → nothing.
 3. Alerts: `https://grafana.<tailnet>`, Alerting, Alert rules → none firing.
 4. Backups: `kubectl --context homelab -n databases get backups` → one `completed` per day.
+
+## 3. What a service logged
+1. Follow it, from its last 200 lines; `Ctrl-C` stops:
+   - `make logs APP=<name>`, for example `notification-service`, `keycloak` or the pod `postgres-1`
+   - raw: `kubectl --context homelab get deployments,statefulsets,daemonsets,pods -A --field-selector metadata.name=<name>`, then `kubectl --context homelab -n <namespace> logs <kind>/<name> --all-containers --prefix --tail=200 -f`
+2. Its previous run, after a restart: `kubectl --context homelab -n <namespace> logs <pod> --all-containers --previous`
 
 ## If it goes wrong
 - [[Homelab - Troubleshooting]].

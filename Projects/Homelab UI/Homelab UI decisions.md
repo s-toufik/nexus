@@ -2,12 +2,26 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Homelab UI decisions
 
 Newest first.
+
+## 2026-12-19 — No silent sign-in in an iframe
+- **Context:** every new tab stayed blank for about 10 s. With no sign-in in the tab, `oidc-client-ts` tried a silent sign-in in a hidden iframe; the portal's Content-Security-Policy (`default-src 'self'`, no `frame-src`) blocks framing Keycloak, so it waited for its timeout before redirecting.
+- **Decision:** no sign-in → redirect to Keycloak at once; an expired one → renew with the refresh token; no refresh token → redirect. The iframe is never used.
+- **Why:** with a Keycloak session the redirect comes straight back, in well under a second; refresh tokens renew without any frame. The policy stays as strict as it was.
+- **Alternatives:** allow `frame-src` Keycloak and `frame-ancestors 'self'` for a silent callback page (two holes in the policy and a second entry point for one shortcut); keep the sign-in in `localStorage` to share it between tabs (a token readable by every tab and kept after the browser closes).
+- **Consequences:** each new tab makes one round trip to Keycloak.
+
+## 2026-12-19 — The Platform page reads its links from homelab-infra
+- **Context:** 3.0 removed the Tool UIs page, which linked to `<server>:<port>` addresses of the old design. Nothing replaced it.
+- **Decision:** a Platform page lists `PORTAL_LINKS`, a JSON list homelab-infra sets on the app and nginx serves as `/platform.json`; links can be admins-only.
+- **Why:** homelab-infra owns the addresses (the tailnet, which UIs exist); a new UI is one line there, with no homelab-ui release.
+- **Alternatives:** a list compiled into the app (a release per address change, and the tailnet name in the code); building addresses from the page's own host (implicit, and wrong on `localhost`).
+- **Consequences:** nginx returns the value as written, so it holds no `'`, `$` or `\`.
 
 ## 2026-12-17 — 3.0: the portal of the rebuilt homelab
 - **Decision:** homelab-ui signs in with Keycloak itself (`oidc-client-ts`, public client `portal`, PKCE) and calls each app with a Bearer token; each app checks the token and its role. Preferences and issues move to portal-service; conversations are read from each agent. The operator pages — Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes, Map, People, Account — are removed.

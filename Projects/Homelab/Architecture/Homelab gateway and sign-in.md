@@ -53,7 +53,7 @@ The `portal` chart renders one Ingress, `homelab`, from the apps registry: `/` â
                                      audience homelab-api, APP_REQUIRED_ROLE
 ```
 
-- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:`, the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients `argocd`, `grafana` and `openbao`, and the public client `portal`.
+- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:` and per entry of its `extraRoles:` (roles the app checks itself, like portal-service's `app:issues`), the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients `argocd`, `grafana` and `openbao`, and the public client `portal`.
 - **Every app gets the same settings** from the app chart: `OIDC_ISSUER` (the public name), `OIDC_JWKS_URL` and `OIDC_TOKEN_URL` (Keycloak's in-cluster Service), `OIDC_AUDIENCE`, and `APP_REQUIRED_ROLE` from its `role`.
 - **Service to service.** An app with `client.roles` gets `<app>-oidc`. It asks Keycloak for a token with the client-credentials grant and calls the other app with it.
 - **Accounts.** `make user-add` creates a user with a temporary password. At first sign-in they set their own password and TOTP. Sessions last eight hours.
@@ -66,6 +66,8 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 - **Two realms, two doors.** Every account lives in the realm `homelab`. The bare Keycloak address redirects to `/admin/`, the console of the realm `master`, where only the bootstrap administrator (`keycloak/admin` in OpenBao) exists: a homelab account gets "Invalid username or password" there.
 - **An account is created whole or not at all.** `make user-add` sends the account and its temporary password in one request, so a password the realm's policy refuses (12 characters or more, not the username, none of the last 5) leaves nothing behind ([[Homelab - Manage accounts]]).
 - **An old Service keeps its name.** Deleting an Ingress removes its Service. Recreating it soon after can reuse the name only once the old one is gone.
+
+- **The portal links to the platform UIs.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}`; the admins' tools are marked `adminOnly` ([[Homelab UI page - Platform]]).
 
 ## Check yourself
 1. Someone outside your tailnet gets the address of the portal. What stops them?

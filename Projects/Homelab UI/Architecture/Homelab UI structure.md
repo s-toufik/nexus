@@ -50,12 +50,12 @@ This is the dependency inversion principle in a frontend: the shell owns the abs
 `app.routes.ts` uses `loadComponent: () => import(...)` for every page: each page is its own JavaScript chunk, downloaded on first visit. A new page never grows the first download ([[Single-page application]]).
 
 ## Backend addresses and sign-in
-Every call goes to the page's own origin, `/api/<app>/…`, through `HomelabApi` (`shared/infrastructure/homelab-api.ts`), which adds `Authorization: Bearer <access token>` from `OidcSession`. `OidcSession` wraps `oidc-client-ts`: it reads the issuer and client id from `/config.json` (written by nginx from `OIDC_ISSUER` and `OIDC_CLIENT_ID`), signs in with the authorization code flow and PKCE, and renews the token before it expires ([[OAuth 2.0 and OpenID Connect]]).
+Every call goes to the page's own origin, `/api/<app>/…`, through `HomelabApi` (`shared/infrastructure/homelab-api.ts`), which adds `Authorization: Bearer <access token>` from `OidcSession`. `OidcSession` wraps `oidc-client-ts`: it reads the issuer and client id from `/config.json` (written by nginx from `OIDC_ISSUER` and `OIDC_CLIENT_ID`), signs in with the authorization code flow and PKCE, and renews the token with its refresh token before it expires ([[OAuth 2.0 and OpenID Connect]]). A new tab has no sign-in yet (it lives in the tab's session storage): it goes to Keycloak at once, which sends it straight back while the Keycloak session lasts. It never tries a silent sign-in in a hidden iframe: the portal's Content-Security-Policy doesn't allow framing Keycloak, so the browser would block it and the page would wait 10 s for nothing.
 
 | Build | API calls | Health dots |
 |---|---|---|
 | Production (the portal at `https://homelab.<tailnet>`) | `/api/<app>/…`, same origin, Bearer token | each app's `/api/<app>/actuator/health/readiness` |
-| `make start` with `HOMELAB_URL` | the dev server proxies `/api` and `/config.json` to `HOMELAB_URL` | the same, through the proxy |
+| `make start` with `HOMELAB_URL` | the dev server proxies `/api`, `/config.json` and `/platform.json` to `HOMELAB_URL` | the same, through the proxy |
 
 So on your Mac, `HOMELAB_URL=https://homelab.<tailnet> make start` gives the real apps behind `http://localhost:4200`, which the realm accepts as a redirect.
 

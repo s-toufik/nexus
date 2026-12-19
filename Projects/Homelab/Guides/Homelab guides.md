@@ -52,5 +52,6 @@ updated: 2026-12-18
 | Where is a password? | [[Homelab - Manage secrets#4. Read a value]] |
 | How do I get the database back as it was? | [[Homelab - Back up and restore#3. Restore PostgreSQL]] |
 | Why is an application `Degraded`? | [[Homelab - Troubleshooting]] |
+| What did a service log? | [[Homelab - Check the homelab#3. What a service logged]] |
 | How do I give someone access? | [[Homelab - Manage accounts]] |
 | How do I upgrade Kubernetes? | [[Homelab - Keep the servers running#1. Upgrade k3s]] |

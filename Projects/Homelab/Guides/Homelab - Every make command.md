@@ -23,6 +23,7 @@ updated: 2026-12-18
 | `make status` | `kubectl --context homelab get nodes`, then the applications with their sync, health and revision |
 | `make deploy APP=<chart> VERSION=<v>` | `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<v>` |
 | `make login` | `BAO_ADDR=https://bao.<tailnet> bao login -method=oidc` |
+| `make logs APP=<name> [LINES=<n>]` | `kubectl --context homelab get deployments,statefulsets,daemonsets,pods -A --field-selector metadata.name=<name>`, then `kubectl --context homelab -n <namespace> logs <kind>/<name> --all-containers --prefix --tail=200 -f` |
 | `make secret-set SECRET=<path> KEYS="…"` | `bao token lookup`, asks each value, then `bao kv put -mount=kv -cas=0 <path> …` (new path) or `bao kv patch -mount=kv <path> …` (existing path) |
 | `make secret-rotate SECRET=<path> [KEY=<key>]` | `bao token lookup`, then `bao kv patch -mount=kv <path> <key>=<40 random characters>` |
 | `make user-add USER=<name> GROUP=<group>` | `yq` builds the account with its temporary password; `kcadm.sh create users -f -` in the Keycloak pod reads it on stdin |

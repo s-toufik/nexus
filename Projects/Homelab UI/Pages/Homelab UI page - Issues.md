@@ -2,7 +2,7 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Homelab UI page - Issues
@@ -21,6 +21,8 @@ updated: 2026-12-18
 | 4 | Screenshot (optional) | Drop a file, paste one (⌘V), or click to choose — resized client-side before upload. |
 | 5 | Send report | Submits the form; the page the report was filed from and the browser's user agent are attached automatically. |
 | 6 | Reported issues (admins) | Every report so far, grouped **Open** / **Skipped** / **Fixed**, each with its own status dropdown and a peek at its screenshot. |
+
+Everyone has `app:issues`: `homelab-users` get it from the realm's `userRoles`, `homelab-admins` have every role. portal-service checks it on every issue call, so without it the page opens for an admin but the list answers "You don't have access to this" ([[Homelab gateway and sign-in]]).
 
 ## Use it to
 Flag something broken without leaving the app or writing an email — the page you were on and your browser are captured for you, so the report already has the context a fix needs.

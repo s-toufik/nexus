@@ -19,7 +19,7 @@ Pages are grouped by category, and each person sees only those their roles open:
 | AI | [[Homelab UI page - Assistant\|Assistant]], [[Homelab UI page - Agents\|Agents]] | being signed in; each agent answers only with its role `agent:<name>` |
 | Automation | [[Homelab UI page - Tasker\|Tasker]] (Workflows, Events, Admin) | `app:tasker`; Admin also `homelab-admins` |
 | Life | [[Homelab UI page - Kitchen\|Kitchen]] (Recipes, Ingredients) | `app:kitchen` |
-| Platform | [[Homelab UI page - Issues\|Issues]] | `app:issues` |
+| Platform | [[Homelab UI page - Platform\|Platform]], [[Homelab UI page - Issues\|Issues]] | being signed in; Issues `app:issues`, which every account has |
 | — | [[Homelab UI page - Appearance\|Appearance]] | being signed in |
 
 The [[Homelab UI page - Assistant|assistant]] also opens in a drawer beside any page.
@@ -35,6 +35,7 @@ The [[Homelab UI page - Assistant|assistant]] also opens in a drawer beside any 
 | What's for dinner? Scale a recipe, check its macros? | [[Homelab UI page - Kitchen\|Kitchen]] | [[Kitchen Atelier]] |
 | Find an ingredient, or an old recipe by name? | [[Homelab UI page - Kitchen\|Kitchen]] → Ingredients or Recipes | |
 | Report something broken | [[Homelab UI page - Issues\|Issues]] | |
+| Open Argo CD, Grafana, OpenBao or Keycloak | [[Homelab UI page - Platform\|Platform]] | |
 | Change the theme, the Center style, the agent cast | [[Homelab UI page - Appearance\|Appearance]] | |
 | Is the homelab healthy? What did a service log? | Grafana, at `https://grafana.<tailnet>` | [[Homelab - Use observability]] |
 | My password, my sessions, who has access | Keycloak's account console and admin console | [[Homelab - Manage accounts]] |

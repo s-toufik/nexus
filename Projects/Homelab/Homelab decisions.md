@@ -9,6 +9,13 @@ updated: 2026-12-19
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
 
+## 2026-12-19 — An app declares the roles it checks itself
+- **Context:** portal-service requires `app:issues` for every issue call, but the realm gets one role per app `role:`, and portal-service's is `app:portal`. The role didn't exist: nobody could report or list an issue, admins included.
+- **Decision:** an app may list `extraRoles:` beside `role:`; the realm creates both. portal-service lists `extraRoles: [app:issues]`, and `homelab-users` get it in `userRoles`.
+- **Why:** `role` already means the role a caller needs to reach the app at all: the app chart passes it as `APP_REQUIRED_ROLE`. Roles an app checks on some routes are another thing and get their own field.
+- **Alternatives:** turning `role` into a list (breaks `APP_REQUIRED_ROLE` in app chart 1.0.1); a realm-wide list of extra roles in the keycloak values (the role would live far from the app that checks it).
+- **Consequences:** a new role reaches a person at their next sign-in.
+
 ## 2026-12-19 — The overcommit alerts are off
 - **Context:** kube-prometheus-stack's `KubeMemoryOvercommit` fired as soon as the alerts reached Slack: the pods request more memory than the control plane could hold if the worker were lost.
 - **Decision:** `KubeCPUOvercommit` and `KubeMemoryOvercommit` are turned off with `defaultRules.disabled`.
