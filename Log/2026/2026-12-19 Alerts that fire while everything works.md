@@ -20,4 +20,4 @@ tags: [log, homelab, observability]
 
 ## Next
 - [x] Merge `fix/alerts` into develop.
-- [ ] Release homelab-infra 2.1.1 (develop → main).
+- [x] Release homelab-infra 2.1.1 (develop → main): `v2.1.1`, deployed; Prometheus fires only `Watchdog`.
