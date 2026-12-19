@@ -60,6 +60,7 @@ So the supervisor may call every specialist, a specialist may call only the tool
 - **The first call to a model is slow.** Loading takes seconds to minutes. Health checks allow up to an hour.
 - **A model's alias must differ from its id.** llama-swap refuses a configuration where an alias repeats the model's own name.
 - **The Grafana MCP server waits for a token** you create in Grafana and store at `mcp/grafana`.
+- **The Grafana MCP server checks the Host header.** It accepts only the names in `--allowed-hosts` (by default, loopback ones), so the `mcp` chart lists its Service name, `grafana-mcp.llm.svc:8000`. Without it, every call answers `403 forbidden: host not allowed` and the toolbox shows Grafana `DOWN` ([[2026-12-20 Grafana MCP refuses the toolbox]]).
 
 ## Check yourself
 1. Why does a specialist agent get only `tool:use` and not the other specialists' roles?

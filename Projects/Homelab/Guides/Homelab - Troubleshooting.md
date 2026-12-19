@@ -21,6 +21,7 @@ updated: 2026-12-18
 | An ExternalSecret fails | `kubectl --context homelab -n <ns> get externalsecret <name> -o jsonpath='{.status.conditions[0].message}'` | store the path, then force a sync |
 | A PushSecret fails with 403 | `kubectl --context homelab -n external-secrets logs deploy/external-secrets` | `make openbao` |
 | The secret store isn't ready | `kubectl --context homelab get clustersecretstore openbao` | `make openbao` |
+| The toolbox logs `MCPError: Server returned an error response` for an MCP server | `kubectl --context homelab -n apps port-forward svc/agent-toolbox 18001:80`, then `curl -s http://127.0.0.1:18001/actuator/health` | the server refuses the Host header (`403 forbidden: host not allowed`): list `<name>.<namespace>.svc:<port>` in its `--allowed-hosts` |
 | `invalid_request: Missing parameter: code_challenge_method` on signing in | `kubectl --context homelab -n identity logs deploy/keycloak --since=1h \| grep LOGIN_ERROR` | every platform client requires PKCE, so the tool must send it; after a client changes, clear the tool's cookies or use a private window |
 | `You don't have access to this` on a portal page | `kubectl --context homelab -n identity logs job/keycloak-realm --tail=20` | the role exists once the realm job has run; sign out of the portal and in again |
 | `sign in to OpenBao first`, or `403 permission denied` from `bao` | `BAO_ADDR=https://bao.<tailnet> bao token lookup` | the sign-in lasts 1 hour: `make login` |
