@@ -19,8 +19,8 @@ updated: 2026-12-18
 ## 2. Store values
 1. Each value is asked for without echo:
    - `make secret-set SECRET=<path> KEYS="<key> <key>"`
-   - raw: `export BAO_ADDR=https://bao.<tailnet>; pairs=(); for key in <key> <key>; do read -rsp "$key: " value; echo; pairs+=("$key=$value"); done; bao kv put -mount=kv <path> "${pairs[@]}"`
-   - On an existing path, `bao kv patch` keeps the keys you don't give.
+   - raw: `export BAO_ADDR=https://bao.<tailnet>; bao token lookup >/dev/null; pairs=(); for key in <key> <key>; do read -rsp "$key: " value; echo; pairs+=("$key=$value"); done; bao kv put -mount=kv -cas=0 <path> "${pairs[@]}" 2>/dev/null || bao kv patch -mount=kv <path> "${pairs[@]}"`
+   - A new path is created; on an existing one only the keys you give change, the others stay.
 
 ## 3. Rotate a generated password
 1. Give it a new value, for example `postgres/<consumer>` or `kafka/<app>`:
@@ -33,7 +33,7 @@ updated: 2026-12-18
 1. `BAO_ADDR=https://bao.<tailnet> bao kv get -mount=kv <path>`
 
 ## If it goes wrong
-- `permission denied`: your token expired (1 hour, 8 at most); `make login` again.
+- `sign in to OpenBao first`, or `permission denied` from a raw `bao` command: your sign-in expired after 1 hour; `make login` again. `make secret-set` checks this before asking any value.
 - The pod doesn't see the new value: check that the ExternalSecret synced, then that Reloader restarted the pod.
 
 ## Why it works

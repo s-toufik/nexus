@@ -21,6 +21,7 @@ updated: 2026-12-18
 | An ExternalSecret fails | `kubectl --context homelab -n <ns> get externalsecret <name> -o jsonpath='{.status.conditions[0].message}'` | store the path, then force a sync |
 | A PushSecret fails with 403 | `kubectl --context homelab -n external-secrets logs deploy/external-secrets` | `make openbao` |
 | The secret store isn't ready | `kubectl --context homelab get clustersecretstore openbao` | `make openbao` |
+| `sign in to OpenBao first`, or `403 permission denied` from `bao` | `BAO_ADDR=https://bao.<tailnet> bao token lookup` | the sign-in lasts 1 hour: `make login` |
 | OpenBao is sealed | `BAO_ADDR=https://bao.<tailnet> bao status` | check the Secret `openbao-seal`; restart `openbao-0` |
 | PostgreSQL never starts, "Permission denied" stopping | `ssh root@<worker>.<tailnet> 'dmesg \| grep apparmor=\"DENIED\"'` | k3s v1.37.4 or newer, then reboot: [[Homelab - Keep the servers running]] |
 | A node is `NotReady` | `ssh root@<server>.<tailnet> journalctl -u k3s -n 100` | its Tailscale; `make servers LIMIT=<server>` |
