@@ -19,5 +19,5 @@ tags: [log, homelab, observability]
 - [[Prometheus and PromQL]]: when an alert fires and the service works, read the series behind the rule (`probe_http_status_code`, the backup timestamp) before touching the service.
 
 ## Next
-- [ ] Merge `fix/alerts` into develop.
+- [x] Merge `fix/alerts` into develop.
 - [ ] Release homelab-infra 2.1.1 (develop → main).
