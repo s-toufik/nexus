@@ -64,6 +64,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Create an account in one step.excalidraw]]
 - [[Homelab - Alerts that fire while everything works.excalidraw]]
 - [[Homelab - secret-set after the sign-in expires.excalidraw]]
+- [[Homelab - Portal start, launcher, issues and logs.excalidraw]]
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
@@ -78,7 +79,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 ## Where it stands (2026-12-18)
 - **Running:** homelab-infra v2.1.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
 - **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
-- **Next:** release the `secret-set` fix (homelab-infra 2.1.2, merged into develop, [[2026-12-19 secret-set after the sign-in expires]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** release homelab-infra 2.2.0 (with the `secret-set` fix of 2.1.2) and homelab-ui 3.1.0, both merged into develop ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].

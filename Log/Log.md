@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]
 - [[2026-12-19 secret-set after the sign-in expires]]
 - [[2026-12-19 Alerts that fire while everything works]]
 - [[2026-12-18 Accounts are created whole]]
