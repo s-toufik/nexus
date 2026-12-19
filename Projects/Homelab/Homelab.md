@@ -77,9 +77,9 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]]
 
 ## Where it stands (2026-12-18)
-- **Running:** homelab-infra v2.1.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+- **Running:** homelab-infra v2.2.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
 - **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
-- **Next:** release homelab-infra 2.2.0 (with the `secret-set` fix of 2.1.2) and homelab-ui 3.1.0, both merged into develop ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** check Issues and the Platform page after signing in again ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].

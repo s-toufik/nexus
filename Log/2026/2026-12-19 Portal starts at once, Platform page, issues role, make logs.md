@@ -20,8 +20,9 @@ tags: [log, homelab, homelab-ui, keycloak]
 
 ## Next
 - [x] Merge homelab-ui `fix/sign-in-and-platform` into develop.
-- [ ] Release homelab-ui 3.1.0; `make deploy APP=homelab-ui VERSION=3.1.0`.
+- [x] Release homelab-ui 3.1.0; `make deploy APP=homelab-ui VERSION=3.1.0` (homelab-infra v2.2.1).
 - [x] Merge homelab-infra `feature/portal-roles-links-logs` into develop.
-- [ ] Release homelab-infra 2.2.0.
-- [ ] Sign out of the portal and in again; check Issues and `/platform.json`.
+- [x] Release homelab-infra 2.2.0.
+- [x] `/platform.json` serves the five links; a new tab goes to Keycloak in about 70 ms instead of 9 to 12 s.
+- [ ] Sign out of the portal and in again; check Issues and the Platform page.
 - [ ] Rewrite homelab-ui's README and `docs/development.md` for 3.x: they still describe the old gateway, Map and People.

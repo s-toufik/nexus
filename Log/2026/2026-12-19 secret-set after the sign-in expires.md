@@ -18,4 +18,4 @@ tags: [log, homelab, openbao]
 
 ## Next
 - [x] Merge `fix/secret-set` into develop.
-- [ ] Release homelab-infra 2.1.2 (develop → main).
+- [x] Released with homelab-infra 2.2.0 (develop → main).
