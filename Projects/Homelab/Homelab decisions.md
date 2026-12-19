@@ -9,6 +9,13 @@ updated: 2026-12-19
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
 
+## 2026-12-19 — Argo CD signs in from the browser, with PKCE
+- **Context:** the realm requires PKCE from every platform client. Argo CD's server-side sign-in never sends a code challenge, so Keycloak refused every Argo CD sign-in since 2.0.0.
+- **Decision:** the `argocd` client is public (`public: true` in `platformClients`, no secret, `webOrigins +`, redirect `/pkce/verify`) and Argo CD sets `enablePKCEAuthentication: true`, its browser PKCE flow.
+- **Why:** PKCE stays required for every client, and Argo CD's Keycloak guide calls a PKCE client the way to also sign in from the `argocd` CLI.
+- **Alternatives:** drop the PKCE requirement for `argocd` only (the one platform client without it, and the CLI would still fail).
+- **Consequences:** `kv/oidc/argocd` and the Secret `argocd-oidc` are no longer used; the token exchange happens in the browser.
+
 ## 2026-12-19 — An app declares the roles it checks itself
 - **Context:** portal-service requires `app:issues` for every issue call, but the realm gets one role per app `role:`, and portal-service's is `app:portal`. The role didn't exist: nobody could report or list an issue, admins included.
 - **Decision:** an app may list `extraRoles:` beside `role:`; the realm creates both. portal-service lists `extraRoles: [app:issues]`, and `homelab-users` get it in `userRoles`.

@@ -65,6 +65,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Alerts that fire while everything works.excalidraw]]
 - [[Homelab - secret-set after the sign-in expires.excalidraw]]
 - [[Homelab - Portal start, launcher, issues and logs.excalidraw]]
+- [[Homelab - Argo CD sign-in and PKCE.excalidraw]]
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
@@ -79,7 +80,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 ## Where it stands (2026-12-18)
 - **Running:** homelab-infra v2.2.1 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
 - **Waiting for you:** the secrets only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`). Until then, the agents, notification-service, the Grafana MCP server and Alertmanager's routes stay `Degraded`.
-- **Next:** rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** release the Argo CD sign-in fix (homelab-infra 2.2.2, merged into develop, [[2026-12-19 Argo CD sign-in refused for lack of PKCE]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].

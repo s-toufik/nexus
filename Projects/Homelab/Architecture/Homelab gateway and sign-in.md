@@ -62,6 +62,7 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 
 ## Edge cases
 - **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.
+- **Every platform client requires PKCE.** The realm sets `pkce.code.challenge.method: S256` on Grafana's, Argo CD's and OpenBao's clients, so a tool that doesn't send a code challenge is refused (`Missing parameter: code_challenge_method`). Grafana and OpenBao send it from their server with a client secret. Argo CD's server can't, so its client is public and its UI signs in from the browser (`enablePKCEAuthentication`, redirect `/pkce/verify`) ([[2026-12-19 Argo CD sign-in refused for lack of PKCE]]).
 - **Platform tools reach Keycloak by its public name.** Grafana, Argo CD and OpenBao discover Keycloak at `https://keycloak.<tailnet>`, through their node's Tailscale ([[Homelab cluster and network]]). The policy allows `tag:server` → `tag:k8s-ingress:443` for this.
 - **Two realms, two doors.** Every account lives in the realm `homelab`. The bare Keycloak address redirects to `/admin/`, the console of the realm `master`, where only the bootstrap administrator (`keycloak/admin` in OpenBao) exists: a homelab account gets "Invalid username or password" there.
 - **An account is created whole or not at all.** `make user-add` sends the account and its temporary password in one request, so a password the realm's policy refuses (12 characters or more, not the username, none of the last 5) leaves nothing behind ([[Homelab - Manage accounts]]).

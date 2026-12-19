@@ -37,7 +37,7 @@ The pieces are explained in [[OpenBao and External Secrets]] and [[Secrets manag
 |---|---|---|---|
 | `postgres/<consumer>` | database password | the `postgres` chart | `role-<consumer>` for CloudNativePG, `<app>-postgres` for the app |
 | `kafka/<app>` | SCRAM password | the `kafka` chart | the KafkaUser, `<app>-kafka` |
-| `oidc/<client>` | Keycloak client secret | the `keycloak` chart | Keycloak's realm, and `<app>-oidc` or the platform tool |
+| `oidc/<client>` | Keycloak client secret, for each client that is not public (not Argo CD's) | the `keycloak` chart | Keycloak's realm, and `<app>-oidc` or the platform tool |
 | `keycloak/admin`, `grafana/admin` | bootstrap administrators | their charts | Keycloak, Grafana |
 | `garage/cnpg`, `garage/openbao` | Garage keys of the backups | `make openbao` | the backup jobs |
 | `alerting` | SMTP, Slack, heartbeat | you | Alertmanager's configuration |
