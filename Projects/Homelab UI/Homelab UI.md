@@ -58,4 +58,4 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 - Screenshots of the 3.0 pages are still to take; the remaining page notes keep their earlier pictures.
 - **3.1.0:** signs in without the 10 s wait, and the Platform page ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]).
 - **Drawing:** [[Homelab UI - Workflows page.excalidraw|Workflows page]], in `Excalidraw/`; the portal's start, launcher and issues role: [[Homelab - Portal start, launcher, issues and logs.excalidraw]].
-- **Next:** see the [[Log]].
+- **Next:** rewrite the README and `docs/development.md` for 3.x: they still describe the old gateway, Map and People ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]).
