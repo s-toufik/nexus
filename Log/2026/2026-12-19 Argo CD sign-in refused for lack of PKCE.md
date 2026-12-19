@@ -18,6 +18,6 @@ tags: [log, homelab, keycloak, argocd]
 
 ## Next
 - [x] Merge `fix/argocd-pkce` into develop.
-- [ ] Release homelab-infra 2.2.2.
-- [ ] Open Argo CD: Keycloak, then the applications; clear its cookies once if the old error comes back.
+- [x] Release homelab-infra 2.2.2.
+- [x] Open Argo CD: Keycloak, then the applications. A try made while v2.2.2 was still syncing got the old error once.
 - [ ] Delete the unused `kv/oidc/argocd` from OpenBao.
