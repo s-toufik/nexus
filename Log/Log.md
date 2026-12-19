@@ -10,6 +10,8 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-19 Alerts that fire while everything works]]
+- [[2026-12-18 Accounts are created whole]]
 - [[2026-12-18 App chart 1.0.1]]
 - [[2026-12-18 PostgreSQL restore switch]]
 - [[2026-12-18 Homelab rebuilt as one cluster]]

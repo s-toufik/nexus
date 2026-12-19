@@ -31,7 +31,7 @@ Previous: [[Homelab data]] · Next: [[Homelab LLM and agent]]
 - Everything that stores or shows data runs on the control plane. When the worker breaks, the history of how it broke survives.
 
 ## Probes and alerts
-The blackbox exporter calls each address: `argocd`, `grafana`, `bao`, `keycloak` and `homelab`. It goes over the tailnet, exactly as a member would.
+The blackbox exporter calls each address: `argocd`, `grafana`, `bao`, `keycloak` and `homelab`. It goes over the tailnet, exactly as a member would. A 2xx, a redirect (301, 302, 303, 307, 308), 401 or 403 counts as an answer: a sign-in page or a redirect to `/ui/` proves the address works.
 
 | Alert | Fires when |
 |---|---|
@@ -50,6 +50,8 @@ Alertmanager sends alerts by email and to Slack, using the `alerting` secret. It
 - **The heartbeat is the only alert that works when everything is down.** Set `healthchecksUrl` first.
 - **Probes measure the real path.** A failing probe can mean the app, the proxy, the certificate or the policy. Open the address yourself to see which.
 - **Garage metrics come from the control plane's local admin port**, and they report the health of every node.
+- **Backups through a plugin publish their own metric.** CloudNativePG's `cnpg_collector_last_available_backup_timestamp` stays at 0 when the barman-cloud plugin takes the backups, so `PostgresBackupStale` reads `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`.
+- **The overcommit rules are off.** kube-prometheus-stack's `KubeCPUOvercommit` and `KubeMemoryOvercommit` fire when the pods would not fit after losing the biggest node. One worker runs every app by design, so they would always fire; `defaultRules.disabled` turns them off ([[Homelab decisions]]).
 
 ## Check yourself
 1. Why do Prometheus, Loki and Tempo run on the control plane and not on the bigger worker?
@@ -61,6 +63,10 @@ Alertmanager sends alerts by email and to Slack, using the `alerting` secret. It
 3. Why is the heartbeat an outside service rather than another Prometheus rule?
 > [!success]- Answer
 > A rule can't fire when Prometheus or Alertmanager is down. The heartbeat inverts the logic: silence is the alarm, and the service that notices it runs elsewhere.
+
+4. `EndpointDown` fires for an address that opens fine in your browser. What do you check first?
+> [!success]- Answer
+> `probe_http_status_code` for that instance in Grafana. If the code is a working answer the probe module doesn't accept (a new redirect code, say), the rule is wrong, not the app: add the code to `valid_status_codes` in the blackbox exporter's values.
 
 ## Go further
 - [Grafana k8s-monitoring chart](https://github.com/grafana/k8s-monitoring-helm)

@@ -2,12 +2,19 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-19 — The overcommit alerts are off
+- **Context:** kube-prometheus-stack's `KubeMemoryOvercommit` fired as soon as the alerts reached Slack: the pods request more memory than the control plane could hold if the worker were lost.
+- **Decision:** `KubeCPUOvercommit` and `KubeMemoryOvercommit` are turned off with `defaultRules.disabled`.
+- **Why:** The rules check that the cluster survives losing its biggest node. Here the control plane is tainted and one worker runs every app, so losing the worker always stops the apps; the rules would fire forever and teach you to ignore alerts. A worker's own failure is already visible: its node, the apps' `ApplicationUnhealthy` and the probes.
+- **Alternatives:** keeping them and silencing them in Alertmanager (a permanent silence hides the reason); a second worker (the rule would mean something, at the cost of a server); a homelab rule on the worker's own requests (no second use yet: a pod that doesn't fit stays Pending and its app turns Degraded).
+- **Consequences:** A second worker should turn them back on.
 
 ## 2026-12-18 — PostgreSQL restores in place, into a new folder
 - **Context:** Backups ran every day, but nothing declared how to restore one: a restore meant writing a recovery `Cluster` by hand under pressure.

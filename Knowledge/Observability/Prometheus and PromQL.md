@@ -30,7 +30,7 @@ It's the de-facto standard for metrics in the Kubernetes world: every serious co
 - **Scrapes** what `ServiceMonitor`s declare, from any namespace: node-exporter, kube-state-metrics, the operators, Keycloak, and every app whose chart sets `metrics:` ([[kube-charts]]).
 - **Receives** remote write: the apps' OTLP metrics, through Alloy's receiver, and Tempo's span metrics.
 - 15 days, at most 18 GB. Alert rules are `PrometheusRule`s in the `observability` chart; Alertmanager sends them by email and Slack ([[Homelab - Use observability]]).
-- Useful series: `up`, `cnpg_collector_up`, `kube_pod_container_status_restarts_total`, `container_memory_working_set_bytes`, `probe_success` (the blackbox probes).
+- Useful series: `up`, `cnpg_collector_up`, `kube_pod_container_status_restarts_total`, `container_memory_working_set_bytes`, `probe_success` and `probe_http_status_code` (the blackbox probes), `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp` (the last PostgreSQL backup).
 
 ## Check yourself
 1. Why `rate()` on a counter rather than the raw value?
