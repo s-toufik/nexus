@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab - Deploy a change
@@ -32,7 +32,7 @@ updated: 2026-12-18
 3. Follow the newest release again:
    - `make unpin`
    - raw: `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=*'`
-4. Check: `kubectl --context homelab -n argocd get application homelab -o jsonpath='{.status.sync.revision}'` → the new tag's commit.
+4. Check: Slack says `Deployed homelab-infra <vX.Y.Z>`, or `make show-versions` shows the new tag on every component.
 
 ## If it goes wrong
 - CI fails: run `make check` locally and fix what it names.

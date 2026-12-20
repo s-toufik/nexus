@@ -10,6 +10,9 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-20 Platform UIs on the portal]]
+- [[2026-12-20 Deployment messages, versions and restart]]
+- [[2026-12-20 Toolbox crash on Grafana tool parameters]]
 - [[2026-12-20 Grafana MCP refuses the toolbox]]
 - [[2026-12-19 Argo CD sign-in refused for lack of PKCE]]
 - [[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]

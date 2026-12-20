@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab - Every make command
@@ -21,9 +21,11 @@ updated: 2026-12-18
 | `make unpin` | `cd ansible && uv run ansible-playbook playbooks/pin.yml -e 'cluster_bootstrap_revision=*'` |
 | `make kubeconfig` | `tailscale configure kubeconfig homelab-api && kubectl config rename-context homelab-api.<tailnet> homelab` |
 | `make status` | `kubectl --context homelab get nodes`, then the applications with their sync, health and revision |
-| `make deploy APP=<chart> VERSION=<v>` | `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<v>` |
+| `make show-versions` | `kubectl --context homelab -n argocd get applications -o json \| uv run python tools/versions.py` |
+| `make deploy APP=<chart> VERSION=<v>` | `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<v>` (a snapshot or a rollback; a release tag deploys itself) |
 | `make login` | `BAO_ADDR=https://bao.<tailnet> bao login -method=oidc` |
 | `make logs APP=<name> [LINES=<n>]` | `kubectl --context homelab get deployments,statefulsets,daemonsets,pods -A --field-selector metadata.name=<name>`, then `kubectl --context homelab -n <namespace> logs <kind>/<name> --all-containers --prefix --tail=200 -f` |
+| `make restart APP="<name> …" [TIMEOUT=<d>]` | for each name: `kubectl --context homelab get deployments,statefulsets,daemonsets -A --field-selector metadata.name=<name>`, then `kubectl --context homelab -n <namespace> rollout restart <kind>/<name>` and `kubectl --context homelab -n <namespace> rollout status <kind>/<name> --timeout=180s`; names the ones not back |
 | `make secret-set SECRET=<path> KEYS="…"` | `bao token lookup`, asks each value, then `bao kv put -mount=kv -cas=0 <path> …` (new path) or `bao kv patch -mount=kv <path> …` (existing path) |
 | `make secret-rotate SECRET=<path> [KEY=<key>]` | `bao token lookup`, then `bao kv patch -mount=kv <path> <key>=<40 random characters>` |
 | `make user-add USER=<name> GROUP=<group>` | `yq` builds the account with its temporary password; `kcadm.sh create users -f -` in the Keycloak pod reads it on stdin |

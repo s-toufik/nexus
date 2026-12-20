@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 11
 tags: [homelab, architecture, operations]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab change cookbook
@@ -19,11 +19,16 @@ Previous: [[Homelab failure modes]]
 | a third-party chart's version | `gitops/versions.yaml` (Renovate opens these) | pull request, release |
 | a third-party chart's settings | `gitops/values/<component>.yaml` | pull request, release |
 | one of the homelab's own charts | `gitops/local/<chart>/` | pull request, release |
-| an app's version | nothing by hand | `make deploy APP=<chart> VERSION=<X.Y.Z>` |
+| an app's version | nothing: a tag `vX.Y.Z` on the app's main deploys it | `make deploy APP=<chart> VERSION=<version>` only for a snapshot or a rollback |
 | an app's route, role, database, Kafka, client or secrets | `apps:` in `gitops/values.yaml` | pull request, release |
 | a new app | `apps:` and `gitops/releases/<chart>.yaml` | [[Homelab - Add an app]] |
 | a Kafka topic | `topics:` in `gitops/local/kafka/values.yaml` | pull request, release |
 | a user role default | `userRoles` in `gitops/local/keycloak/values.yaml` | pull request, release |
+| a platform UI with no sign-in | `consoles:` in `gitops/values.yaml`, and its card in `PORTAL_LINKS` | pull request, release |
+| a card on the portal's Platform page | `PORTAL_LINKS` under `apps.homelab-ui.values.env` | pull request, release |
+| what a Keycloak group may do in the Kubernetes API | `kubernetes.clusterRoles` in `gitops/local/keycloak/values.yaml` | pull request, release |
+| which tokens the Kubernetes API trusts | `k3s_oidc_*` in `ansible/roles/k3s/defaults/main.yml` | `make servers LIMIT=control_plane` |
+| a deployment message | `notifications` in `gitops/values/argo-cd.yaml` | pull request, release |
 | an alert | `gitops/local/observability/templates/rules.yaml` | pull request, release |
 | who may reach what on the tailnet | `tailscale/policy.hujson` | pull request; the release applies it |
 | a server setting | `ansible/roles/<role>/` or `ansible/inventory/group_vars/` | `make servers` |

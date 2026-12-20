@@ -2,7 +2,7 @@
 type: index
 project: "[[Homelab]]"
 tags: [index, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab guides
@@ -16,7 +16,7 @@ updated: 2026-12-18
 - [[Homelab - Build the homelab from zero]]
 
 ## Change it
-- [[Homelab - Release an app]] — a new version of an app.
+- [[Homelab - Release an app]] — a new version of an app: a tag deploys it.
 - [[Homelab - Deploy a change]] — a change to the platform.
 - [[Homelab - Add an app]]
 - [[Homelab - Change a chart]]
@@ -25,6 +25,7 @@ updated: 2026-12-18
 
 ## Run it
 - [[Homelab - Check the homelab]]
+- [[Homelab - Open a platform UI]]
 - [[Homelab - Manage accounts]]
 - [[Homelab - Manage secrets]]
 - [[Homelab - Connect to the databases]]
@@ -47,7 +48,10 @@ updated: 2026-12-18
 ## Common questions
 | Question | Guide |
 |---|---|
-| How do I ship a new version of an app? | [[Homelab - Release an app#2. Deploy it]] |
+| How do I ship a new version of an app? | [[Homelab - Release an app#1. Release it in its repository]] |
+| Which version runs? | [[Homelab - Check the homelab#1. The overview]] |
+| How do I restart some apps? | [[Homelab - Stop, start and scale#2. Restart an app or a component]] |
+| Where are Prometheus, Kafka UI and Headlamp? | [[Homelab - Open a platform UI]] |
 | How do I try a change before releasing it? | [[Homelab - Deploy a change#2. Try it on the cluster]] |
 | Where is a password? | [[Homelab - Manage secrets#4. Read a value]] |
 | How do I get the database back as it was? | [[Homelab - Back up and restore#3. Restore PostgreSQL]] |

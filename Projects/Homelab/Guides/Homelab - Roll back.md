@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab - Roll back
@@ -15,7 +15,8 @@ updated: 2026-12-18
 1. Deploy the previous version:
    - `make deploy APP=<chart> VERSION=<previous X.Y.Z>`
    - raw: `gh workflow run promote.yml -R <owner>/homelab-infra -f app=<chart> -f version=<previous X.Y.Z>`
-2. If that version needs an older schema, restore the database first ([[Homelab - Back up and restore#3. Restore PostgreSQL]]).
+2. Check: Slack says `Deployed <app> <previous X.Y.Z>`, or `make show-versions` shows it.
+3. If that version needs an older schema, restore the database first ([[Homelab - Back up and restore#3. Restore PostgreSQL]]).
 
 ## 2. The platform
 1. Deploy the last good release:

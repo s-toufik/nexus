@@ -3,16 +3,16 @@ type: architecture
 project: "[[Homelab]]"
 order: 5
 tags: [homelab, architecture, networking, security]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab gateway and sign-in
 
-> Every address is a Tailscale Service with its own certificate: only tailnet members can even reach it. One of them, homelab, routes paths to the apps. Keycloak signs everyone in, and each app checks the token's role.
+> Every address is a Tailscale Service with its own certificate: only tailnet members can even reach it. One of them, homelab, routes paths to the apps. Keycloak signs everyone in, and each app checks the token's role. The platform UIs sign in with Keycloak too: by themselves, or behind a small oauth2-proxy when they have no sign-in of their own.
 
 Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 
-**Do it:** [[Homelab - Manage accounts]] · [[Homelab - Add an app]] · [[Homelab - Troubleshooting]]
+**Do it:** [[Homelab - Manage accounts]] · [[Homelab - Add an app]] · [[Homelab - Open a platform UI]] · [[Homelab - Troubleshooting]]
 
 ## The addresses
 | Address | What | Who gets in |
@@ -23,6 +23,9 @@ Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 | `https://argocd.<tailnet>` | Argo CD | `homelab-admins` |
 | `https://grafana.<tailnet>` | Grafana | everyone as Viewer, `homelab-admins` as Admin |
 | `https://bao.<tailnet>` | OpenBao | `homelab-admins` |
+| `https://headlamp.<tailnet>` | Headlamp: workloads, logs and events, acting as you | `homelab-admins` |
+| `https://kafka-ui.<tailnet>` | Kafka UI: topics, messages, consumer groups, read only | `homelab-admins` |
+| `https://prometheus.<tailnet>`, `alertmanager`, `alloy`, `alloy-receiver`, `llm` | Prometheus, Alertmanager, the two Alloy pipelines, llama-swap, each behind oauth2-proxy | `homelab-admins` |
 | `homelab-api.<tailnet>` | Kubernetes API | tailnet admins |
 
 ## How an Ingress becomes an address
@@ -53,22 +56,41 @@ The `portal` chart renders one Ingress, `homelab`, from the apps registry: `/` �
                                      audience homelab-api, APP_REQUIRED_ROLE
 ```
 
-- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:` and per entry of its `extraRoles:` (roles the app checks itself, like portal-service's `app:issues`), the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients `argocd`, `grafana` and `openbao`, and the public client `portal`.
+- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:` and per entry of its `extraRoles:` (roles the app checks itself, like portal-service's `app:issues`), the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients (`argocd`, `grafana`, `openbao`, `kafka-ui`, `headlamp`, each with its hosts and redirects), the client `consoles` made from the consoles registry, and the public client `portal`.
 - **Every app gets the same settings** from the app chart: `OIDC_ISSUER` (the public name), `OIDC_JWKS_URL` and `OIDC_TOKEN_URL` (Keycloak's in-cluster Service), `OIDC_AUDIENCE`, and `APP_REQUIRED_ROLE` from its `role`.
 - **Service to service.** An app with `client.roles` gets `<app>-oidc`. It asks Keycloak for a token with the client-credentials grant and calls the other app with it.
 - **Accounts.** `make user-add` creates a user with a temporary password. At first sign-in they set their own password and TOTP. Sessions last eight hours.
 
 See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 
+## The platform UIs
+![[Homelab - Platform UIs on the portal.excalidraw]]
+
+```text
+ their own Keycloak sign-in                  behind the consoles chart (oauth2-proxy)
+ Argo CD · Grafana · OpenBao                 prometheus · alertmanager · alloy
+ Kafka UI  (public client, PKCE)             alloy-receiver · llm
+ Headlamp  (public client, PKCE)             one shared client "consoles", PKCE
+        │                                            │
+        └──────────► Keycloak realm homelab ◄────────┘   only homelab-admins gets through
+
+ Headlamp ── your ID token (audience headlamp) ──► Kubernetes API
+                                 user oidc:<username>, group oidc:homelab-admins ──► cluster-admin
+```
+
+- **Kafka UI** maps the token's `groups` to its role `homelab-admins`, shows the cluster read only, and reads Kafka as its own KafkaUser `kafka-ui` (describe the cluster, read every topic, describe every group). See [[Kafka]].
+- **Headlamp** has no rights of its own. It passes your ID token to the Kubernetes API, which trusts the realm for the audience `headlamp`: Ansible writes the API server's authentication configuration (`make servers`), and the Keycloak chart binds the group `oidc:homelab-admins` to `cluster-admin`. The audit log names you, not a shared token. See [[RBAC]].
+- **The consoles** are UIs with no sign-in: Prometheus, Alertmanager, both Alloy pipelines and llama-swap. The local chart `consoles` reads the `consoles:` registry in `gitops/values.yaml` and gives each one an oauth2-proxy, a Service and an Ingress at `https://<name>.<tailnet>`. The session cookie lasts 8 hours and is refreshed with Keycloak every 5 minutes, so a sign-out or a removed group ends access within 5 minutes. See [[Reverse proxy]] and [[Cookies and sessions]].
+- **The portal links to every one.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}`; the admins' tools are marked `adminOnly` ([[Homelab UI page - Platform]]).
+
 ## Edge cases
 - **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.
-- **Every platform client requires PKCE.** The realm sets `pkce.code.challenge.method: S256` on Grafana's, Argo CD's and OpenBao's clients, so a tool that doesn't send a code challenge is refused (`Missing parameter: code_challenge_method`). Grafana and OpenBao send it from their server with a client secret. Argo CD's server can't, so its client is public and its UI signs in from the browser (`enablePKCEAuthentication`, redirect `/pkce/verify`) ([[2026-12-19 Argo CD sign-in refused for lack of PKCE]]).
-- **Platform tools reach Keycloak by its public name.** Grafana, Argo CD and OpenBao discover Keycloak at `https://keycloak.<tailnet>`, through their node's Tailscale ([[Homelab cluster and network]]). The policy allows `tag:server` → `tag:k8s-ingress:443` for this.
+- **Every platform client requires PKCE.** The realm sets `pkce.code.challenge.method: S256` on every platform client, so a tool that doesn't send a code challenge is refused (`Missing parameter: code_challenge_method`). Grafana, OpenBao and the consoles send it from their server with a client secret. Argo CD's server can't, so its client is public and its UI signs in from the browser (`enablePKCEAuthentication`, redirect `/pkce/verify`) ([[2026-12-19 Argo CD sign-in refused for lack of PKCE]]). Kafka UI and Headlamp are public clients whose server sends the PKCE verifier instead of a secret.
+- **Platform tools reach Keycloak by its public name.** Grafana, Argo CD, OpenBao, Kafka UI, Headlamp and the consoles discover Keycloak at `https://keycloak.<tailnet>`, through their node's Tailscale ([[Homelab cluster and network]]). So does the Kubernetes API server, from the control plane's own resolver. The policy allows `tag:server` → `tag:k8s-ingress:443` for this.
+- **Headlamp needs `make servers` once.** Until the control plane has the authentication configuration, the API server refuses Headlamp's token and Headlamp shows nothing. The prefix `oidc:` keeps Keycloak's names apart from `system:` ones.
 - **Two realms, two doors.** Every account lives in the realm `homelab`. The bare Keycloak address redirects to `/admin/`, the console of the realm `master`, where only the bootstrap administrator (`keycloak/admin` in OpenBao) exists: a homelab account gets "Invalid username or password" there.
 - **An account is created whole or not at all.** `make user-add` sends the account and its temporary password in one request, so a password the realm's policy refuses (12 characters or more, not the username, none of the last 5) leaves nothing behind ([[Homelab - Manage accounts]]).
 - **An old Service keeps its name.** Deleting an Ingress removes its Service. Recreating it soon after can reuse the name only once the old one is gone.
-
-- **The portal links to the platform UIs.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}`; the admins' tools are marked `adminOnly` ([[Homelab UI page - Platform]]).
 
 ## Check yourself
 1. Someone outside your tailnet gets the address of the portal. What stops them?
@@ -81,7 +103,16 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 > [!success]- Answer
 > Its Ingress: the three `lib.ingress` annotations, especially `tag:k8s-ingress` and HTTP redirect, and a full `<name>.<tailnet>` host. Without the tag, the policy has nothing to approve by. Without the redirect, the proxy may never advertise.
 
+4. An account of `homelab-users` opens `https://prometheus.<tailnet>`. What happens, and where is that decided?
+> [!success]- Answer
+> It signs in with Keycloak, then oauth2-proxy answers `403 Forbidden`: its `--allowed-group=homelab-admins` checks the token's `groups` claim. The rule lives in the `consoles` chart's values, once for every console, not in Prometheus.
+5. Why does Headlamp's own service account have no role binding?
+> [!success]- Answer
+> Headlamp calls the Kubernetes API with your ID token, so the API checks *your* rights and the audit log names you. A binding for its service account would give every signed-in user the same rights and hide who did what.
+
 ## Go further
 - [Tailscale Services](https://tailscale.com/kb/1552/tailscale-services)
 - [Tailscale operator: ingress with ProxyGroup](https://tailscale.com/kb/1439/kubernetes-operator-cluster-ingress)
 - [Keycloak: server administration](https://www.keycloak.org/docs/latest/server_admin/)
+- [Kubernetes: structured authentication configuration](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#using-authentication-configuration)
+- [oauth2-proxy: Keycloak OIDC provider](https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc)

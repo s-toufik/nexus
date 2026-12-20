@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 6
 tags: [homelab, architecture, data]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab data
@@ -34,10 +34,10 @@ Strimzi runs `kafka`: one combined controller and broker node (`kafka-combined-0
 | Piece | Where it is declared |
 |---|---|
 | topics | the `kafka` chart's values, for example `notifications` (3 partitions, 7 days) and `notifications.dlq` (30 days) |
-| users | the apps registry: `kafka.write`, `kafka.read`, `kafka.groups` become a KafkaUser with exactly those ACLs |
+| users | the apps registry: `kafka.write`, `kafka.read`, `kafka.groups` become a KafkaUser with exactly those ACLs; `users:` in the chart's values declares the others, like `kafka-ui` (describe the cluster, read every topic, describe every group) |
 | passwords | generated, pushed to `kafka/<app>`, read into `<app>-kafka` |
 
-Clients connect to `kafka-kafka-bootstrap.kafka.svc:9092` with SCRAM-SHA-512.
+Clients connect to `kafka-kafka-bootstrap.kafka.svc:9092` with SCRAM-SHA-512. To look at topics, messages and consumer lag, admins open Kafka UI at `https://kafka-ui.<tailnet>`, read only ([[Homelab gateway and sign-in#The platform UIs]]).
 
 ## Backups
 | Data | Method | Bucket | When | Kept |

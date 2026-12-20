@@ -64,7 +64,7 @@
 			"y": -420,
 			"width": 420,
 			"height": 170,
-			"text": "### Argo CD\none Application per component and app\n[[GitOps and Argo CD]]"
+			"text": "### Argo CD\none Application per component and app\nSlack: `Deployed <app> <version>`\n[[GitOps and Argo CD]]"
 		},
 		{
 			"id": "bao",
@@ -211,6 +211,15 @@
 			"width": 2140,
 			"height": 130,
 			"text": "### Buckets\n`etcd` \u00b7 `postgres` \u00b7 `openbao`, one key each\n[[Object storage and Garage]]"
+		},
+		{
+			"id": "uis",
+			"type": "text",
+			"text": "### Platform UIs\nHeadlamp \u00b7 Kafka UI \u00b7 consoles: oauth2-proxy in front of\nPrometheus, Alertmanager, Alloy, llama-swap\nKeycloak sign-in, `homelab-admins` only",
+			"x": 180,
+			"y": 520,
+			"width": 1020,
+			"height": 170
 		}
 	],
 	"edges": [
@@ -341,6 +350,22 @@
 			"toNode": "garage",
 			"toSide": "top",
 			"label": "snapshots"
+		},
+		{
+			"id": "e-proxies-uis",
+			"fromNode": "proxies",
+			"fromSide": "bottom",
+			"toNode": "uis",
+			"toSide": "left",
+			"label": "<ui>.<tailnet>"
+		},
+		{
+			"id": "e-uis-obs",
+			"fromNode": "uis",
+			"fromSide": "left",
+			"toNode": "obs",
+			"toSide": "right",
+			"label": "Prometheus, Alertmanager"
 		}
 	]
 }

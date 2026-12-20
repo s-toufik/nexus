@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab - Troubleshooting
@@ -29,6 +29,11 @@ updated: 2026-12-18
 | PostgreSQL never starts, "Permission denied" stopping | `ssh root@<worker>.<tailnet> 'dmesg \| grep apparmor=\"DENIED\"'` | k3s v1.37.4 or newer, then reboot: [[Homelab - Keep the servers running]] |
 | A node is `NotReady` | `ssh root@<server>.<tailnet> journalctl -u k3s -n 100` | its Tailscale; `make servers LIMIT=<server>` |
 | A worker can't join | the `make servers` output | the control plane must be `Ready`; run it again |
+| No Slack message after a deployment | `kubectl --context homelab -n argocd logs deploy/argo-cd-argocd-notifications-controller --since=1h` | the secret `argocd-notifications-secret` must be synced from `alerting` `slackWebhook`; the root application needs its label `homelab/kind=root`: `make unpin` |
+| The toolbox crashes at boot with `ValueError: 'for' is not a valid parameter name` | `make logs APP=agent-toolbox` | an MCP tool's parameter isn't a Python name: agent-toolbox 2.0.3 or newer, on pycraftcore 9.1.1 or newer ([[2026-12-20 Toolbox crash on Grafana tool parameters]]) |
+| A console answers `403 Forbidden` after signing in | `kubectl --context homelab -n consoles logs deploy/<name> --since=1h` | the account must be in `homelab-admins`; sign out of Keycloak and in again so the token carries the group |
+| Headlamp signs in but lists nothing, or says `Unauthorized` | `ssh root@<server>.<tailnet> journalctl -u k3s --since '10 min ago' \| grep -i 'jwt\|oidc'` | the API server must trust Keycloak: [[Homelab - Open a platform UI#1. Let the Kubernetes API trust Keycloak (once)]] |
+| Kafka UI shows the cluster offline | `kubectl --context homelab -n kafka get kafkauser kafka-ui` | the KafkaUser must be `Ready` and `kafka-user-kafka-ui` synced; `make restart APP=kafka-ui` |
 | Pods can't resolve tailnet names | `kubectl --context homelab -n kube-system get configmap coredns-custom -o yaml` | the `tailscale-config` application must be synced |
 
 ## If it goes wrong

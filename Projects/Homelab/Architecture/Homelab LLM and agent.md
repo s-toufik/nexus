@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 8
 tags: [homelab, architecture, ai]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab LLM and agent
@@ -51,15 +51,19 @@ Each agent is an entry in the apps registry with `chart: agent-runtime`, its own
 |---|---|---|
 | `role` | `agent:supervisor` | `agent:<name>` |
 | `client.roles` | `tool:use` and every specialist's role | `tool:use` |
-| `database` | yes: its tasks and history | yes |
+| `database` | yes: LangGraph checkpoints, conversation transcripts (`conversation` schema, kept `CONVERSATION_TTL`) and A2A tasks | yes |
 | `secrets` | the shared `agent-runtime` set | the shared set |
 
 So the supervisor may call every specialist, a specialist may call only the toolbox, and users with the right roles may call the supervisor from homelab-ui. Adding an agent is adding an entry ([[Homelab - Add an app]]).
+
+Each agent answers `/v1/conversations` (your own transcripts: list, read, delete) and `/v1/activity` (turns and delegations), which the portal's Agents map polls ([[Agent runtime]]). The agent card and `/actuator` are open; everything else needs a token.
 
 ## Edge cases
 - **The first call to a model is slow.** Loading takes seconds to minutes. Health checks allow up to an hour.
 - **A model's alias must differ from its id.** llama-swap refuses a configuration where an alias repeats the model's own name.
 - **The Grafana MCP server waits for a token** you create in Grafana and store at `mcp/grafana`.
+- **llama-swap has a UI** at `https://llm.<tailnet>`, behind a Keycloak sign-in for `homelab-admins`: which model is loaded, and its logs ([[Homelab gateway and sign-in#The platform UIs]]).
+- **MCP tool parameters are not always Python names.** Grafana's tools have parameters such as `for`, `from` or `filter-query`. pycraftcore 9.1.1 gives each one a safe name (`for_`, `filter_query`) and maps it back on the call; before that, building the tool's signature raised `ValueError` and the toolbox crashed at boot (agent-toolbox 2.0.3, [[2026-12-20 Toolbox crash on Grafana tool parameters]]).
 - **The Grafana MCP server checks the Host header.** It accepts only the names in `--allowed-hosts` (by default, loopback ones), so the `mcp` chart lists its Service name, `grafana-mcp.llm.svc:8000`. Without it, every call answers `403 forbidden: host not allowed` and the toolbox shows Grafana `DOWN` ([[2026-12-20 Grafana MCP refuses the toolbox]]).
 
 ## Check yourself

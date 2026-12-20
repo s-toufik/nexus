@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab
@@ -27,7 +27,7 @@ updated: 2026-12-18
 2. They form one [[k3s]] cluster whose nodes talk only through the tailnet. A taint keeps the control plane for what delivers, holds secrets and watches.
 3. [[GitOps and Argo CD|Argo CD]] deploys the newest release tag of homelab-infra: every platform component and every app is one Application rendered from one chart.
 4. Every credential lives in [[OpenBao and External Secrets|OpenBao]], generated in the cluster when it can be, and copied into the Kubernetes Secrets each pod reads.
-5. The [[Tailscale Kubernetes operator]] turns each Ingress into a tailnet address with a certificate. Keycloak signs people in, and each app checks the token's role.
+5. The [[Tailscale Kubernetes operator]] turns each Ingress into a tailnet address with a certificate. Keycloak signs people in, each app checks the token's role, and every platform UI (Argo CD, Grafana, OpenBao, Headlamp, Kafka UI, Prometheus, Alertmanager, Alloy, llama-swap) asks for Keycloak too.
 6. Prometheus, Loki and Tempo keep the metrics, logs and traces, and Alertmanager tells you when something breaks. Backups go to [[Object storage and Garage|Garage]] on both servers.
 
 ## How it's built
@@ -67,6 +67,9 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Portal start, launcher, issues and logs.excalidraw]]
 - [[Homelab - Argo CD sign-in and PKCE.excalidraw]]
 - [[Homelab - Grafana MCP refuses the toolbox.excalidraw]]
+- [[Homelab - Toolbox crash on Grafana tool parameters.excalidraw]]
+- [[Homelab - Deploy notifications, versions and restart.excalidraw]]
+- [[Homelab - Platform UIs on the portal.excalidraw]]
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
@@ -78,10 +81,11 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - **Observability:** [[Observability]], [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]]
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]]
 
-## Where it stands (2026-12-18)
-- **Running:** homelab-infra v2.2.2 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+## Where it stands (2026-12-20)
+- **Running:** homelab-infra v2.2.4 on both servers, k3s v1.37.4, agent-toolbox 2.0.3 with every Grafana tool. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+- **Ready, not yet released:** 2.3.0 (a Slack message per deployed version, `make show-versions`, `make restart`, [[2026-12-20 Deployment messages, versions and restart]]) and 2.4.0 on top of it (Kafka UI, Headlamp and the consoles, [[2026-12-20 Platform UIs on the portal]]). After the release: `make unpin` once, and `make servers LIMIT=control_plane` for Headlamp.
 - **Secrets:** the ones only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`) are stored.
-- **Next:** release the Grafana MCP fix (homelab-infra 2.2.3, merged into develop, [[2026-12-20 Grafana MCP refuses the toolbox]]); rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; the learning paths and Knowledge notes still describe the previous homelab ([[Log]]).
+- **Next:** rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; let only the toolbox call the Grafana MCP server.
 
 ## Guides
 [[Homelab guides]] — one guide per job. Start with [[Homelab - Build the homelab from zero]], [[Homelab - Release an app]] and [[Homelab - Check the homelab]].

@@ -2,12 +2,40 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-20 — Every platform UI signs in with Keycloak, by itself or behind oauth2-proxy
+- **Context:** the portal's Platform page should open every infrastructure tool, but Prometheus, Alertmanager, Alloy and llama-swap have no sign-in at all, and Kafka UI and Headlamp were not deployed.
+- **Decision:** a UI that speaks OpenID Connect signs in with its own Keycloak client: Kafka UI and Headlamp as public clients with PKCE, beside Argo CD, Grafana and OpenBao. The others sit behind the local chart `consoles`: one oauth2-proxy per UI, read from a `consoles:` registry, sharing one confidential client `consoles` with PKCE, admitting only `homelab-admins`. Prometheus's and Alertmanager's external URLs point at their consoles.
+- **Why:** one place to sign in, one group that decides, and no tool open on the tailnet without a sign-in. A registry makes the next console one entry; the Keycloak client gains its redirect from the same list.
+- **Alternatives:** Tailscale identity headers alone (no group check, and every member gets in); one Keycloak client per console (more secrets for the same rule); oauth2-proxy in front of every UI, Grafana and Argo CD included (they would lose their own roles); a UI for Loki, Tempo, Garage, CloudNativePG, Strimzi, cert-manager and Reloader (Grafana reads the first two; the others have none worth exposing).
+- **Consequences:** a console session is refreshed with Keycloak every 5 minutes, so a sign-out ends it soon. Inside the cluster the consoles' Services still answer without a sign-in; the tailnet address is what is guarded.
+
+## 2026-12-20 — Headlamp acts as you on the Kubernetes API
+- **Context:** Headlamp needs rights on the Kubernetes API. Its chart binds `cluster-admin` to its own service account by default.
+- **Decision:** that binding is off. The k3s API server trusts Keycloak ID tokens for the audience `headlamp` (structured authentication configuration, written by Ansible), maps `preferred_username` and `groups` under the prefix `oidc:`, and the Keycloak chart binds `oidc:homelab-admins` to `cluster-admin`.
+- **Why:** the API checks the rights of the person, and its audit log names them. Removing someone from `homelab-admins` removes their cluster rights at their next token.
+- **Alternatives:** Headlamp's service account as `cluster-admin` (anyone who gets into Headlamp is admin, and the audit log shows only Headlamp); the Tailscale API proxy for Headlamp (it serves tailnet identities, not Keycloak's groups).
+- **Consequences:** the control plane needs `make servers` once, and the API server reaches Keycloak through the tailnet at start. Until then, Headlamp signs in but lists nothing.
+
+## 2026-12-20 — Argo CD tells Slack what it deployed
+- **Context:** a release or a deployment pull request merged, but nothing said when the new version actually ran; you had to watch Argo CD.
+- **Decision:** Argo CD Notifications posts to the `alerting` Slack webhook once a new revision is synced and healthy: one message per app (label `homelab/kind=app`) and one per homelab-infra release (label `homelab/kind=root`), once per revision. `make show-versions` lists what runs.
+- **Why:** the message comes from the one component that knows a version runs and is healthy, not from the workflow that merely asked for it.
+- **Alternatives:** a message from the promote workflow (sent before the deployment happens or fails); one message per component (every release would speak twenty times, since their revision is the homelab-infra commit).
+- **Consequences:** the root application's label is set by Ansible (`make bootstrap`, `make pin`, `make unpin`).
+
+## 2026-12-20 — A release tag deploys itself
+- **Context:** after an app's release, you still had to run `make deploy` by hand.
+- **Decision:** the shared release workflow ends with a job that starts homelab-infra's promote workflow, with a short-lived GitHub App token. `make deploy` stays for snapshots and rollbacks.
+- **Why:** a tag on main already means "this version goes out"; the deployment pull request still passes CI and leaves a record.
+- **Alternatives:** Argo CD Image Updater (writes to git from the cluster, and bypasses the release's checks); Renovate on the app charts (a delay, and a pull request to merge by hand).
+- **Consequences:** each app repository holds the GitHub App's two secrets, and the App needs `Actions` write on homelab-infra.
 
 ## 2026-12-19 — Argo CD signs in from the browser, with PKCE
 - **Context:** the realm requires PKCE from every platform client. Argo CD's server-side sign-in never sends a code challenge, so Keycloak refused every Argo CD sign-in since 2.0.0.

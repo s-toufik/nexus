@@ -18,7 +18,7 @@ tags: [log, homelab, mcp, agent-toolbox]
 
 ## Next
 - [x] Merge `fix/grafana-mcp-host` into develop.
-- [ ] Release homelab-infra 2.2.3.
-- [ ] Check the toolbox's health: `grafana` `UP`, and the `observation` and `security` scopes have tools.
+- [x] Release homelab-infra 2.2.3.
+- [x] Check the toolbox's health: `grafana` `UP`, and the `observation` and `security` scopes have tools (after [[2026-12-20 Toolbox crash on Grafana tool parameters]]).
 - [ ] Watch whether the toolbox's retry loop for a server stops again: on 2026-12-19 at 00:07 it stopped without a log line.
 - [ ] Let only the toolbox call the Grafana MCP server: it has no caller authentication.

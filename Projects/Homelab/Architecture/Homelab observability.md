@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 7
 tags: [homelab, architecture, observability]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab observability
@@ -29,6 +29,7 @@ Previous: [[Homelab data]] · Next: [[Homelab LLM and agent]]
 - The `k8s-monitoring` chart runs [[Grafana Alloy]] in three shapes: a DaemonSet for logs, a receiver for OpenTelemetry, and a singleton for cluster-wide data.
 - Every app gets `OTEL_EXPORTER_OTLP_ENDPOINT` and its service name from the app chart, so instrumented code needs no settings ([[OpenTelemetry]]).
 - Everything that stores or shows data runs on the control plane. When the worker breaks, the history of how it broke survives.
+- **Where to look.** Grafana for dashboards, logs and traces. For admins, Prometheus (`https://prometheus.<tailnet>`: targets, rules, raw queries), Alertmanager (`https://alertmanager.<tailnet>`: firing alerts, silences) and the two Alloy pipelines (`alloy`, `alloy-receiver`) open behind a Keycloak sign-in ([[Homelab gateway and sign-in#The platform UIs]]). Prometheus's and Alertmanager's external URLs are those addresses, so the links in an alert open there.
 
 ## Probes and alerts
 The blackbox exporter calls each address: `argocd`, `grafana`, `bao`, `keycloak` and `homelab`. It goes over the tailnet, exactly as a member would. A 2xx, a redirect (301, 302, 303, 307, 308), 401 or 403 counts as an answer: a sign-in page or a redirect to `/ui/` proves the address works.

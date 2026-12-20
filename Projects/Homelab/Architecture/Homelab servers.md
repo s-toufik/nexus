@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 1
 tags: [homelab, architecture, linux]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Homelab servers
@@ -43,7 +43,7 @@ They reboot half an hour apart, so the cluster never loses both at once. Both ru
 | `power` | masks every sleep target; for a laptop, ignores the lid and caps the battery at 80 % through `charge_control_end_threshold`, when the firmware exposes it; otherwise the BIOS must do it |
 | `tailscale` | Tailscale SSH and auto-update; `tailscaled` always restarts; a health check every 2 minutes that restarts it and reboots as a last resort; OpenSSH off; records the node's Tailscale address for the next roles |
 | `garage` | Garage S3 as a systemd service; all nodes in one layout with replication factor 2; one bucket and one key per consumer |
-| `k3s` | the k3s binary checked against its release checksum; its config, policies and service; the node `Ready` before the play ends |
+| `k3s` | the k3s binary checked against its release checksum; its config, policies (Pod Security, audit, and the authentication configuration that lets the API server trust Keycloak ID tokens for Headlamp) and service; the node `Ready` before the play ends |
 
 Each role is idempotent: running `make servers` again changes nothing on a server that is already right.
 
