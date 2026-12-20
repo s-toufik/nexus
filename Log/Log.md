@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-20 Documentation refresh]]
 - [[2026-12-20 Platform UIs on the portal]]
 - [[2026-12-20 Deployment messages, versions and restart]]
 - [[2026-12-20 Toolbox crash on Grafana tool parameters]]

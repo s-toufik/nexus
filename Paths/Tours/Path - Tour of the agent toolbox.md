@@ -103,7 +103,7 @@ Those descriptions are what the model reads in `tools/list` to fill the call.
 - **Process isolation** — code runs in a separate OS process: a crash or loop can't take the server down.
 - **Allowlist** — the only modules sandboxed code may import (pandas, numpy, matplotlib, datetime, math, json, csv, re… — no `os`, `subprocess`, `socket`).
 - **Host bridge** — a loopback socket with a per-run token through which sandboxed code calls the toolbox's tools.
-- **Republished tool** — another MCP server's tool, published under a prefix (`list-databases` → `mongodb_list_databases`).
+- **Republished tool** — another MCP server's tool, published under a prefix (`list_schemas` → `postgres_list_schemas`).
 
 **How it works**
 `python_executor` → pycraftcore's `PythonSafeCode` writes a runner script, starts a Python process with memory and CPU limits, an import allowlist and `open` confined to the working directory; tool functions inside it are proxies to `HostBridgeServer`. Separately, at start-up, each `external_mcp_*` connector's tools become `McpBackedTool`s under their prefix.
