@@ -26,7 +26,7 @@ Previous: [[pycraftcore resilience]] · Back: [[pycraftcore]]
 ## The host bridge
 ```text
 service process                                sandbox process
-HostBridgeServer on 127.0.0.1:<random port> ◄── socket, one JSON line per call ── users_tables(query=…)
+HostBridgeServer on 127.0.0.1:<random port> ◄── socket, one JSON line per call ── postgres_execute_sql(sql=…)
   token (secrets.token_hex), function names,      the proxy sends {token, function, arguments},
   max_calls 200, call_timeout 30 s                 gets the result or raises ToolError
 ```

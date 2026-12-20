@@ -2,10 +2,17 @@
 type: decisions
 project: "[[pycraftcore]]"
 tags: [pycraftcore, decisions]
-updated: 2026-12-11
+updated: 2026-12-20
 ---
 
 # pycraftcore decisions
+
+## 2026-12-20 — An MCP tool keeps its remote parameter names
+- **Context:** the SDK tool server builds a Python signature from each remote tool's parameters, so a remote server's tools can be republished. Grafana's MCP server names parameters `for`, `from` and `filter-query`; `inspect.Parameter` refuses them, and the toolbox crashed at boot.
+- **Decision:** a parameter whose name isn't a Python identifier, or is a keyword, gets a safe name (`for_`, `filter_query`); the handler keeps the mapping and calls the remote tool with the original names.
+- **Why:** the remote server's contract stays exactly as it is, and the agent sees a valid schema. The fix lives where signatures are built, once for every consumer.
+- **Alternatives:** dropping tools with such parameters (the toolbox would silently lose Grafana's alerting and Tempo tools); a toolbox-side rename list (every consumer would need its own).
+- **Consequences:** 9.1.1, a patch: the names an agent sees change only for parameters that could not be served before.
 
 ## 2026-12-11 — Configuration models are plain; the boundary is strict
 - **Context:** some configuration models carried pydantic in them (`__pydantic_config__` to refuse unknown keys, a pydantic discriminator on MCP tools), and only those refused a misspelled key; the others ignored it silently.

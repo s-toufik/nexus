@@ -41,7 +41,7 @@ Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 **Why the redirect annotation matters.** In HTTPS-only mode, the proxy advertises the Service only once it holds the certificate. The certificate needs the name to be approved, and approval happens only when the Service is advertised. That is a loop with no way out. In redirect mode, the proxy advertises at once and the loop never starts.
 
 ## The portal
-The `portal` chart renders one Ingress, `homelab`, from the apps registry: `/` → homelab-ui, and each app's `path` → its Service in the `apps` namespace. One name, one certificate and one sign-in cover every app.
+The `portal` chart renders one Ingress, `portal`, for the name `homelab`, from the apps registry: `/` → homelab-ui, and each app's `path` → its Service in the `apps` namespace. One name, one certificate and one sign-in cover every app.
 
 ## Signing in
 ```text

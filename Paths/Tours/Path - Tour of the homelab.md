@@ -4,7 +4,7 @@ track: Tours
 time: ~6 h
 projects: ["[[Homelab]]"]
 tags: [path, tour]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Path - Tour of the homelab
@@ -100,7 +100,8 @@ Layers, each giving something to the ones above:
 ![[Homelab - From a commit to the cluster.excalidraw]]
 
 - Platform change: pull request to develop, then develop to main. The release workflow tags it and Argo CD deploys it.
-- App version: `make deploy APP=<chart> VERSION=<X.Y.Z>` opens a pull request changing one file, `gitops/releases/<chart>.yaml`. It merges itself and becomes a release.
+- App version: the app's release tag starts homelab-infra's promote workflow, which opens a pull request changing one file, `gitops/releases/<chart>.yaml`. It merges itself and becomes a release. `make deploy APP=<chart> VERSION=<X.Y.Z>` does the same by hand, for a snapshot or a rollback.
+- Once a version runs and is healthy, Argo CD posts `Deployed <app> <version>` to Slack; `make show-versions` lists what runs.
 
 **Example from our code:** `gitops/templates/components.yaml` and `apps.yaml` turn each component and app into an Application, with its wave and sync options.
 
@@ -108,7 +109,8 @@ Layers, each giving something to the ones above:
 
 ### Do
 1. 👀 `kubectl --context homelab -n argocd get application homelab -o jsonpath='{.spec.source.targetRevision}'` → `*`.
-2. ✋ `make pin VERSION=develop`, then `make status` → applications at develop's commit. Undo: `make unpin`.
+2. 👀 `make show-versions` (raw: `kubectl --context homelab -n argocd get applications -o json | uv run python tools/versions.py`) → each app's version, sync, health and images.
+3. ✋ `make pin VERSION=develop`, then `make status` → applications at develop's commit. Undo: `make unpin`.
 
 ### Check
 1. Why does each app have its own release file instead of one shared versions file?
@@ -133,6 +135,7 @@ Layers, each giving something to the ones above:
 
 - The cluster generates every password it can (databases, Kafka users, OIDC clients) and pushes it to OpenBao once. You give only outside credentials, with `make secret-set`.
 - A member opens `https://homelab.<tailnet>`, signs in with Keycloak (password and TOTP), and the portal calls `/api/<app>` with a token each app checks.
+- Every platform UI asks for Keycloak too: Argo CD, Grafana, OpenBao, Headlamp and Kafka UI by themselves; Prometheus, Alertmanager, Alloy and llama-swap through an oauth2-proxy that admits only `homelab-admins`. Headlamp acts on the Kubernetes API as you.
 
 **Example from our code:** the `lib.external` template in `gitops/local/lib/templates/_secrets.tpl` builds every ExternalSecret the same way.
 
@@ -141,6 +144,7 @@ Layers, each giving something to the ones above:
 ### Do
 1. 👀 `make login`, then `bao kv list -mount=kv apps` → the apps with secrets.
 2. 👀 `kubectl --context homelab get externalsecrets -A` → every one `SecretSynced`, except those waiting for you.
+3. 👀 The portal's Platform page → open Prometheus: Keycloak, then the Prometheus UI ([[Homelab - Open a platform UI]]).
 
 ### Check
 1. Who can read `kv/postgres/tasker-service`?

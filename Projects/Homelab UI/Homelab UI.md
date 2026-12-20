@@ -2,9 +2,9 @@
 type: project
 status: active
 started: 2026-09
-repos: [homelab-ui]
+repos: [homelab-ui, portal-service]
 tags: [project, homelab-ui, frontend]
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Homelab UI
@@ -38,6 +38,7 @@ updated: 2026-12-19
 | Signs in | `oidc-client-ts`, public client `portal` of the realm `homelab`, PKCE | an access token kept fresh in the page ([[OAuth 2.0 and OpenID Connect]]) |
 | Served by | nginx in the image, behind the portal Ingress on `/` | one HTTPS origin; `/config.json` gives the issuer and client id ([[Homelab gateway and sign-in]]) |
 | Talks to | `/api/<app>/…` on the same origin, with `Authorization: Bearer` | each app checks the token and its role ([[Access tokens and resource servers]]) |
+| Its own data | [[portal-service]] at `/api/portal` | preferences and reported issues, in PostgreSQL |
 | Deployed by | [[Homelab deployment]] | tag → image + chart → promote pull request in homelab-infra → Argo CD |
 
 ## Read it in this order
@@ -52,10 +53,12 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[OAuth 2.0 and OpenID Connect]] · [[Access tokens and resource servers]]
 
-## Where it stands (2026-12-18)
+## Where it stands (2026-12-20)
 - **Deployed:** 3.1.0, the version in homelab-infra's `gitops/releases/homelab-ui.yaml`.
 - **3.0.0** is the portal of the rebuilt homelab: it signs in with Keycloak itself and sends a Bearer token to each app; preferences and issues live in portal-service; conversations are read from each agent. The operator pages (Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes, Map, People, Account) are gone: Grafana, Argo CD and Keycloak's own console do that work ([[Homelab UI decisions]]).
 - Screenshots of the 3.0 pages are still to take; the remaining page notes keep their earlier pictures.
 - **3.1.0:** signs in without the 10 s wait, and the Platform page ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]).
 - **Drawing:** [[Homelab UI - Workflows page.excalidraw|Workflows page]], in `Excalidraw/`; the portal's start, launcher and issues role: [[Homelab - Portal start, launcher, issues and logs.excalidraw]].
-- **Next:** rewrite the README and `docs/development.md` for 3.x: they still describe the old gateway, Map and People ([[2026-12-19 Portal starts at once, Platform page, issues role, make logs]]).
+- **README and `docs/development.md` rewritten for 3.x** (2026-12-20): *Using homelab-ui* and *Working on homelab-ui*; the 16 screenshots of removed pages are gone.
+- **The Platform page gains a card per infrastructure UI** with homelab-infra 2.4.0: Headlamp, Kafka UI, Prometheus, Alertmanager, both Alloy pipelines and llama-swap, all `adminOnly` ([[2026-12-20 Platform UIs on the portal]]).
+- **Next:** take the 3.x screenshots.

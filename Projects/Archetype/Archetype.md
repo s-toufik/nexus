@@ -4,7 +4,7 @@ status: active
 started: 2026
 repos: [archetype]
 tags: [project, archetype, architecture]
-updated: 2026-11-08
+updated: 2026-12-20
 ---
 
 # Archetype
@@ -41,6 +41,10 @@ Dependency flow: core → ports (contracts) ← adapters → external technologi
 | Extras | pre-commit config, GitHub/Bitbucket CI and issue templates, MIT licence | GitHub issue templates | issue templates |
 
 Guide: [[Archetype - Start a new project]].
+
+## Where it stands (2026-12-20)
+- The README has two parts: *Using archetype* (create a project, what you get) and *Working on archetype* (the design, the directory structure, changing a generator).
+- **The Python template lags the services it seeded.** It still makes one package with `domain/`, `application/`, `adapter/`, `infrastructure/` and `bootstrap/` inside it. The homelab's services now use `src/bootstrap/`, one `src/<plugin>/` per business area and a shared `src/infrastructure/`, with contracts in a root `.importlinter` and CI from the shared ci-workflows. Bringing the template up to that layout is the next step.
 
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[uv and pyproject]] · [[Building C++ with CMake and Conan]] · [[Rust with Cargo]] · [[Pre-commit hooks]]

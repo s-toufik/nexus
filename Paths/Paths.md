@@ -23,7 +23,7 @@ One per project: what it is and why, how it's built, how it connects to the othe
 | Done | Path | Time | You'll be able to |
 |:-:|---|---|---|
 | ☐ | [[Path - Tour of the homelab]] | 6 h | Give a 10-minute tour of the homelab: what runs, why, how it changes, how it's protected |
-| ☐ | [[Path - Tour of Homelab UI]] | 6.5 h | Explain any page — what each part shows, what it's for, what it calls, where its code is ([[Homelab UI pages]]) |
+| ☐ | [[Path - Tour of Homelab UI]] | 5 h | Explain any page — what it calls, how it signs you in, where its code is ([[Homelab UI pages]]) |
 | ☐ | [[Path - Tour of the agent runtime]] | 5 h | Explain any reply of the agent and point to the file that decided it |
 | ☐ | [[Path - Tour of the agent toolbox]] | 4 h | List the tools, add one, and explain every limit around it |
 | ☐ | [[Path - Tour of pycraftcore]] | 4 h | Say which module any line of our services' setup comes from, and why |

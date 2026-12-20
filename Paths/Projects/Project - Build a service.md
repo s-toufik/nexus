@@ -4,7 +4,7 @@ track: Projects
 time: ~10 h
 projects: ["[[pycraftcore]]", "[[Archetype]]"]
 tags: [path, project]
-updated: 2026-11-10
+updated: 2026-12-20
 ---
 
 # Project - Build a service
@@ -29,6 +29,7 @@ A tiny API for your reading list (it could feed [[Sources]] one day).
 4. Adapters: SQLite via pycraftcore `repository`; the API with `pycraftcore.web_litestar` (`create_app`, `actuator_router`, `event_stream`, `with_heartbeat`).
 5. Configuration with pycraftcore: a database connector, a server entry with `base_path`, `docs`.
 6. Tests: unit tests with a fake repository; import-linter contracts in `.importlinter` (domain and application import no framework); one API test.
+7. Going further, on the homelab: PostgreSQL instead of SQLite, `BearerTokenMiddleware` with a role `app:reading-list`, an entry in the apps registry ([[Homelab - Add an app]]).
 
 ## Done when
 - `make check` is green.

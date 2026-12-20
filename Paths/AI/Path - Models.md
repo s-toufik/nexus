@@ -4,7 +4,7 @@ track: AI
 time: ~7 h
 projects: ["[[Homelab]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-11-12
+updated: 2026-12-20
 ---
 
 # Path - Models
@@ -71,10 +71,10 @@ The model predicts a probability for every possible next token from the context,
 - **Streaming** — `"stream": true`: `data: {…delta…}` lines, then `data: [DONE]`.
 - **Tool calling** — the model answers with `tool_calls` (name + JSON arguments) instead of text.
 
-**Example from our projects** — the request the homelab LLM accepts (any OpenAI client works the same):
+**Example from our projects** — the request the homelab LLM accepts (any OpenAI client works the same), through `kubectl --context homelab -n llm port-forward svc/llm 8080:8080`:
 ```bash
-curl -s https://<HOMELAB_DOMAIN>:8090/v1/chat/completions \
-  -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+curl -s http://localhost:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
   -d '{"model": "qwen3-8b", "messages": [{"role": "user", "content": "Say hi in 3 words"}]}'
 ```
 ```json
@@ -86,7 +86,7 @@ curl -s https://<HOMELAB_DOMAIN>:8090/v1/chat/completions \
 **Common mistake** — sending every model to one provider. agent-runtime once did: a local model's name sent to NVIDIA's API got `404 page not found`. Now each model in `operation/llm.yml` names its provider, and each provider has its own URL, key, client and circuit breaker.
 
 ### Do
-1. `KEY=` the `llm-gateway` key ([[Homelab - Manage secrets#Read one]]); `curl -s https://<HOMELAB_DOMAIN>:8090/v1/models -H "Authorization: Bearer $KEY" | jq '.data[].id'`.
+1. `kubectl --context homelab -n llm port-forward svc/llm 8080:8080`, then `curl -s http://localhost:8080/v1/models | jq '.data[].id'` ([[Homelab - Run the LLM and agent]]).
 2. The chat completion above → `.choices[0].message.content` and `.usage`.
 3. Again with `"stream": true` and `curl -N` → `data:` chunks then `[DONE]`.
 
@@ -107,7 +107,7 @@ curl -s https://<HOMELAB_DOMAIN>:8090/v1/chat/completions \
 **How it works**
 Memory ≈ parameters × bits / 8 + KV cache. Our 32 GB server keeps one 8B model always loaded and one on-demand model at a time.
 
-**Example from our projects** — `llm/llm/config.yml` (excerpt, simplified: the real file also lists `aliases`, `exclusive`, the on-demand members, and shares `ttl` through a YAML anchor `&ondemand_ttl`):
+**Example from our projects** — homelab-infra's `gitops/local/llm/files/config.yml` (excerpt, simplified: the real file also lists `aliases`, `exclusive`, the on-demand members, and shares `ttl` through a YAML anchor `&ondemand_ttl`):
 ```yaml
 macros:
   common: >
@@ -136,13 +136,13 @@ groups:
 2. `--ctx-size 32768` — the window; the KV cache is sized for it.
 3. `--threads 12` — CPU threads (the server has 16).
 4. `ttl: 300` — unload after 5 idle minutes; `swap: true` — one on-demand model at a time.
-5. `--metrics` — Prometheus metrics per model (scraped through llm-sd).
+5. `--metrics` — llama.cpp's Prometheus metrics per model, at `/upstream/<model>/metrics`.
 
-**Common mistake** — scraping an on-demand model forever: each scrape resets its idle timer and it never unloads. llm-sd lists it only during its first `ttl`.
+**Common mistake** — scraping an on-demand model on a schedule: each scrape counts as use, resets its idle timer, and the model never unloads ([[llama-swap]]).
 
 ### Do
-1. 👀 `make llm-running`.
-2. ✋ `make llm-ask M=qwen3.5-2b Q="Name three planets"` while `make logs R=llm` runs → it loads, answers, unloads after 5 minutes.
+1. 👀 With the port-forward above, `curl -s http://localhost:8080/running | jq` → the loaded models. An admin sees the same at `https://llm.<tailnet>`.
+2. ✋ The chat completion above with `"model": "qwen3.5-2b"` while `make logs APP=llm` (raw: `kubectl --context homelab -n llm logs -f deploy/llm --tail=200`) runs → it loads, answers, unloads after 5 minutes.
 
 ### Check
 1. Roughly how much memory do an 8B model's weights take at Q4_K_M? At Q8_0?

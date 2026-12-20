@@ -76,7 +76,7 @@ Workflows and favourite cards go to `/api/tasker/v1/…` → tasker-service → 
 ## Check yourself
 1. Why does the page poll `GET /v1/runs/{id}` instead of listening for events?
 > [!success]- Answer
-> The run's state is one row and its steps in PostgreSQL; the page only reaches the gateway's `/api/…` routes. Reading that row every 1.5 s is cheap for one run on one page, and needs no push channel through the gateway.
+> The run's state is one row and its steps in PostgreSQL; the page only reaches tasker-service through the portal's `/api/tasker` path. Reading that row every 1.5 s is cheap for one run on one page, and needs no push channel.
 2. What does the `CanvasEngine` interface buy you, concretely?
 > [!success]- Answer
 > The page and the domain never import Rete.js: the page owns the state and calls `sync`, the engine only draws and reports. So swapping the canvas library touches one folder (`infrastructure/canvas-engine/`), and the page's logic is testable without a real canvas.

@@ -32,7 +32,7 @@ Every star comes from the same list regardless of style — only the rendering c
 Get anywhere in the app without the sidebar — drag until a constellation reads clearly, click its name to fly to it, then click a star to open that page. On the 3D styles, picking a scope (clicking its name, or waiting for the idle tour to bring it forward) surfaces its pages as labelled parts to pick from.
 
 ## How it works
-Nothing here calls the gateway: the page only reads `AppsStore` (for the live agent roster) and `NavigationStore`/`AccessStore` (for which pages and sections this account has). All the astronomy — projecting a sphere to the canvas, the star field, the Milky Way clouds — is pure math in `sky.ts`, redrawn every animation frame.
+Nothing here calls an app: the page only reads `AppsStore` (for the live agent roster) and `NavigationStore`/`AccessStore` (for which pages and sections this account has). All the astronomy — projecting a sphere to the canvas, the star field, the Milky Way clouds — is pure math in `sky.ts`, redrawn every animation frame.
 
 Left untouched for 6 seconds (`lastInteraction`), the view starts a slow idle spin; after 4 seconds of quiet on a 3D style, `idle-tour.ts`'s `tourScope` begins touring the scopes one by one (`TOUR_TIMING`: 9 s before the first, each shown 7 s, 2.6 s resting between) so the page is never static on a kiosk screen. Any drag, click or key press resets the idle clock (`touch()`).
 

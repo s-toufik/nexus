@@ -4,7 +4,7 @@ track: Tours
 time: ~4 h
 projects: ["[[Agent toolbox]]"]
 tags: [path, tour]
-updated: 2026-11-10
+updated: 2026-12-20
 ---
 
 # Path - Tour of the agent toolbox
@@ -19,7 +19,7 @@ How each lesson works: **Learn** → **Do** (👀 looks, ✋ changes) → **Chec
 ### Learn
 **Definitions**
 - **MCP server** — a service that publishes tools (name, description, JSON schema) and runs them on request, over the Model Context Protocol ([[Model Context Protocol]]).
-- **Tool** — one capability: `users_tables` (read-only SQL), `file_reader`, `file_writer`, `python_executor`, and the republished `grafana_*`, `mongodb_*`, `postgres_*`.
+- **Tool** — one capability: `file_reader`, `file_writer`, `python_executor`, the republished `grafana_*` and `postgres_*`, and the kitchen scope's `kitchen_*` aliases.
 - **Working directory** — the one folder file tools and the sandbox may touch.
 - **Sandbox** — where `python_executor` runs model-written code with limits.
 
@@ -32,17 +32,17 @@ sandboxed code ──────────────► SandboxToolBridge �
 **Example from our projects** — code the model can send to `python_executor`, calling other tools as functions:
 ```python
 import pandas as pd
-rows = users_tables(query="SELECT country, COUNT(*) AS users FROM users GROUP BY country")
-df = pd.DataFrame(rows["rows"])
-file_writer(file_path="users_by_country.csv", data=df.to_csv(index=False))
-result = df.sort_values("users", ascending=False).head(3).to_dict("records")
+rows = postgres_execute_sql(sql="SELECT course, COUNT(*) AS recipes FROM kitchen.recipes GROUP BY course")
+df = pd.DataFrame(rows["result"])
+file_writer(file_path="recipes_by_course.csv", data=df.to_dict("records"))
+result = df.sort_values("recipes", ascending=False).head(3).to_dict("records")
 ```
 One call does a query, an analysis and a file — and the rows never pass through the model's context.
 
 **Common mistake** — expecting a new tool to appear in the agent at once: the agent re-reads the toolbox every 60 s, so allow up to a minute (or ask for the tool: an unknown name makes it re-read at once). The same holds between the toolbox and the MCP servers it republishes ([[Start order and dependencies]]).
 
 ### Do
-👀 homelab-ui's **Tools** page: run `file_reader` on a file the agent wrote, then `postgres_list_schemas`. Open the same in the MCP Inspector (`https://<HOMELAB_DOMAIN>:6274`).
+👀 Ask the `coding` agent on the Assistant page to run `file_reader` on a file it wrote, then the `analysis` agent to list the kitchen schemas. On the Agents page, the plan names each tool it called.
 
 ### Check
 1. Why is the toolbox a separate service rather than code inside the agent?
@@ -92,7 +92,7 @@ Those descriptions are what the model reads in `tools/list` to fill the call.
 ### Check
 1. A new tool is added. What does it take for the agent and the UI to show it?
 > [!success]- Answer
-> Add it to the catalogue in `ToolboxDI` and release. The agent picks it up within a minute, with no restart (it re-reads the toolbox in the background). homelab-ui's Tools page lists whatever the toolbox publishes, with no change.
+> Add it to the catalogue in `ToolboxDI` and release. The agent picks it up within a minute, with no restart (it re-reads the toolbox in the background); the toolbox's log lists each scope's tools.
 
 **You can now:** read and write a tool. Deep dive: [[Agent toolbox layers]].
 
@@ -133,8 +133,8 @@ def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
 | Schemas from typed models | [[Data validation with pydantic and msgspec]] | `adapter/outbound/<area>/model/` | [[Path - Python for services]] |
 | Tools over a protocol, host checks | [[Model Context Protocol]] | `/mcp`, allowed hosts | [[Path - Tools and safety]] |
 | Sandboxing untrusted code | [[AI agents and sandboxing]] | pycraftcore `runtime` | [[Path - Tools and safety]] |
-| Network fence | [[NetworkPolicy]] | homelab's `apps/agent-toolbox/values.yaml.gotmpl` | [[Path - Tools and safety]] |
-| Read-only by default | [[Least privilege and defence in depth]] | `users_tables` (sqlglot check), read-only MCP accounts | [[Path - Security and failure]] |
+| Network fence | [[NetworkPolicy]] | kube-charts' app chart: only the namespaces in `ingressFrom` reach it | [[Path - Tools and safety]] |
+| Read-only by default | [[Least privilege and defence in depth]] | the read-only PostgreSQL account behind `postgres_*`, the role `tool:use` | [[Path - Security and failure]] |
 | Contract tests | [[Unit tests and test doubles]] | `tests/contract/test_tool_parity.py` | [[Path - Design that lasts]] |
 
 **Milestone:** you can add a tool and explain every limit around it.

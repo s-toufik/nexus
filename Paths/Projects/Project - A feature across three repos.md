@@ -4,12 +4,12 @@ track: Projects
 time: ~12 h
 projects: ["[[Agent toolbox]]", "[[Agent runtime]]", "[[Homelab UI]]", "[[Homelab]]"]
 tags: [path, project]
-updated: 2026-11-10
+updated: 2026-12-20
 ---
 
 # Project - A feature across three repos
 
-> **Goal:** ship one real capability through the whole system — a new tool in the toolbox, visible in the UI, used by the agent, proven by an evaluation case, running on the homelab.
+> **Goal:** ship one real capability through the whole system — a new tool in the toolbox, in an agent's scope, used by the agent, proven by an evaluation case, running on the homelab.
 > **Time:** ~12 h over several sessions.
 > **Before:** [[Path - Tools and safety]] · [[Path - Proving it works]] · [[Path - Shipping changes]]. **Then:** [[Project - Game day]]. **All paths:** [[Paths]]
 
@@ -19,11 +19,11 @@ A tool that searches markdown notes in the toolbox's working directory by keywor
 ## Steps
 1. **The tool** (agent-toolbox), following [[Agent toolbox - Add a tool]]: input `{query, limit}`, output `{matches: [{file, line}]}`, descriptions written for the model, confined to the working directory; raise `ToolFailure` on a bad query.
 2. **Tests:** unit tests next to the file tools; `make check` green; the parity contract test still passes.
-3. **In the sandbox:** `python_executor` code calling `nexus_search(query="Caddy")` returns the same as a direct call.
-4. **Release** it: [[Agent toolbox - Release a version]] → `apps.agentToolbox` → `make apply R=agent-toolbox`, then `make restart R=agent-runtime` (the agent discovers tools at start).
-5. **In the UI:** homelab-ui's **Tools** page lists it with no code change — explain why.
-6. **The agent uses it:** "What do my notes say about forward authentication?" → a plan with `nexus_search`, then an answer citing files.
-7. **Prove it:** an evaluation case (capability `nexus`, `UsesAll(…)`, `Contains(…)` on a fact from a note), 3 runs ([[Path - Proving it works]]).
+3. **In a scope:** add it to the `coding` scope ([[Agent toolbox - Add or change a scope]]); `python_executor` code calling `nexus_search(query="Keycloak")` returns the same as a direct call.
+4. **Release** it: [[Agent toolbox - Release a version]]. The tag deploys itself; Slack says `Deployed agent-toolbox <version>`, and `make show-versions` shows it.
+5. **Discovered, not configured:** within a minute the `coding` agent lists it, with no restart and no change in agent-runtime — explain why (the toolbox's log lists each scope's tools).
+6. **The agent uses it:** on the Assistant page, "What do my notes say about PKCE?" → a plan with `nexus_search`, then an answer citing files; the Agents page shows the supervisor handing it to `coding`.
+7. **Prove it:** an evaluation case (capability `nexus`, `UsesAll(…)`, `Contains(…)` on a fact from a note), 3 runs ([[Path - Proving it works]]). [[Agent evaluation]] first needs a client-credentials token of its own: that is part of the work.
 8. **Observe it:** find the tool call in Tempo and the toolbox's log line with the same request id.
 
 ## Done when

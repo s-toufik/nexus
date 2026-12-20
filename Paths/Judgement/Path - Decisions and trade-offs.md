@@ -4,7 +4,7 @@ track: Judgement
 time: ~7 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]", "[[Agent toolbox]]", "[[pycraftcore]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-20
 ---
 
 # Path - Decisions and trade-offs
@@ -29,14 +29,14 @@ updated: 2026-11-10
 - **Reversible / one-way door** — cheap to undo vs costly; spend analysis on the second kind.
 - **Revisit signal** — what would make you change your mind.
 
-**Example from our projects** — `Homelab decisions`, 2026-11-08 (condensed):
+**Example from our projects** — `Homelab decisions`, 2026-12-20 (condensed):
 ```text
-MCP servers' write access is a deployment switch
-- Context: the agent can use Grafana, MongoDB and PostgreSQL through their MCP servers. Writing is useful sometimes, dangerous always.
-- Decision: one switch per server, mcp.<server>.write (default false), setting both the server's mode and its account's rights.
-- Why: two independent locks; changing it needs a commit, so it's deliberate and visible.
-- Alternatives: read-only forever; write always on; a runtime toggle in the UI.
-- Consequences: turning write on is a deploy and a toolbox restart.
+Headlamp acts as you on the Kubernetes API
+- Context: Headlamp needs rights on the API; its chart binds cluster-admin to its own service account by default.
+- Decision: no binding; the API server trusts Keycloak's ID tokens for the audience headlamp, and the group homelab-admins is bound to cluster-admin.
+- Why: the API checks the person's rights, and its audit log names them; leaving the group removes the rights.
+- Alternatives: Headlamp's service account as cluster-admin; the Tailscale API proxy.
+- Consequences: the control plane needs make servers once; until then Headlamp signs in but lists nothing.
 ```
 Each alternative is plausible and loses for a stated reason.
 
@@ -61,7 +61,7 @@ For each decisions note, mark one decision **agree** and one **would revisit**, 
 A good decision: states the constraint honestly, compares two or three real options with their costs, picks one, names the revisit signal, and prefers the reversible option when the analysis is close.
 
 ### Do
-Pick a real open question — off-site backups, MFA, a GitOps controller instead of `make apply`, Pricelab's two languages — and write it as an entry in the right project's decisions note.
+Pick a real open question — off-site backups, a second control-plane node, how agent-evaluation gets a token, Pricelab's two languages — and write it as an entry in the right project's decisions note.
 
 ### Check
 1. What makes a decision good, apart from being right?

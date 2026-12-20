@@ -2,22 +2,22 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Homelab UI page - Platform
 
 > **Route** `/platform`, for everyone signed in · **reads** `/platform.json` (nginx, from `PORTAL_LINKS`) · **code** `src/app/features/platform/`
-> The platform UIs, each at its own address, grouped and opened in a new tab: Argo CD, Grafana, OpenBao, your Keycloak account and the Keycloak admin console.
+> The platform UIs, each at its own address, grouped and opened in a new tab: Argo CD, Headlamp, Grafana, Prometheus, Alertmanager, both Alloy pipelines, OpenBao, Kafka UI, llama-swap, your Keycloak account and the Keycloak admin console.
 
 ## What is what
 | # | What | What it tells you, what it does |
 |:-:|---|---|
-| 1 | Group title | Delivery, Observability, Secrets, Identity: the `group` of each link, in the order of the list. |
+| 1 | Group title | Delivery, Cluster, Observability, Secrets, Data, AI, Identity: the `group` of each link, in the order of the list. |
 | 2 | Card | The UI's name, its address without `https://`, and what you do there. |
 | 3 | Open | Opens the address in a new tab; each UI signs you in with Keycloak itself. |
 
-Links marked `adminOnly` (Argo CD, OpenBao, the Keycloak admin console) are shown to `homelab-admins` only; the UIs refuse everyone else anyway.
+Links marked `adminOnly` (every one but Grafana and Your account) are shown to `homelab-admins` only; the UIs refuse everyone else anyway, by themselves or through the oauth2-proxy in front of them ([[Homelab gateway and sign-in#The platform UIs]]).
 
 ## Use it to
 Reach an operator tool without typing its address: the list is the same for everyone, and it changes with homelab-infra, not with a homelab-ui release.

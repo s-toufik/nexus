@@ -4,7 +4,7 @@ track: Applications
 time: ~9 h
 projects: ["[[Homelab UI]]"]
 tags: [path]
-updated: 2026-12-11
+updated: 2026-12-20
 ---
 
 # Path - The frontend
@@ -53,13 +53,13 @@ updated: 2026-12-11
 **Common mistake** — eager-importing pages in the routes file: the first load downloads every page.
 
 ### Do (in `homelab-ui`)
-1. `make install`, `make run` → `http://localhost:4200`. The Agent page works; most tool pages don't (they need the gateway).
-2. Devtools → Network: navigate to Metrics → a new chunk loads.
+1. `make install`, then `HOMELAB_URL=https://homelab.<tailnet> make start` (raw: `HOMELAB_URL=https://homelab.<tailnet> npm start`) → `http://localhost:4200`, signed in with your own account, every page working against the homelab's apps.
+2. Devtools → Network: navigate to Kitchen → a new chunk loads.
 
 ### Check
-1. Why do tool pages fail under `npm start`?
+1. The app runs on `localhost`, yet signs in with the homelab's Keycloak and calls its apps. How?
 > [!success]- Answer
-> In `direct` mode the app calls tools on their ports; their APIs are reachable only behind the gateway's `/api/<tool>/` routes with the session cookie.
+> The dev server proxies `/api`, `/config.json` and `/platform.json` to `HOMELAB_URL`, so the browser still calls one origin. The `portal` client accepts `http://localhost:4200` as a redirect because the keycloak chart of homelab-infra lists it in `portal.localOrigins`.
 
 ## 2. Structure · ~1.5 h
 
@@ -122,10 +122,10 @@ constructor() {
 **Common mistake** — using `effect` to derive state (setting one signal from another): use `computed`.
 
 ### Do
-👀 `features/agent/application/agent.store.ts`, `infrastructure/api/agent-api.service.ts`; open the Agent page and the drawer side by side.
+👀 `features/agent/application/agent.store.ts`, `infrastructure/api/agent-api.service.ts`; open the Assistant page and the drawer side by side.
 
 ### Check
-1. Why are the Agent page and the drawer always in sync?
+1. Why are the Assistant page and the drawer always in sync?
 > [!success]- Answer
 > Both inject the same root `AgentStore`; its signals are the single source of truth.
 

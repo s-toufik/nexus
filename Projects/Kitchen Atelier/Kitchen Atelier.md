@@ -4,7 +4,7 @@ status: active
 started: 2026-11-18
 repos: [kitchen-atelier]
 tags: [project, kitchen-atelier, python, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Kitchen Atelier
@@ -47,8 +47,8 @@ Then [[Kitchen Atelier decisions]] and [[Kitchen Atelier guides]].
 ## Knowledge it uses
 [[Hexagonal architecture]] · [[Dependency injection]] · [[PostgreSQL roles and privileges]] · [[Database migrations]] · [[Jobs and CronJobs]] · [[ASGI]] · [[asyncio]] · [[Data validation with pydantic and msgspec]] · [[Model Context Protocol]] · [[pycraftcore]]
 
-## Where it stands (2026-12-18)
-- **Deployed:** 1.0.1, the version in homelab-infra's `gitops/releases/kitchen-atelier.yaml`; 1.0.2, the same code built on app chart 1.0.1, is tagged.
+## Where it stands (2026-12-20)
+- **Deployed:** 1.0.2, the version in homelab-infra's `gitops/releases/kitchen-atelier.yaml`, built on app chart 1.0.1. The README was rewritten for 1.x on 2026-12-20.
 - **1.0.0:** recipes moved from MongoDB to PostgreSQL, next to the catalog, in the app's own database `kitchen_atelier`; one migration, `001_create_kitchen_schema.sql`, creates the `kitchen` schema, run by the chart's PreSync Job. Every route checks a Keycloak access token with the role `app:kitchen` ([[Access tokens and resource servers]]).
 - The CIQUAL refresh reads the 2025 edition's XML tables, with the 2020 Excel table as its fallback.
 

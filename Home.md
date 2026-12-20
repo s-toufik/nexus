@@ -17,6 +17,7 @@ tags: [home]
 
 ## Projects
 - [[Homelab]], [[Homelab UI]] and [[Kitchen Atelier]] — two home servers in one Kubernetes cluster, the portal, and the recipe API behind Kitchen.
+- [[Tasker]] and [[Notification service]] — workflows run on the server, and the messages they send.
 - [[Agent runtime]], [[Agent toolbox]] and [[Agent evaluation]] — the AI agent, its tools, and testing it from outside.
 - [[pycraftcore]] and [[Archetype]] — the foundation and the templates everything is built from.
 - [[Web framework benchmark]] · [[Pricelab]]

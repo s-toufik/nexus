@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-runtime]
 tags: [project, agent-runtime, ai]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Agent runtime
@@ -58,11 +58,12 @@ Then [[Agent runtime decisions]] and [[Agent runtime guides]].
 ## Knowledge it uses
 [[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[Database migrations]] · [[Access tokens and resource servers]] · [[Git flow]]
 
-## Where it stands (2026-12-18)
-- **Deployed:** 3.0.1, the version in homelab-infra's `gitops/releases/agent-runtime.yaml`; 3.0.2, the same code built on app chart 1.0.1, is tagged. Seven agents from `agents/`, one pod each, all from the `agent-runtime` chart, each at `/api/agents/<name>` behind the role `agent:<name>`.
+## Where it stands (2026-12-20)
+- **Deployed:** 3.0.2, the version in homelab-infra's `gitops/releases/agent-runtime.yaml`, built on app chart 1.0.1. Seven agents from `agents/`, one pod each, all from the `agent-runtime` chart, each at `/api/agents/<name>` behind the role `agent:<name>`.
 - **Conversations in PostgreSQL** (3.0.0): LangGraph's checkpointer and the `conversation` schema live in the agent's own database, kept per owner (the token's subject) and removed after `CONVERSATION_TTL`. There is no SQLite fallback: an agent that can't reach its database refuses to start.
 - **Signed calls:** every API route checks a Keycloak access token; the agent calls the toolbox and its peers with its own client-credentials token ([[Access tokens and resource servers]]).
 - **Telemetry** goes over OTLP to the [[Grafana Alloy|Alloy]] receiver named by `OTEL_EXPORTER_OTLP_ENDPOINT`, on pycraftcore 9.1.
 - The supervisor answers what needs no data and delegates the rest over A2A with `delegate_tasks`, through pycraftcore's `a2a` client; `/v1/activity` reports what each agent is doing, for homelab-ui's Agents page.
+- **README** rewritten for 3.x (2026-12-20): *Using agent-runtime* (how it answers, PostgreSQL storage, Keycloak, conversations and activity, configuration) and *Working on agent-runtime* (`make install`, `make migrate`, `make run`, release).
 - Latest entry: see the [[Log]].
 - **Repository:** [[agent-runtime]]. Evaluating it from outside is its own project, [[Agent evaluation]] (out of the runtime since 2026-11-15).

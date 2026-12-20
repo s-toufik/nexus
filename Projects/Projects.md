@@ -1,7 +1,7 @@
 ---
 type: index
 tags: [index]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Projects
@@ -11,8 +11,8 @@ What we build, and why. One folder per project: its note (start there), a canvas
 ## The homelab platform
 | Project | What it is | Guides |
 |---|---|---|
-| [[Homelab]] | Two servers in one k3s cluster on the tailnet: sign-in, secrets, data, observability, local LLMs, all deployed by Argo CD from homelab-infra's newest tag | [[Homelab guides]] |
-| [[Homelab UI]] | The front door: the assistant and its agents, Tasker, Kitchen, issues; preferences kept by portal-service | [[Homelab UI guides]] |
+| [[Homelab]] | Two servers in one k3s cluster on the tailnet: sign-in, secrets, data, observability, local LLMs, every platform UI behind Keycloak, all deployed by Argo CD from homelab-infra's newest tag | [[Homelab guides]] |
+| [[Homelab UI]] | The front door: the assistant and its agents, Tasker, Kitchen, issues, a launcher for every platform UI; preferences and issues kept by [[portal-service]] | [[Homelab UI guides]] |
 | [[Kitchen Atelier]] | The recipe/nutrition API behind homelab-ui's Kitchen page: versioned recipes and a CIQUAL-backed ingredient catalog in PostgreSQL | [[Kitchen Atelier guides]] |
 | [[Tasker]] | Runs homelab-ui's Tasker workflows on the server: tasker-service stores them, schedules them and runs their cards with a pool of run workers | [[Tasker guides]] |
 | [[Notification service]] | Sends notifications (Slack, email) and tracks their delivery; asked for over Kafka | [[Notification service guides]] |
@@ -46,7 +46,7 @@ What we build, and why. One folder per project: its note (start there), a canvas
                 ├── preferences, issues ──► portal-service
                 │               │                      │
                 └───────────────┴──── all run on ──► Homelab (k3s, Argo CD, kube-charts)
-  pycraftcore ◄── used by Agent runtime, Agent toolbox, Kitchen Atelier, Tasker, Notification service, Web framework benchmark
+  pycraftcore ◄── used by Agent runtime, Agent toolbox, Kitchen Atelier, Tasker, Notification service, portal-service, Web framework benchmark
   Archetype   ──► the layout they grew from; generated Pricelab's cores
   Agent evaluation ──► tests Agent runtime from outside, over its own API
 ```

@@ -4,7 +4,7 @@ status: active
 started: 2026-12-08
 repos: [tasker-service]
 tags: [project, tasker, python, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Tasker
@@ -56,8 +56,8 @@ In `Excalidraw/`, to open with the Excalidraw plugin:
 ## Knowledge it uses
 [[Transactional outbox]] · [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Kafka]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Access tokens and resource servers]] · [[Agent2Agent protocol]] · [[AI agents and sandboxing]] · [[asyncio]] · [[pycraftcore]]
 
-## Where it stands (2026-12-18)
-- **Deployed:** 3.0.1, the version in homelab-infra's `gitops/releases/tasker-service.yaml`; 3.0.2, the same code built on app chart 1.0.1, is tagged.
+## Where it stands (2026-12-20)
+- **Deployed:** 3.0.2, the version in homelab-infra's `gitops/releases/tasker-service.yaml`, built on app chart 1.0.1. The README was rewritten for 3.x on 2026-12-20.
 - **3.0.0:** its own database `tasker_service`, one migration (`001_create_tasker_schema.sql`, run by the chart's PreSync Job), Keycloak tokens instead of the gateway's headers, SCRAM on Kafka, and a token of its own on HTTP calls to in-cluster services, so its cards can call the agents ([[Tasker access and cards]]).
 - The Agent card is gone since 2.0.0: an HTTP card calls an agent with A2A's `SendMessage`, which also lets it pick the agent's model ([[Tasker decisions]]). An HTTP card may wait 600 seconds, and fills a JSON body's placeholders escaped.
 - **Next:** see the [[Log]].

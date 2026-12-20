@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-toolbox]
 tags: [project, agent-toolbox, ai, mcp]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Agent toolbox
@@ -39,10 +39,11 @@ Then [[Agent toolbox decisions]] and [[Agent toolbox guides]].
 ## Knowledge it uses
 [[Model Context Protocol]] · [[AI agents and sandboxing]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Data validation with pydantic and msgspec]] · [[ASGI]] · [[asyncio]] · [[NetworkPolicy]] · [[Access tokens and resource servers]] · [[pycraftcore]]
 
-## Where it stands (2026-12-18)
-- **Deployed:** 2.0.1, the version in homelab-infra's `gitops/releases/agent-toolbox.yaml`; 2.0.2, the same code built on app chart 1.0.1, is tagged.
+## Where it stands (2026-12-20)
+- **Deployed:** 2.0.3, the version in homelab-infra's `gitops/releases/agent-toolbox.yaml`: on pycraftcore 9.1.1, it serves Grafana's tools whose parameters aren't Python names (`for` → `for_`), and a failed publish no longer ends its reconcile loop ([[2026-12-20 Toolbox crash on Grafana tool parameters]]). 84 MCP tools reach the agents.
 - **2.0.0** runs behind the homelab's portal at `/api/toolbox`: every MCP endpoint checks a Keycloak access token with the role `tool:use`, which each agent gets with its own client credentials. The toolbox's own token endpoint and `users_tables` are gone.
 - Republished tools come from Grafana's and PostgreSQL's MCP servers; the kitchen scope's aliases read the kitchen database through `postgres_*`.
 - Tool scopes, one MCP endpoint each, for the agents of [[Agent runtime agents]]; xlsx, xls and parquet files; `python_executor`'s description is short and the same size for any scope.
 - Telemetry goes over OTLP to the [[Grafana Alloy|Alloy]] receiver named by `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- Latest entry: [[2026-12-18 Homelab rebuilt as one cluster]].
+- **README** rewritten (2026-12-20): Keycloak tokens with `tool:use`, the scopes, the kitchen tools, configuration, and how to list each scope's tools.
+- Latest entry: [[2026-12-20 Toolbox crash on Grafana tool parameters]].

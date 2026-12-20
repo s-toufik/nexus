@@ -1,16 +1,16 @@
 ---
 type: path
 track: Tours
-time: ~6.5 h
+time: ~5 h
 projects: ["[[Homelab UI]]"]
 tags: [path, tour]
-updated: 2026-12-11
+updated: 2026-12-20
 ---
 
 # Path - Tour of Homelab UI
 
-> **Goal:** know homelab-ui end to end — every page and what it calls, how the code is organised, how state and streaming work, how it ships — and the principles it's built on.
-> **Time:** ~6.5 h. **Before:** [[Path - Tour of the homelab]] helps. **Then:** [[Path - Tour of the agent runtime]] · [[Path - The frontend]]. **All paths:** [[Paths]]
+> **Goal:** know homelab-ui end to end — every page and what it calls, how it signs you in, how the code is organised, how state and streaming work, how it ships — and the principles it's built on.
+> **Time:** ~5 h. **Before:** [[Path - Tour of the homelab]] helps. **Then:** [[Path - Tour of the agent runtime]] · [[Path - The frontend]]. **All paths:** [[Paths]]
 
 How each lesson works: **Learn** → **Do** (👀 looks, ✋ changes) → **Check** → **You can now**.
 
@@ -19,133 +19,120 @@ How each lesson works: **Learn** → **Do** (👀 looks, ✋ changes) → **Chec
 ### Learn
 **Definitions**
 - **Single-page application (SPA)** — one HTML page plus JavaScript that swaps views in the browser and fetches data from APIs ([[Single-page application]]).
-- **Control center** — the first page: what needs attention, then the server, data, LLM, Kubernetes, busiest containers, errors, apps.
-- **Assistant drawer** — the agent beside every page except `/agent`, sharing one conversation with the Agent page.
-- **Tasker** — a canvas of cards (Trigger, HTTP, Python code, Transform, Condition, Agent, Notification, For each, Group, Output…) from tasker-service's catalog, run on the server by tasker-service; Workflows lists and controls them, Events follows the runs and notifications ([[Tasker]]).
+- **Portal** — homelab-ui at `https://homelab.<tailnet>/`, with each app's API on the same origin at `/api/<app>`.
+- **Assistant drawer** — the agent beside every page, sharing its conversation with the Assistant page.
+- **Tasker** — a canvas of cards from tasker-service's catalog, run on the server by tasker-service; Workflows lists and controls them, Events follows the runs and notifications ([[Tasker]]).
 
 **How it works**
-homelab-ui is one static app served by nginx in a pod, behind Caddy. Everything it shows comes from the tools' own APIs through the gateway's `/api/<tool>/` routes — the browser only ever talks to one HTTPS origin with one session cookie.
+homelab-ui is one static app served by unprivileged nginx in a pod. The portal Ingress sends `/` to it and `/api/<app>` to each app, so the browser only ever talks to one HTTPS origin. It signs you in with Keycloak itself and sends your access token to every app; each app checks the token and its role ([[Homelab gateway and sign-in]]).
 
 **Example from our projects** — the pages and what they call:
 | Page | Route | Calls |
 |---|---|---|
-| Control center, Status | `/`, `/status` | `/api/prometheus`, `/api/health/<name>` |
-| Dashboards, Metrics | `/dashboards/:id`, `/metrics` | `/api/prometheus` |
-| Logs, Traces | `/logs`, `/traces` | `/api/loki`, `/api/tempo` |
-| Kafka, Pipeline, Models | `/kafka`, `/pipeline`, `/models` | `/api/kafka`, `/api/alloy`, `/api/llm` |
-| Tools | `/tools` | `/api/toolbox/mcp` (MCP over HTTP) |
-| Account, Kubernetes | `/account`, `/kubernetes` | `/api/account`, `/api/kube` (admins) |
-| Agent, assistant | `/agent` | `/api/agent/v1/agents`, `/api/agents/<name>/v1/api2a`, `/api/agents/<name>/v1/models` (the orchestrator: `/api/agent/…`) |
-| Tasker | `/tasker`, `/tasker/workflows`, `/tasker/events`, `/tasker/admin` | `/api/tasker/v1/…` (tasker-service), `/api/notifications/v1/…` (notification-service) |
+| Center, Today | `/`, `/today` | nothing of their own: what the other features already know |
+| Assistant, drawer | `/assistant`, `/assistant/:id` | `/api/agents/<name>/v1/api2a` (stream), `/v1/conversations`, `/v1/models` |
+| Agents | `/agents` | `/api/agents/supervisor/v1/agents`, then each agent's `/v1/activity` and readiness |
+| Tasker | `/tasker`, `/tasker/workflows`, `/tasker/events`, `/tasker/admin` | `/api/tasker/v1/…`, `/api/notifications/v1/notifications` |
+| Kitchen | `/kitchen`, `/kitchen/recipes`, `/kitchen/ingredients` | `/api/kitchen/v1/recipes`, `/v1/ingredients`, `/v1/products` |
+| Issues | `/issues` | `/api/portal/v1/issues` |
+| Platform | `/platform` | `/platform.json`, from nginx |
+| Appearance and every page | `/appearance` | `/api/portal/v1/me/preferences` |
 
-**Common mistake** — expecting every page to work under `npm start` on your Mac. Only the agent does: the other APIs exist only behind the gateway.
+**Common mistake** — looking for the homelab's health here. Since 3.0 the operator pages are gone: Grafana, Headlamp, Prometheus and the other platform UIs do that better, and the Platform page opens them ([[Homelab UI decisions]]).
 
 ### Do
-👀 Visit every page from the menu once; open the assistant drawer on the Logs page and ask about a log line.
+👀 Visit every page from the sidebar once; open the assistant drawer on the Kitchen page and ask for a recipe idea.
 
 ### Check
-1. Why rebuild each tool as a page instead of embedding it in an iframe?
+1. Why did 3.0 drop the operator pages (Logs, Metrics, Kubernetes…)?
 > [!success]- Answer
-> Iframes can't share the theme, the layout or the assistant drawer, and they bring framing and cookie problems. Native pages give one coherent control center with the agent beside every page ([[Homelab UI decisions]]).
+> Each rebuilt a tool that already exists, and each needed a gateway to proxy that tool's API. Grafana, Headlamp and the consoles sign in with Keycloak themselves; the portal keeps what's the homelab's own: the agents, Tasker, Kitchen, Issues ([[Homelab UI decisions]]).
 
 **You can now:** say what every page shows and which API it calls.
 
-## 2. Every page, what it's for · ~1.5 h
+## 2. Every page, what it's for · ~45 min
 
 ### Learn
 **Definitions**
-- **Route** — the path after the domain that picks the page (`/logs`); each route lazy-loads one *feature* folder (`src/app/features/loki/`).
-- **Signal of the system** (not Angular's signals) — the three kinds of telemetry: **metrics** (numbers over time → Dashboards, Metrics), **logs** (lines of text → Logs), **traces** (one request's path through services → Traces) ([[Observability]]).
-- **Summary page vs query page** — a summary page answers a fixed question with no typing (Control center, Status, Dashboards); a query page answers *your* question in a query language (Metrics: PromQL, Logs: LogQL, Traces: TraceQL).
-- **Admin-only** — pages or actions that need the `role:admin` group at the gateway: the Kubernetes page, Kafka changes, unloading models.
+- **Route** — the path after the domain that picks the page (`/kitchen`); each route lazy-loads one *feature* folder (`src/app/features/kitchen/`).
+- **Role** — a realm role in the access token (`app:tasker`, `agent:<name>`); a route's guard and each app check it.
+- **`homelab-admins`** — the group that opens every page and the admin actions (Tasker Admin, closing issues, the admin-only Platform cards).
 
 **How it works**
-The pages fall into groups by the question they answer — learn the question, and you know where to go:
+The pages fall into groups by the question they answer:
 ```text
-Is it healthy?       Control center · Status
-Why did it break?    Kubernetes (events, logs, shell) · Logs · Traces
-How is it trending?  Dashboards · Metrics · Pipeline (is it even collected?)
-AI                   Agent · Assistant · Models · Tools
-Data in motion       Kafka
-Do it for me         Tasker
-You and the tools    Account · Tool UIs
+Where do I go?           Center · Today · ⌘K
+Do it for me             Assistant · Agents
+Repeat it without me     Tasker (Workflows, Events, Admin)
+Life                     Kitchen (Recipes, Ingredients)
+Something's wrong        Issues
+The tools behind it      Platform
+Me                       Appearance
 ```
-Each page has its own note with an annotated screenshot of the real homelab: [[Homelab UI pages]].
+Each page has its own note: [[Homelab UI pages]].
 
-**Example from our projects** — the control center's *All good* is a rule you can read (`features/control-center/application/control-center.store.ts`, excerpt):
-```typescript
-if ((gauges.disk ?? 0) > 85) list.push(`Disk ${Math.round(gauges.disk!)}% full`);
-if ((gauges.memory ?? 0) > 90) list.push(`Memory ${Math.round(gauges.memory!)}% used`);
-if ((gauges.temperature ?? 0) > 85) list.push(`CPU at ${Math.round(gauges.temperature!)} °C`);
-if ((this.stats().targetsDown ?? 0) > 0)
-  list.push(`${this.stats().targetsDown} scrape target(s) down`);
-if (kube?.notReady.length) list.push(`${kube.notReady.length} pod(s) not ready`);
+**Example from our projects** — a route opens only with its role (`app.routes.ts`, excerpt):
+```ts
+{
+  path: 'tasker/admin',
+  canMatch: [requireAccess('app:tasker'), requireAdmin],
+  loadComponent: () =>
+    import('./features/tasker/pages/admin-page/admin-page').then((m) => m.TaskerAdminPage),
+},
 ```
-plus firing alerts and backups older than 26 h. *All good* = Prometheus answered, no alert fires, and none of these is true. It says nothing about restarts, slow answers or a broken agent — which is why the other pages exist.
+`requireAccess` asks `AccessStore.can()`: an admin can do everything, anyone else needs the role in the token. A refused route sends you to `/`.
 
-**Common mistake** — trusting a green badge for more than it checks. *Ready* on Status means a health endpoint answered; the agent can be Ready and still fail every message, as it did on 2026-11-11 ([[Homelab UI page - Agent]]).
+**Common mistake** — trusting the guard for security. It only hides a page: tasker-service checks `app:tasker` on every call, whatever the browser does.
 
 ### Do
-1. 👀 The 30-minute first tour at the end of [[Homelab UI pages]].
-2. 👀 **Investigate with the pages:** a new browser's agent answers *The model server rejected the request (404 page not found)*. Using only pages, find out why:
-   - [[Homelab UI page - Logs|Logs]]: `{service_name=~"agent-runtime.*"} |= "rejected"` → the error is in the *understand* step, from the model call.
-   - [[Homelab UI page - Models|Models]]: *Try a model* with the same model works → the model server is fine.
-   - [[Homelab UI page - Agent|Agent]] settings: switch to an `nvidia/…` model → it answers.
-   - Conclusion: the agent sends local model names to the wrong server. Where is that set? (Answer in [[Homelab UI page - Agent]].)
+1. 👀 The first tour at the end of [[Homelab UI pages]].
+2. 👀 Sign in once as a member of `homelab-users`: Tasker Admin and most Platform cards are gone.
 
 ### Check
-1. A container restarted ten minutes ago, now fine. Which page shows it, and which doesn't?
+1. A `homelab-users` account types `/tasker/admin` in the address bar. What happens, and what if they call the admin API with curl?
 > [!success]- Answer
-> The control center's Kubernetes card (*restarts, last hour*) and the Kubernetes page (restarts, events) show it. The attention banner doesn't: it only checks pods not ready *now*.
-2. Why does the Metrics page count fewer targets than the control center counts `up` series?
-> [!success]- Answer
-> The control center counts `up` series; Alloy scrapes three jobs itself (the server, cAdvisor, Kafka) and pushes them by remote write, so they have `up` series but aren't Prometheus targets ([[Homelab UI page - Metrics]]).
-3. You ask the assistant on the Logs page *"why this error?"*. What does the agent receive?
-> [!success]- Answer
-> Only your words, the model name, the conversation id and auto-approve. Not the page. Paste the line or name the service and time ([[Homelab UI page - Assistant]]).
+> The guard sends them to `/`. With curl, tasker-service answers `403`: the token has no admin group.
 
-**You can now:** pick the right page for any question about the homelab, and read every part of it.
+**You can now:** pick the right page for any question, and know who sees it.
 
-## 3. Through the gateway · ~45 min
+## 3. Signing in, and calling an app · ~1 h
 
 ### Learn
 **Definitions**
-- **Same origin** — same scheme, host and port; the browser sends cookies and allows `fetch` without CORS.
-- **CSRF** — a foreign page making your browser send a request with your cookies ([[CSRF]]).
-- **`GatewayApi`** — the one client every page's API service uses.
+- **Authorization code flow with PKCE** — the browser goes to Keycloak, comes back with a code, and trades it for tokens with a secret it made itself ([[OAuth 2.0 and OpenID Connect]]).
+- **Access token** — a short-lived JWT the app checks: issuer, audience `homelab-api`, expiry, roles ([[Access tokens and resource servers]]).
+- **`HomelabApi`** — the one client every feature's API service uses.
 
 **How it works**
-`GatewayApi.send()` adds `X-Homelab-Request: 1` and an `Accept` header, sets a 15 s timeout combined with the caller's abort signal, sends the request, and on `401` sends the browser to sign in. Caddy refuses writes without the header.
+At start, the app reads `/config.json` (issuer and client id, written by nginx from the chart's environment), then `OidcSession.load()`: back from Keycloak it completes the sign-in, otherwise it reuses the stored session or sends you to Keycloak. `oidc-client-ts` renews the token in the background. `HomelabApi.send()` adds `Authorization: Bearer <token>` and a timeout, and turns `401` into "Your session has ended".
 
-**Example from our projects** — `shared/infrastructure/gateway-api.ts` (excerpt):
+**Example from our projects** — `shared/infrastructure/homelab-api.ts` (excerpt):
 ```ts
 const headers: Record<string, string> = {
-  'X-Homelab-Request': '1',
+  Authorization: `Bearer ${await this.session.accessToken()}`,
   Accept: request.accept ?? 'application/json',
 };
-const signals = [AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS)];
-if (request.signal) signals.push(request.signal);
-const response = await fetch(url, { method: request.method ?? 'GET', headers, body, signal: AbortSignal.any(signals) });
-if (response.status === 401 && this.session.enabled) {
-  this.session.signIn();
-  throw new GatewayApiError(401, 'Your session has ended. Signing in again…');
+const response = await fetch(url, { method: request.method ?? 'GET', headers, body, signal: signalOf(request) });
+if (response.status === 401) {
+  this.session.expired.set(true);
+  throw new HomelabApiError(401, 'Your session has ended: sign in again.');
 }
 ```
-1. The header is on *every* request, reads included — simpler than remembering it for writes.
-2. `AbortSignal.any` — whichever comes first, the timeout or the caller cancelling, stops the request.
-3. A 401 means the session ended: sign in again rather than show a broken page.
+1. The token is asked for on every call: `accessToken()` renews it if it has expired.
+2. `signalOf` combines a 15 s timeout with the caller's abort signal; the agent's stream passes `timeoutMs: null`.
+3. A `401` opens the *session expired* dialog instead of leaving a broken page.
 
-**Common mistake** — the Kubernetes logs page once sent `Accept: application/json` to an endpoint that returns text, and got `406 Not Acceptable`. `accept` is per request for that reason.
+**Common mistake** — keeping the token in `localStorage` "to survive a reload". `oidc-client-ts` keeps it in the tab's session storage; a script injected into the page could read either, so the real defence is a strict page and short-lived tokens.
 
 ### Do
-👀 Browser devtools → Network on Metrics and Kafka: each `/api/…` call, its status, and `X-Homelab-Request` in the request headers.
+👀 Browser devtools → Network on the Kitchen page: each `/api/kitchen/…` call, its status, and `Authorization: Bearer` in the request headers. Paste the token into a JWT decoder you run locally: `aud`, `realm_access.roles`, `groups`, `exp`.
 
 ### Check
-1. Why does a cross-site page fail to make writes, even though it can call `fetch` with any header?
+1. Why can a page on another site not call `/api/tasker` with your rights?
 > [!success]- Answer
-> A custom header makes the request "non-simple": the browser first sends a CORS preflight, and Caddy doesn't approve other origins, so the real request is never sent. `SameSite=Lax` also keeps the cookie off cross-site fetches.
+> The rights are in the token, not in a cookie. The browser never adds it by itself, and the other site can't read this origin's storage.
 
-**You can now:** explain how the UI talks to the homelab safely.
+**You can now:** explain how the portal signs you in and talks to each app.
 
 ## 4. How the code is organised · ~1 h
 
@@ -154,54 +141,41 @@ if (response.status === 401 && this.session.enabled) {
 - **Standalone component** — an Angular component listing its own imports, no NgModule.
 - **Lazy route** — `loadComponent: () => import(...)`: the page's code is downloaded on first visit.
 - **InjectionToken / multi provider** — a DI key; with `multi: true`, many providers add to one array ([[Dependency injection]]).
-- **Feature-first** — one folder per page with its own layers; features never import each other ([[Feature-first architecture]]).
+- **Feature-first** — one folder per area with its own layers; features don't reach into each other's internals ([[Feature-first architecture]]).
 
 **How it works**
 ```text
 app.config.ts  — lists every feature: provideXxxFeature()
-shell/         — layout, menu, right panel, drawer; knows the HomelabFeature contract, never a feature
+shell/         — layout, sidebar, Center, drawer, ⌘K; knows the HomelabFeature contract, never a feature
 features/<x>/  — domain · application · infrastructure · components/pages · <x>.feature.ts
-shared/        — gateway client, session, query services, charts
+shared/        — HomelabApi, OidcSession, preferences, UI pieces
 ```
-The menu and control center inject `HOMELAB_FEATURES` and get every registered feature — so adding a page never edits the shell.
+The sidebar and Center inject `HOMELAB_FEATURES` and get every registered feature, filtered by `AccessStore` — so adding a page never edits the shell.
 
-**Example from our projects** — how the Metrics page registers itself (`features/prometheus/prometheus.feature.ts`):
+**Example from our projects** — Tasker registers itself and its adapters (`features/tasker/tasker.feature.ts`, excerpt):
 ```ts
-export function providePrometheusFeature(): Provider {
-  return provideHomelabFeature(() => {
-    const server = inject(HomelabServer);
-    return {
-      id: 'prometheus',
-      label: 'Metrics',
-      description: 'Query Prometheus, check scrape targets and alerts.',
-      category: 'Observability',
-      color: '#f43f5e',
-      icon: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
-      entry: { kind: 'page', path: '/metrics' },
-      checkHealth: () => server.isReachable(PROMETHEUS),
-    };
-  });
-}
+provideHomelabFeature(() => ({
+  id: 'tasker',
+  hue: 'purple',
+  access: 'app:tasker',
+  label: 'Tasker',
+  description: 'Build workflows by connecting cards, run them on a schedule.',
+  category: 'Automation',
+  entry: { kind: 'page', path: '/tasker' },
+})),
+{ provide: WORKFLOW_REPOSITORY, useExisting: TaskerApiWorkflowRepository },
 ```
-and its route in `app.routes.ts`:
-```ts
-{
-  path: 'metrics',
-  loadComponent: () =>
-    import('./features/prometheus/pages/metrics-page/metrics-page').then((m) => m.MetricsPage),
-},
-```
-`PROMETHEUS` is `infrastructure/prometheus.json`: `{ "key": "prometheus", "port": 9090, "healthPath": "/-/ready", "api": "/api/prometheus" }` — from which `HomelabServer` builds the addresses.
+The store depends on `WORKFLOW_REPOSITORY`, a port; the API class is the adapter, swapped for a fake in tests ([[Hexagonal architecture]]).
 
-**Common mistake** — a feature importing another feature's store "just once". The rule then erodes; shared code belongs in `shared/`.
+**Common mistake** — a feature importing another feature's store "just once". The rule then erodes; what two features need belongs in `shared/`. Today reads `AgentStore`'s public signals, and that's the one place a feature reads another.
 
 ### Do
-👀 Open `app.config.ts`, `shell/application/homelab-features.ts`, `shell/domain/homelab-feature.ts` (the `HomelabFeature` interface), then `features/prometheus/`.
+👀 Open `app.config.ts`, `shell/application/homelab-features.ts`, `shell/domain/homelab-feature.ts`, then `features/platform/`, the smallest feature.
 
 ### Check
 1. You add a page. Which files outside its own feature folder change?
 > [!success]- Answer
-> `app.routes.ts` (its lazy route) and `app.config.ts` (its `provideXxxFeature()`). The shell doesn't change.
+> `app.routes.ts` (its lazy route, with its guard) and `app.config.ts` (its `provideXxxFeature()`). The shell doesn't change. Recipe: [[Homelab UI - Add a page]].
 
 **You can now:** find the code behind any page. Deep dive: [[Homelab UI structure]].
 
@@ -215,7 +189,7 @@ and its route in `app.routes.ts`:
 - **Async generator** — `async function*` that `yield`s values over time; consumed with `for await`.
 
 **How it works**
-The Agent page and the drawer inject the same `AgentStore`. Sending a message calls `AgentApiService.stream()`, which POSTs, reads the response body chunk by chunk, splits frames on blank lines, and yields events; the store updates its signals per event; the templates re-render only what changed.
+The Assistant page and the drawer inject the same `AgentStore`. Sending a message calls `AgentApiService.stream()`, which POSTs to `/api/agents/<name>/v1/api2a`, reads the response body chunk by chunk, splits frames on blank lines, and yields events; the store updates its signals per event; the templates re-render only what changed.
 
 **Example from our projects** — `features/agent/infrastructure/api/agent-api.service.ts` (excerpt):
 ```ts
@@ -242,40 +216,42 @@ while (true) {
 
 And in `AgentStore`:
 ```ts
-readonly canSend = computed(() => this.draft().trim().length > 0 && !this.isStreaming() && this.modelName() !== '');
+readonly canSend = computed(
+  () => this.draft().trim().length > 0 && !this.isStreaming() && this.modelName() !== '',
+);
 ```
 
-**Common mistake** — using `EventSource` for the agent: it only does GET, and the agent's stream is a POST with a JSON body.
+**Common mistake** — using `EventSource` for the agent: it only does GET, can't send the `Authorization` header, and the agent's stream is a POST with a JSON body.
 
 ### Do
-👀 Open the Agent page and the drawer side by side and send a message: the same conversation streams in both.
+👀 Open the Assistant page and the drawer side by side and send a message: the same conversation streams in both. Reload: it comes back from the agent's `/v1/conversations`.
 
 ### Check
 1. Follow one agent answer from the server to the screen.
 > [!success]- Answer
-> `stream()` POSTs to `/api/agents/<name>/v1/api2a`, reads the body, splits frames, yields `StreamEvent`s; `AgentStore` handles each (`status` → progress, `token` → append, `final` → replace and keep metadata, `complete` → stop); templates reading those signals update.
+> `stream()` POSTs with the token, reads the body, splits frames, yields `StreamEvent`s; `AgentStore` handles each (`status` → progress, `token` → append, `final` → replace and keep metadata, `complete` → stop); templates reading those signals update.
 
 **You can now:** explain how the agent's answer appears word by word. Deep dives: [[Homelab UI state and streaming]] · [[Homelab UI Tasker]].
 
-## 6. How it ships, and the principles inside · ~1 h
+## 6. How it ships, and the principles inside · ~30 min
 
 ### Learn
 **How it works**
-`ng build` makes static files; the Dockerfile builds them once on the builder's own CPU, then copies them into an unprivileged nginx image for amd64 and arm64; CI publishes image and chart on a tag; the homelab deploys the version in `versions.yaml` ([[Homelab UI delivery]]).
+`ng build` makes static files; the Dockerfile builds them once on the builder's own CPU, then copies them into an unprivileged nginx image for amd64 and arm64. nginx answers `/config.json` and `/platform.json` from the chart's environment. A tag on main publishes image and chart and deploys itself through homelab-infra's promote workflow ([[Homelab UI delivery]], [[Homelab - Release an app]]).
 
 | Principle | Concept | Where it lives here | Go deep |
 |---|---|---|---|
-| Single-page app behind a gateway | [[Single-page application]] | nginx image, `/api/*` on the same origin | [[Path - The frontend]] |
+| Single-page app on one origin | [[Single-page application]] | nginx image, `/api/<app>` on the same origin | [[Path - The frontend]] |
+| Sign-in in the browser | [[OAuth 2.0 and OpenID Connect]] | `OidcSession`, public client `portal`, PKCE | [[Path - The front door]] |
+| Tokens checked by each app | [[Access tokens and resource servers]] | `HomelabApi`, each app's `BearerTokenMiddleware` | [[Path - The front door]] |
 | Components, DI, lazy routes | [[Angular]], [[Dependency injection]] | `app.config.ts`, `app.routes.ts`, `HOMELAB_FEATURES` | [[Path - The frontend]] |
-| Reactive state | [[Signals]] | `AgentStore` | [[Path - The frontend]] |
+| Reactive state | [[Signals]] | `AgentStore`, `PreferencesStore` | [[Path - The frontend]] |
 | Feature-first layering | [[Feature-first architecture]] | `features/<page>/{domain,application,infrastructure,pages}` | [[Path - Design that lasts]] |
-| Ports and adapters on the frontend | [[Hexagonal architecture]] | Tasker's `CanvasEngine` | [[Path - Design that lasts]] |
+| Ports and adapters on the frontend | [[Hexagonal architecture]] | Tasker's repositories and `CanvasEngine` | [[Path - Design that lasts]] |
 | Streaming over HTTP | [[Server-sent events]] | `agent-api.service.ts` | [[Path - Serving HTTP well]] |
-| CSRF defence, sessions | [[CSRF]], [[Cookies and sessions]] | `GatewayApi`, `GatewaySession` | [[Path - The front door]] |
-| Data security in the database | [[Row-level security]] | the Issues page via PostgREST | [[Path - Data]] |
 | Multi-platform images | [[Container image]] | `devops/docker/Dockerfile` | [[Path - Shipping changes]] |
 
 ### Do
 👀 Skim [[Homelab UI guides]]; in the repository, `make check`.
 
-**Milestone:** you can explain any page — what it calls, how its state flows, where its code is, how it reaches the server.
+**Milestone:** you can explain any page — what it calls, how it signs in, how its state flows, where its code is, how it reaches the server.

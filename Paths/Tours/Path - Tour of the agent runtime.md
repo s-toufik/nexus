@@ -4,7 +4,7 @@ track: Tours
 time: ~5 h
 projects: ["[[Agent runtime]]"]
 tags: [path, tour]
-updated: 2026-11-12
+updated: 2026-12-20
 ---
 
 # Path - Tour of the agent runtime
@@ -32,13 +32,14 @@ The whole agent in one picture: the **harness** in the middle (what this tour is
 client ── POST /v1/api2a ──► agent-runtime
    ▲                           understand ─► (clarify | plan | act) ─► … ─► finish ─► summarize
    └──── SSE: status · token · final · complete      │                     │
-                                     OpenAI-compatible API (model)   MCP (tools)   MongoDB (conversations)
+                                     OpenAI-compatible API (model)   MCP (tools)   PostgreSQL (conversations)
 ```
 A direct question is answered at once; anything needing tools first becomes a plan you approve; tools run; a review step checks the answer; the reply streams back.
 
 **Example from our projects** — a request and the frames it produces:
 ```bash
-curl -N http://<HOMELAB_DOMAIN>:8000/v1/api2a -H 'Content-Type: application/json' \
+curl -N https://homelab.<tailnet>/api/agents/supervisor/v1/api2a \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"message": "What is a KV cache?", "model_name": "qwen3-8b", "request_id": "tour-1"}'
 ```
 ```text
@@ -54,12 +55,12 @@ data: {"content": "…", "metadata": {"outcome": "answered", "model": "qwen3-8b"
 event: complete
 data: {…}
 ```
-`request_id` is the conversation: send another message with the same id and it continues.
+`request_id` is the conversation: send another message with the same id and it continues. `$TOKEN` is your access token, copied from the browser ([[Agent runtime - Call the API#Get a token]]).
 
 **Common mistake** — treating a plan as an answer. `awaiting_approval` means nothing has run yet; the client must offer yes / edit / drop.
 
 ### Do
-1. 👀 homelab-ui's Agent page, auto-approve off: ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
+1. 👀 homelab-ui's Assistant page, auto-approve off: ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
 2. 👀 Hover an answer → the arrow: model, tools, steps, tokens, outcome.
 
 ### Check
@@ -174,7 +175,7 @@ return create_app(
 - **Evaluation** — testing the running agent from outside with realistic cases, its own project: [[Agent evaluation design]].
 
 **How it works**
-Env variables fill `config/<APP_ENV>/`; `operation/llm.yml` lists models users can pick; `operation/agent.yml` pins roles; `connector/mcp.yml` lists MCP servers. A tag `vX.Y.Z` publishes image + chart; homelab-infra deploys the version it names. `make evaluate` grades the deployed agent.
+Env variables fill `config/<APP_ENV>/`; `operation/llm.yml` lists models users can pick; `operation/agent.yml` pins roles; `connector/mcp.yml` lists MCP servers. A tag `vX.Y.Z` on main publishes image + chart and deploys itself through homelab-infra; every `agent-<name>` runs that version. [[Agent evaluation]] grades a deployed agent from outside.
 
 **Example from our projects** — adding another MCP server, from agent-runtime's README:
 ```yaml
@@ -195,7 +196,7 @@ List it under `mcp:` in `config/root.yml` and deploy: its tools join the catalog
 **Common mistake** — setting an optional variable to an empty string in a deployment (`WEB_DOCS=`): it overrides the YAML default and the agent refuses to start.
 
 ### Do
-👀 On the server: `kubectl -n homelab get deploy agent-runtime -o jsonpath='{.spec.template.spec.containers[0].env}' | jq -r '.[].name'` → the env variables it gets; match three to [[Agent runtime - Configure it]].
+👀 From the Mac: `kubectl -n apps get deploy agent-supervisor -o jsonpath='{.spec.template.spec.containers[0].env}' | jq -r '.[].name'` → the env variables it gets; match three to [[Agent runtime - Configure it]].
 
 ### Check
 1. How does the agent find its tools, and what if the toolbox is down when it starts?

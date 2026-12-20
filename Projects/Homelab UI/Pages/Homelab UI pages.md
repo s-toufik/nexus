@@ -35,9 +35,9 @@ The [[Homelab UI page - Assistant|assistant]] also opens in a drawer beside any 
 | What's for dinner? Scale a recipe, check its macros? | [[Homelab UI page - Kitchen\|Kitchen]] | [[Kitchen Atelier]] |
 | Find an ingredient, or an old recipe by name? | [[Homelab UI page - Kitchen\|Kitchen]] → Ingredients or Recipes | |
 | Report something broken | [[Homelab UI page - Issues\|Issues]] | |
-| Open Argo CD, Grafana, OpenBao or Keycloak | [[Homelab UI page - Platform\|Platform]] | |
+| Open Argo CD, Headlamp, Grafana, Prometheus, Kafka UI, OpenBao or Keycloak | [[Homelab UI page - Platform\|Platform]] | [[Homelab - Open a platform UI]] |
 | Change the theme, the Center style, the agent cast | [[Homelab UI page - Appearance\|Appearance]] | |
-| Is the homelab healthy? What did a service log? | Grafana, at `https://grafana.<tailnet>` | [[Homelab - Use observability]] |
+| Is the homelab healthy? What did a service log? | Grafana, at `https://grafana.<tailnet>`; Headlamp for the cluster | [[Homelab - Use observability]] |
 | My password, my sessions, who has access | Keycloak's account console and admin console | [[Homelab - Manage accounts]] |
 
 ## How every page works

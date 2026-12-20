@@ -4,7 +4,7 @@ track: AI
 time: ~10 h
 projects: ["[[Agent runtime]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-20
 ---
 
 # Path - Agents
@@ -18,7 +18,7 @@ updated: 2026-11-10
 |---|---|
 | Agent patterns combined | understand (routing), plan + approval, act ⇄ run_tools (ReAct), review ⇄ feedback (reflection) |
 | Control flow as data | `TurnPolicy` + `conditions.py` |
-| A graph engine with checkpoints | LangGraph, generated from `TurnPolicy`; MongoDB checkpointer |
+| A graph engine with checkpoints | LangGraph, generated from `TurnPolicy`; PostgreSQL checkpointer |
 | Budgets | `max_iterations`, `max_reflection_retries` |
 | Pending state that survives | the plan stored apart from the history; paused plans keep their last 20 tool calls |
 | Outcomes as an API contract | `answered`, `awaiting_approval`, `clarification`, `best_effort`, `budget_exhausted`, `refused` |
@@ -95,7 +95,7 @@ Transition(Step.ACT, Step.REVIEW),
 
 ### Do
 1. 👀 `turn_policy.py`, `conditions.py`, `application/step/act_step.py`.
-2. Same `request_id`, three messages with curl (as in [[Path - Serving HTTP well]], lesson 2): a question, "shorter", "and the other one?". After each, `make logs R=agent-runtime | grep 'turn finished'`.
+2. Same `request_id`, three messages with curl (as in [[Path - Serving HTTP well]], lesson 2): a question, "shorter", "and the other one?". After each, `make logs APP=agent-supervisor | grep 'turn finished'` (raw: `kubectl --context homelab -n apps logs -f deploy/agent-supervisor --tail=200`).
 
 ### Check
 1. Trace "shorter" after an answer.
@@ -133,7 +133,7 @@ The plan is stored apart from the chat history, so summarizing never loses it; a
 
 **Common mistake** — keeping the whole tool history of a long paused plan in context: only the last 20 calls and a count are kept.
 
-### Do (Agent page, auto-approve off)
+### Do (Assistant page, auto-approve off)
 1. "Compute the first 20 Fibonacci numbers with Python and save them to journey_fib.csv" → a plan.
 2. "only the even ones" → revised. "yes" → runs. "read journey_fib.csv back".
 3. "Write 25 files, journey_1.txt to journey_25.txt, each containing its number, one file_writer call per file" → "yes" → `budget_exhausted`; "continue" until done.

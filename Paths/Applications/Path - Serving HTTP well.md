@@ -4,7 +4,7 @@ track: Applications
 time: ~8 h
 projects: ["[[pycraftcore]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Path - Serving HTTP well
@@ -160,6 +160,6 @@ pycraftcore: `uv run pytest tests/circuit_breaker tests/retry -q`; read a test t
 ## 5. Run the agent yourself · ~1 h
 
 ### Do
-Follow [[Agent runtime - Run it locally]] with a `.env` pointing at the homelab: `LLM_BASE_URL=https://<HOMELAB_DOMAIN>:8090/v1`, `LLM_API_KEY=` the `llm-gateway` key ([[Homelab - Manage secrets#Read one]]), `TOOLBOX_URL=http://<HOMELAB_DOMAIN>:8001/mcp`, `DB_MONGO_CHECKPOINT_HOST=localhost` (no MongoDB locally → SQLite fallback), `OTEL_HOST=` empty. `make run` → `:8001`; the boot log lists the toolbox's tools. Send lesson 2's request to `http://localhost:8001`.
+Follow [[Agent runtime - Run it locally]] against the homelab, through port-forwards: the model server (`kubectl --context homelab -n llm port-forward svc/llm 8080:8080`, then `LLM_BASE_URL=http://localhost:8080/v1`), a local PostgreSQL for `DATABASE_URL` (`make migrate` creates the schema), the homelab realm for `OIDC_*`, `OTEL_EXPORTER_OTLP_ENDPOINT` empty. `make run` → `:8001`; `/health/readiness` turns `200` once it has booted. Send lesson 2's request to `http://localhost:8001` with your token ([[Agent runtime - Call the API#Get a token]]).
 
 **Milestone:** you can serve, stream, protect and debug an HTTP API with the same conventions as our services.

@@ -4,7 +4,7 @@ status: active
 started: 2026-12-08
 repos: [notification-service]
 tags: [project, notification-service, python, homelab]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Notification service
@@ -48,8 +48,8 @@ Then [[Notification service decisions]] and [[Notification service guides]].
 ## Knowledge it uses
 [[Idempotent consumer]] · [[Event-carried state transfer]] · [[Retry and backoff]] · [[Kafka]] · [[Access tokens and resource servers]] · [[Hexagonal architecture]] · [[pycraftcore]]
 
-## Where it stands (2026-12-18)
-- **Deployed:** 1.0.1, the version in homelab-infra's `gitops/releases/notification-service.yaml`; 1.0.2, the same code built on app chart 1.0.1, is tagged. It sends once the Slack token and SMTP account are stored with `make secret-set SECRET=apps/notification-service` ([[Homelab - Manage secrets]]).
+## Where it stands (2026-12-20)
+- **Deployed:** 1.0.2, the version in homelab-infra's `gitops/releases/notification-service.yaml`, built on app chart 1.0.1; README rewritten on 2026-12-20. It sends once the Slack token and SMTP account are stored with `make secret-set SECRET=apps/notification-service` ([[Homelab - Manage secrets]]).
 - **1.0.0:** its own database, one migration (`001_create_notification_schema.sql`, run by the chart's PreSync Job), Keycloak tokens on REST, SCRAM on Kafka.
 - The MCP server and the REST send of 0.1.0 are gone; an agent-facing way to notify will be designed later.
 - **Next:** see the [[Log]].

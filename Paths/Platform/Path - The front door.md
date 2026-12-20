@@ -4,7 +4,7 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]"]
 tags: [path]
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Path - The front door
@@ -210,7 +210,7 @@ ssoSessionMaxLifespan: 28800
 
 ### Do ✋
 1. `make user-add USER=test-junior GROUP=homelab-users` (raw: [[Homelab - Manage accounts#1. Create an account]]) → asks a first password.
-2. Sign in with it in a private window: set a new password and TOTP; Tasker, Kitchen and the assistant appear, Issues doesn't.
-3. Undo: `make user-disable USER=test-junior`, then delete the account in Keycloak's admin console.
+2. Sign in with it in a private window: set a new password and TOTP; Tasker, Kitchen, Issues and the assistant appear; Tasker Admin and the admin-only Platform cards don't.
+3. Undo: `make user-delete USER=test-junior` (raw: [[Homelab - Manage accounts#3. Delete an account created by mistake]]).
 
 **Milestone:** you can explain SSO, tokens and the web attacks each layer stops to a colleague, and say what each part of the realm and the portal is for. Deep dive: [[Homelab gateway and sign-in]].

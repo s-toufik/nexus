@@ -4,7 +4,7 @@ status: active
 started: 2026-11-15
 repos: [agent-evaluation]
 tags: [project, agent-evaluation, ai, testing]
-updated: 2026-12-06
+updated: 2026-12-20
 ---
 
 # Agent evaluation
@@ -39,7 +39,8 @@ Then [[Agent evaluation decisions]] and [[Agent evaluation guides]].
 ## Knowledge it uses
 [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Server-sent events]] · [[uv and pyproject]]
 
-## Where it stands (2026-12-06)
+## Where it stands (2026-12-20)
 - Moved out of [[Agent runtime]] on 2026-11-15; its judge has its own `ChatOpenAI` client, so nothing is shared code any more.
-- Locally, staged but not yet committed — see [[agent-evaluation]] and the latest [[Log]] entry.
+- **Still staged, never committed**, and with no remote — see [[agent-evaluation]].
+- **It can't evaluate the homelab's agents yet.** Since agent-runtime 3.0 every `/v1` route needs a Keycloak access token, and `HttpAgent` sends none. The next step is a client-credentials token in the agent adapter, with a client of its own in the realm.
 - **Repository:** [[agent-evaluation]].
