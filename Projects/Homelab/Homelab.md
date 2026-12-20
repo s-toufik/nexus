@@ -2,7 +2,7 @@
 type: project
 status: active
 started: 2026-10-30
-repos: [homelab-infra, kube-charts, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service]
+repos: [homelab-infra, kube-charts, ci-workflows, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service]
 tags: [project, homelab, kubernetes]
 updated: 2026-12-20
 ---
@@ -35,6 +35,7 @@ updated: 2026-12-20
 |---|---|---|
 | The platform | [[homelab-infra]] | Ansible roles, the gitops chart, the tailnet policy, the workflows, the `make` commands |
 | The base chart | [[kube-charts]] | the `app` chart every app's chart is built on |
+| The shared CI | [[ci-workflows]] | the check and release workflows every repository calls; a release asks homelab-infra to deploy it |
 | The front door | [[Homelab UI]] | the Angular portal at `/` |
 | The agents | [[Agent runtime]], [[Agent toolbox]] | a supervisor and specialists, and the tools they call |
 | The apps | [[Tasker]], [[Notification service]], [[Kitchen Atelier]], portal-service | each declared once in the apps registry |
@@ -70,6 +71,7 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Toolbox crash on Grafana tool parameters.excalidraw]]
 - [[Homelab - Deploy notifications, versions and restart.excalidraw]]
 - [[Homelab - Platform UIs on the portal.excalidraw]]
+- [[Homelab - What happens when you use the portal.excalidraw]]: sign in, ask the assistant, run a workflow, Kitchen, an issue, a platform UI, with what goes in and out at each stage
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]

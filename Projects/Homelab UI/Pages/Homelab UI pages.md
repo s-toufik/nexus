@@ -41,7 +41,7 @@ The [[Homelab UI page - Assistant|assistant]] also opens in a drawer beside any 
 | My password, my sessions, who has access | Keycloak's account console and admin console | [[Homelab - Manage accounts]] |
 
 ## How every page works
-Every page is a lazy-loaded *feature* (`src/app/features/<feature>/`) that calls its app on the same HTTPS origin, `/api/<app>/…`, with the signed-in person's access token as `Authorization: Bearer`. The portal Ingress routes the path to the app; the app checks the token and its role ([[Homelab UI structure]], [[Homelab gateway and sign-in]]). A route the person's roles don't open isn't in the menu, and its guard sends them back.
+Every page is a lazy-loaded *feature* (`src/app/features/<feature>/`) that calls its app on the same HTTPS origin, `/api/<app>/…`, with the signed-in person's access token as `Authorization: Bearer`. The portal Ingress routes the path to the app; the app checks the token and its role ([[Homelab UI structure]], [[Homelab gateway and sign-in]]). A route the person's roles don't open isn't in the menu, and its guard sends them back. Each scenario, stage by stage: [[Homelab - What happens when you use the portal.excalidraw]].
 
 ## A first tour, 15 minutes
 1. [[Homelab UI page - Center]] and [[Homelab UI page - Today]] — fly to a constellation, then read the briefing.

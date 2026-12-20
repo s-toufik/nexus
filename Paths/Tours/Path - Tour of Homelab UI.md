@@ -26,6 +26,8 @@ How each lesson works: **Learn** → **Do** (👀 looks, ✋ changes) → **Chec
 **How it works**
 homelab-ui is one static app served by unprivileged nginx in a pod. The portal Ingress sends `/` to it and `/api/<app>` to each app, so the browser only ever talks to one HTTPS origin. It signs you in with Keycloak itself and sends your access token to every app; each app checks the token and its role ([[Homelab gateway and sign-in]]).
 
+![[Homelab - What happens when you use the portal.excalidraw]]
+
 **Example from our projects** — the pages and what they call:
 | Page | Route | Calls |
 |---|---|---|
