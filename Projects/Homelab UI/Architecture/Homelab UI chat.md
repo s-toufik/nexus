@@ -55,7 +55,7 @@ Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
 - `BYPASS_MODEL_ACCESS_CONTROL=true`: every signed-in person sees every agent; the agent refuses what the person's roles do not open.
 - Title, tag, follow-up and autocomplete generation, web search and retrieval are off: each would be one more agent turn the person did not ask for.
 - `ENABLE_FORWARD_USER_INFO_HEADERS=true` adds the chat id header that chat-bridge uses as the conversation.
-- `CORS_ALLOW_ORIGIN` is the chat's own address: Open WebUI's default, `*`, would let any site open in the browser read its answers ([[CORS]]).
+- `CORS_ALLOW_ORIGIN` is the chat's own address: Open WebUI's default, `*`, would let any site open in the browser read its answers ([[CSRF]], and its CORS link).
 - `STATIC_DIR` is on the volume: Open WebUI rewrites its static files at every start, and as a non-root user it can't write into its own code folder.
 
 ## Check yourself
