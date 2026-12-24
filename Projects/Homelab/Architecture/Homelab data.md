@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 6
 tags: [homelab, architecture, data]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab data
@@ -22,7 +22,7 @@ The CloudNativePG [[Operator]] runs one `Cluster`, `postgres`, on the worker: on
 | `postgres-rw.databases.svc` | the primary: every app reads and writes here |
 | `postgres-ro`, `postgres-r` | replicas or any instance: unused with one instance |
 
-**One database and one role per consumer.** The `postgres` chart reads the apps registry. Every app with `database: true` gets a database and an owner role with the app's name, written with underscores: `tasker_service`. The chart also declares Keycloak's database and the read-only role `mcp`, which the PostgreSQL MCP server uses with `pg_read_all_data` and `pg_monitor` ([[PostgreSQL roles and privileges]]).
+**One database and one role per consumer.** The `postgres` chart reads the apps registry. Every app with `database: true` gets a database and an owner role with the app's name, written with underscores: `tasker_service`. The chart also declares the platform's own databases in its `databases:` list — Keycloak's, and Open WebUI's `open_webui` in the namespace `chat` with the extension `vector` (CloudNativePG creates a listed extension, so the app never needs to be superuser), and the read-only role `mcp`, which the PostgreSQL MCP server uses with `pg_read_all_data` and `pg_monitor` ([[PostgreSQL roles and privileges]]).
 
 **Passwords never leave the platform.** The chart generates each password and pushes it to OpenBao `postgres/<consumer>`. External Secrets writes it twice: `role-<consumer>` in `databases` for the operator, and `<app>-postgres` in `apps` for the app ([[Homelab secrets]]).
 

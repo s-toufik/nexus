@@ -2,7 +2,7 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Agent runtime - Call the API
@@ -16,8 +16,8 @@ updated: 2026-12-18
 Every route but `/actuator/*` and the agent card needs `Authorization: Bearer <token>`: an access token of the realm `homelab`, with the audience `homelab-api` and the role `agent:<name>` ([[Access tokens and resource servers]]). The portal's client allows no password grant, so take the token your browser already has:
 
 1. Sign in to `https://homelab.<tailnet>` with an account that has the role.
-2. Open the browser's developer tools, Network tab, and send a message on the Assistant page.
-3. Copy the `Authorization` header of a request to `/api/agents/…`, and keep it in a shell variable:
+2. Open the browser's developer tools, Network tab, and open Kitchen or Tasker.
+3. Copy the `Authorization` header of a request to `/api/…` (the same token works for every app and agent the account may use), and keep it in a shell variable:
 
 ```bash
 TOKEN='<access-token>'

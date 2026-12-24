@@ -2,13 +2,13 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI page - Kitchen
 
-> **Route** `/kitchen`, `/kitchen/recipes`, `/kitchen/ingredients` · **for** everyone, access `app:kitchen` · **saves to** [[Kitchen Atelier]] (`/api/kitchen/…`) · **code** `src/app/features/kitchen/`
-> A recipe and nutrition card: ingredients with live macros, method steps, tasting notes, versioned saves — pixel-matched to a provided design, themed to follow whichever appearance you've picked. Two sibling pages, reached from icons in the header: **Recipes** (every saved recipe, grouped by course, with its own search-by-title box and a **Delete** button per card — click the card itself to open its latest version here) and **Ingredients** (the shared catalog, paginated, with a search box that hits the catalog directly above 2 characters instead of just filtering the current page, and a **Details** button per row opening the same full nutrient card as the green check on an ingredient row; below 767px the table becomes a stacked card list, since its 6 columns don't fit a phone width without their own horizontal scroll fighting the page's vertical one).
+> **App** Kitchen, at `/kitchen/` (Atelier), `/kitchen/recipes`, `/kitchen/ingredients` · **for** people given Kitchen (`app:kitchen`) · **saves to** [[Kitchen Atelier]] (`/api/kitchen/…`) · **code** `projects/kitchen/src/app/features/kitchen/`
+> A recipe and nutrition card: ingredients with live macros, method steps, tasting notes, versioned saves — pixel-matched to a provided design, themed to follow whichever appearance you've picked. Two sibling pages, in Kitchen's sidebar and its action sheet: **Recipes** (every saved recipe, grouped by course, with its own search-by-title box and a **Delete** button per card — click the card itself to open its latest version here) and **Ingredients** (the shared catalog, paginated, with a search box that hits the catalog directly above 2 characters instead of just filtering the current page, and a **Details** button per row opening the same full nutrient card as the green check on an ingredient row; below 767px the table becomes a stacked card list, since its 6 columns don't fit a phone width without their own horizontal scroll fighting the page's vertical one).
 
 ![[Homelab UI - Kitchen.webp]]
 
@@ -29,7 +29,7 @@ updated: 2026-12-18
 | 12 | Tasting & Pass Notes | Seasoning/Acidity/Texture each have their own three options (not a shared scale), plus free-text adjustments. |
 
 ## Ingredients and Recipes
-Two sibling pages, reached from the atelier's pantry/recipe-book icons: **Ingredients** (`/kitchen/ingredients`) is the shared catalog, paginated 50 at a time; **Recipes** (`/kitchen/recipes`) is every saved recipe, grouped by course.
+Two sibling pages, in Kitchen's sidebar and the atelier's action sheet: **Ingredients** (`/kitchen/ingredients`) is the shared catalog, paginated 50 at a time; **Recipes** (`/kitchen/recipes`) is every saved recipe, grouped by course.
 
 Every view is paged, 50 rows at a time: the page never loads a whole source. **All sources** lists CIQUAL and **Custom** by name, then the Open Food Facts store products, most scanned first. The **Source** list keeps one of them; Open Food Facts lists its products before you type ([[Kitchen Atelier decisions]], 2026-12-06).
 

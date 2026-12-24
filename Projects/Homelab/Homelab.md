@@ -2,9 +2,9 @@
 type: project
 status: active
 started: 2026-10-30
-repos: [homelab-infra, kube-charts, ci-workflows, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service]
+repos: [homelab-infra, kube-charts, ci-workflows, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service, chat-bridge]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab
@@ -27,7 +27,7 @@ updated: 2026-12-20
 2. They form one [[k3s]] cluster whose nodes talk only through the tailnet. A taint keeps the control plane for what delivers, holds secrets and watches.
 3. [[GitOps and Argo CD|Argo CD]] deploys the newest release tag of homelab-infra: every platform component and every app is one Application rendered from one chart.
 4. Every credential lives in [[OpenBao and External Secrets|OpenBao]], generated in the cluster when it can be, and copied into the Kubernetes Secrets each pod reads.
-5. The [[Tailscale Kubernetes operator]] turns each Ingress into a tailnet address with a certificate. Keycloak signs people in, each app checks the token's role, and every platform UI (Argo CD, Grafana, OpenBao, Headlamp, Kafka UI, Prometheus, Alertmanager, Alloy, llama-swap) asks for Keycloak too.
+5. The [[Tailscale Kubernetes operator]] turns each Ingress into a tailnet address with a certificate. Keycloak signs people in, each app checks the token's role, and every platform UI (Argo CD, Grafana, OpenBao, Headlamp, Kafka UI, Prometheus, Alertmanager, Alloy, llama-swap) and the chat, Open WebUI, ask for Keycloak too.
 6. Prometheus, Loki and Tempo keep the metrics, logs and traces, and Alertmanager tells you when something breaks. Backups go to [[Object storage and Garage|Garage]] on both servers.
 
 ## How it's built
@@ -36,9 +36,9 @@ updated: 2026-12-20
 | The platform | [[homelab-infra]] | Ansible roles, the gitops chart, the tailnet policy, the workflows, the `make` commands |
 | The base chart | [[kube-charts]] | the `app` chart every app's chart is built on |
 | The shared CI | [[ci-workflows]] | the check and release workflows every repository calls; a release asks homelab-infra to deploy it |
-| The front door | [[Homelab UI]] | the Angular portal at `/` |
+| The front door | [[Homelab UI]] | the portal at `/` with Tasker and Kitchen, and the chat (Open WebUI and [[chat-bridge]]) at `chat.<tailnet>` |
 | The agents | [[Agent runtime]], [[Agent toolbox]] | a supervisor and specialists, and the tools they call |
-| The apps | [[Tasker]], [[Notification service]], [[Kitchen Atelier]], portal-service | each declared once in the apps registry |
+| The apps | [[Tasker]], [[Notification service]], [[Kitchen Atelier]], [[portal-service]], [[chat-bridge]] | each declared once in the apps registry, which also draws the portal's Map |
 
 ## Read it in this order
 1. [[Homelab servers]] — the machines and what Ansible guarantees on them.
@@ -71,7 +71,8 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Toolbox crash on Grafana tool parameters.excalidraw]]
 - [[Homelab - Deploy notifications, versions and restart.excalidraw]]
 - [[Homelab - Platform UIs on the portal.excalidraw]]
-- [[Homelab - What happens when you use the portal.excalidraw]]: sign in, ask the assistant, run a workflow, Kitchen, an issue, a platform UI, with what goes in and out at each stage
+- [[Homelab - What happens when you use the portal.excalidraw]]: sign in, ask the assistant, run a workflow, Kitchen, an issue, a platform UI, with what goes in and out at each stage (from before 4.0: the assistant is now the chat, issues are GitHub issues)
+- [[Homelab - Portal split and Open WebUI.excalidraw]] — Open WebUI and chat-bridge, the three apps of homelab-ui, Platform cards with issues, the Map from the registry
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]

@@ -7,7 +7,7 @@
 			"y": -300,
 			"width": 300,
 			"height": 330,
-			"text": "## Read in order\n1. [[Homelab UI structure]]\n2. [[Homelab UI state and streaming]]\n3. [[Homelab UI Tasker]]\n4. [[Homelab UI delivery]]\n\n[[Homelab UI decisions]] · [[Homelab UI guides]]",
+			"text": "## Read in order\n1. [[Homelab UI structure]]\n2. [[Homelab UI state and streaming]]\n3. [[Homelab UI chat]]\n4. [[Homelab UI Tasker]]\n5. [[Homelab UI delivery]]\n\nPages: [[Homelab UI pages]]\nDecisions: [[Homelab UI decisions]]\nGuides: [[Homelab UI guides]]",
 			"color": "6"
 		},
 		{
@@ -17,7 +17,7 @@
 			"y": 80,
 			"width": 300,
 			"height": 140,
-			"text": "## Browser\none HTTPS origin, homelab.<tailnet>, signed in with Keycloak\n[[Single-page application]]",
+			"text": "## Browser\none HTTPS origin, homelab.<tailnet>: / portal · /tasker/ · /kitchen/, one Keycloak sign-in\nchat.<tailnet>: Open WebUI\n[[Single-page application]]",
 			"color": "5"
 		},
 		{
@@ -27,7 +27,7 @@
 			"y": -300,
 			"width": 820,
 			"height": 560,
-			"label": "homelab-ui (Angular)",
+			"label": "homelab-ui (Angular workspace)",
 			"color": "4"
 		},
 		{
@@ -37,7 +37,7 @@
 			"y": -270,
 			"width": 780,
 			"height": 90,
-			"text": "### app.config.ts — the composition root\nprovideXxxFeature() for every page · [[Dependency injection]]"
+			"text": "### projects/portal · tasker · kitchen\neach app: a ShellApp, its routes, provideShell(app) and provideXxxFeature() · [[Dependency injection]]"
 		},
 		{
 			"id": "shell",
@@ -46,7 +46,7 @@
 			"y": -160,
 			"width": 250,
 			"height": 180,
-			"text": "### shell/\nlayout, menu, Center, ⌘K, assistant drawer\nknows HOMELAB_FEATURES, never a feature"
+			"text": "### common/shell\nlayout, sidebar, ⌘K, Appearance, NoAccess, startShell\nknows HOMELAB_FEATURES and APP_SOURCES, never a feature"
 		},
 		{
 			"id": "features",
@@ -55,7 +55,7 @@
 			"y": -160,
 			"width": 250,
 			"height": 180,
-			"text": "### features/\none per page: domain · application · infrastructure · pages\n[[Feature-first architecture]]"
+			"text": "### features\nportal: center, today, platform, map\ntasker: tasker, notifications · kitchen: kitchen\n[[Feature-first architecture]]"
 		},
 		{
 			"id": "shared",
@@ -64,7 +64,7 @@
 			"y": -160,
 			"width": 240,
 			"height": 180,
-			"text": "### shared/\nOidcSession (oidc-client-ts), HomelabApi, preferences"
+			"text": "### common/shared\nOidcSession (oidc-client-ts), HomelabApi, PortalConfig, preferences"
 		},
 		{
 			"id": "stores",
@@ -73,7 +73,7 @@
 			"y": 40,
 			"width": 380,
 			"height": 200,
-			"text": "### Signal stores\nAgentStore, WorkflowDocumentStore…\n[[Signals]]"
+			"text": "### Signal stores\nPreferencesStore, AppsStore, PlatformLinksStore, ServiceMapStore, WorkflowDocumentStore…\n[[Signals]]"
 		},
 		{
 			"id": "tasker",
@@ -110,7 +110,7 @@
 			"y": -120,
 			"width": 340,
 			"height": 110,
-			"text": "### /api/agents/<name> → each agent\nSSE stream, conversations, activity · [[Server-sent events]] · [[Agent runtime]]"
+			"text": "### chat.<tailnet> → Open WebUI → chat-bridge → agent-<name>\nyour token passed on; agent events → OpenAI chunks · [[Homelab UI chat]]"
 		},
 		{
 			"id": "tools",
@@ -119,7 +119,7 @@
 			"y": 10,
 			"width": 340,
 			"height": 110,
-			"text": "### /api/portal, /api/notifications\npreferences and issues · Tasker's notifications"
+			"text": "### /api/portal, /api/notifications\npreferences · Tasker's notifications\n/platform.json, /map.json from homelab-infra"
 		},
 		{
 			"id": "pgrst",
@@ -146,7 +146,7 @@
 			"y": 420,
 			"width": 1260,
 			"height": 120,
-			"text": "### Delivery — [[Homelab UI delivery]]\nng build → nginx-unprivileged image → tag vX.Y.Z → image + chart → promote pull request in homelab-infra → Argo CD",
+			"text": "### Delivery — [[Homelab UI delivery]]\nnpm run build (three apps) → one nginx-unprivileged image → tag vX.Y.Z → image + chart → promote PR in homelab-infra → Argo CD",
 			"color": "3"
 		}
 	],
@@ -177,11 +177,10 @@
 		},
 		{
 			"id": "e3",
-			"fromNode": "stores",
+			"fromNode": "browser",
 			"toNode": "agent",
-			"label": "for await events",
-			"fromSide": "right",
-			"toSide": "left"
+			"label": "chat",
+			"fromSide": "bottom"
 		},
 		{
 			"id": "e4",
@@ -195,7 +194,7 @@
 			"id": "e5",
 			"fromNode": "features",
 			"toNode": "kitchen",
-			"label": "Kitchen page",
+			"label": "Kitchen app",
 			"fromSide": "right",
 			"toSide": "left"
 		}

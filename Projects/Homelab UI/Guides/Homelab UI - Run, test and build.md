@@ -2,12 +2,12 @@
 type: guide
 project: "[[Homelab UI]]"
 tags: [guide, homelab-ui]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI - Run, test and build
 
-> Run the UI on your Mac, run every check, build the static files or an image, and set up the pre-commit hooks.
+> Run one of the three apps on your Mac, run every check, build the static files or an image, and set up the pre-commit hooks.
 
 **Where:** on your Mac, in `homelab-ui` · **All guides:** [[Homelab UI guides]]
 
@@ -16,14 +16,14 @@ updated: 2026-12-18
 | To… | make | Raw command |
 |---|---|---|
 | Install dependencies | `make install` | `npm ci` |
-| Dev server at `http://localhost:4200`, its `/api` and `/config.json` proxied to `HOMELAB_URL` | `HOMELAB_URL=https://homelab.<tailnet> make start` | `HOMELAB_URL=https://homelab.<tailnet> npm start` |
+| Dev server for one app (`APP=portal`, `tasker` or `kitchen`) at `http://localhost:4200`, its `/api`, `/config.json`, `/platform.json` and `/map.json` proxied to `HOMELAB_URL` | `HOMELAB_URL=https://homelab.<tailnet> make start APP=tasker` | `HOMELAB_URL=https://homelab.<tailnet> npx ng serve tasker` |
 | Format every file | `make format` | `npm run format` |
-| Every check CI runs | `make check` | `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:ci` |
-| Production build to `dist/homelab-ui` | `make build` | `npm run build` |
+| Every check CI runs, the tests of the four projects included | `make check` | `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:ci` |
+| Production build of the three apps to `dist/portal`, `dist/tasker`, `dist/kitchen` | `make build` | `npm run build` |
 | Local image | `make image` | `docker build -f devops/docker/Dockerfile -t homelab-ui:local .` |
 | Every target | `make help` | |
 
-`make start` serves the page on your Mac and sends its `/api/…` calls and `/config.json` to the homelab you name, through the dev server's proxy (`proxy.conf.mjs`). The realm accepts `http://localhost:4200` as a redirect, so you sign in with your own account and the apps answer as they do in production, with your roles. Run it from a device on the tailnet.
+`make start` serves one app on your Mac (Tasker at `http://localhost:4200/tasker/`, Kitchen at `/kitchen/`) and sends its `/api/…` calls and runtime files to the homelab you name, through the dev server's proxy (`proxy.conf.mjs`). The realm accepts `http://localhost:4200` as a redirect, so you sign in with your own account and the apps answer as they do in production, with your roles. Run it from a device on the tailnet.
 
 ## Try it against an app on your Mac
 

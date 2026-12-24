@@ -2,13 +2,15 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-06
+updated: 2026-12-24
 ---
 
 # Homelab UI page - Center
 
-> **Route** `/` · **for** everyone (what each person can reach follows their roles) · **talks to** nothing of its own — it only lists the pages the account can open · **code** `src/app/shell/center/`, `src/app/shell/domain/center-style.ts`
-> The first page: every page of the homelab as a star in a turning sky, grouped into constellations. Drag to turn, scroll or pinch to zoom, click a star to open its page.
+> **Route** `/` · **for** everyone (what each person can reach follows their roles) · **talks to** nothing of its own — it only lists the pages the account can open · **code** `projects/portal/src/app/features/center/`, `projects/common/shell/domain/center-style.ts`
+> The first page: every page and app as a star in a turning sky, grouped into constellations. Drag to turn, scroll or pinch to zoom, click a star to open it.
+
+> [!note] The screenshot predates 4.0: its constellations are the ones of the time.
 
 ![[Homelab UI - Center.webp]]
 
@@ -16,12 +18,12 @@ updated: 2026-12-06
 | # | What | What it tells you, what it does |
 |:-:|---|---|
 | 1 | Title & hint | "Center", and the gesture hint for the current style — dragging, zooming, picking a star (Sky) or a scope then a page (the 3D styles). |
-| 2 | Legend | One line per constellation (Assistant, Observe, Operate, Automate, Life, Home — Life only once Kitchen is enabled), its hue and how many pages it holds. |
-| 3 | A star | One page, placed in its constellation; hover highlights it, a single click flies the view to it and selects it, a double-click (or a second click once selected) opens it. |
+| 2 | Legend | One line per constellation (Apps, Operate, Home), its hue and how many stars it holds. |
+| 3 | A star | One page or app, placed in its constellation; hover highlights it, a single click flies the view to it and selects it, a double-click (or a second click once selected) opens it. |
 | 4 | Zoom controls | `+` / `−` in the corner, besides scroll and pinch; the keyboard's `0` resets the view, arrows turn it. |
 
 ## The constellations
-Built live from what the account can see (`CenterPage.constellations`, `center-page.ts:158`): **Assistant** (Assistant, Agents, then every agent the account can use), one constellation per nav section of [[Homelab UI structure|the sidebar]] (**Observe**, **Operate**, **Automate** — each page's own hue), and **Home** (Today, then Map and People for admins only, then Account and Appearance). A constellation with no star for this account (for example Automate with Kitchen disabled) is left out entirely.
+Built live from what the account can see (`CenterPage.constellations`): one constellation per section of the sidebar — **Apps** (the apps open to you: Chat, Tasker, Kitchen; an app on another address opens in a new tab) and **Operate** (Platform, Map) — then **Home** (Today and Appearance). A constellation with no star for this account is left out.
 
 ## Five styles, one source of truth
 Every star comes from the same list regardless of style — only the rendering changes, picked on [[Homelab UI page - Appearance|Appearance]] and read from `CenterStyleStore` (`center-style.ts`, `CENTER_STYLE_IDS`):
@@ -32,7 +34,7 @@ Every star comes from the same list regardless of style — only the rendering c
 Get anywhere in the app without the sidebar — drag until a constellation reads clearly, click its name to fly to it, then click a star to open that page. On the 3D styles, picking a scope (clicking its name, or waiting for the idle tour to bring it forward) surfaces its pages as labelled parts to pick from.
 
 ## How it works
-Nothing here calls an app: the page only reads `AppsStore` (for the live agent roster) and `NavigationStore`/`AccessStore` (for which pages and sections this account has). All the astronomy — projecting a sphere to the canvas, the star field, the Milky Way clouds — is pure math in `sky.ts`, redrawn every animation frame.
+Nothing here calls an app: the page only reads `NavigationStore` (the sidebar's sections, with the apps of `AppsStore`) and the portal's pinned pages. All the astronomy — projecting a sphere to the canvas, the star field, the Milky Way clouds — is pure math in `sky.ts`, redrawn every animation frame.
 
 Left untouched for 6 seconds (`lastInteraction`), the view starts a slow idle spin; after 4 seconds of quiet on a 3D style, `idle-tour.ts`'s `tourScope` begins touring the scopes one by one (`TOUR_TIMING`: 9 s before the first, each shown 7 s, 2.6 s resting between) so the page is never static on a kiosk screen. Any drag, click or key press resets the idle clock (`touch()`).
 

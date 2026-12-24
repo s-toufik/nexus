@@ -3,66 +3,55 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 2
 tags: [homelab-ui, architecture, frontend]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI state and streaming
 
-> State lives in small **signal stores** (`@Injectable({ providedIn: 'root' })` classes holding signals). Every call to an app goes through one client, `HomelabApi`, which adds the access token and a timeout, and turns `401` into "sign in again". The agent's answer arrives as a **server-sent event stream** read with `fetch`, token by token.
+> State lives in small **signal stores** (`@Injectable({ providedIn: 'root' })` classes holding signals). Every call to an app goes through one client, `HomelabApi`, which adds the access token and a timeout and turns `401` into "sign in again". Long work is followed by polling with an async generator; the only stream left is the chat's, outside homelab-ui.
 
-Previous: [[Homelab UI structure]] · Next: [[Homelab UI Tasker]]
+Previous: [[Homelab UI structure]] · Next: [[Homelab UI chat]]
 
 **Do it:** [[Homelab UI - Extend a page]]
 
 ## Signal stores
-`AgentStore` is the model of the chat. It holds `signal`s (`messages`, `draft`, `isStreaming`, `modelName`…) and `computed`s derived from them:
+A store holds `signal`s and `computed`s derived from them; templates read them, and Angular updates exactly what depends on what changed — no zone.js ([[Signals]]).
 ```ts
-readonly canSend = computed(() => this.draft().trim().length > 0 && !this.isStreaming() && this.modelName() !== '');
-readonly phase = computed<SwarmPhase>(() => { /* idle, thinking, executor, final, error */ });
+readonly groups = computed(() => matching(visibleGroups(this.links(), this.session.isAdmin()), this.query()));
 ```
-- Templates read signals; Angular updates exactly the parts that depend on what changed — no zone.js, no manual change detection ([[Signals]]).
-- `effect(() => this.preferences.write({...}))` saves the agent, model and auto-approve choice whenever they change.
-- The **agents** come from the supervisor's `GET /api/agents/supervisor/v1/agents` (`AgentDirectoryService`); `agentPath(name, path)` gives every agent's address, `/api/agents/<name>/…`. `chooseAgent` starts a new conversation and loads that agent's models.
-- The **conversations** come from each agent's `/v1/conversations` (`ConversationApiService`): the agent keeps them per account, so they follow you from one device to another.
-- Because the store is a root singleton, the **Assistant page and the assistant drawer show one conversation**: they inject the same `AgentStore`.
+| Store | Holds | Reads |
+|---|---|---|
+| `PreferencesStore` (common) | theme and Center style, on the account | `/api/portal/v1/me/preferences`, a copy in `localStorage` |
+| `AppsStore` (common) | the apps open to you, and the pages | `APP_SOURCES`, `HOMELAB_FEATURES`, `AccessStore` |
+| `PlatformLinksStore` (portal) | the cards, the filter, the group shown | `/platform.json` |
+| `ServiceMapStore` (portal) | the map and the service picked | `/map.json` |
+| Tasker's and Kitchen's stores | workflows, runs, recipes | their apps' APIs |
 
 ## One client for every app: `HomelabApi`
 Every feature's API service calls `HomelabApi.json()/text()/send()`:
-- adds `Authorization: Bearer <access token>`, from `OidcSession.accessToken()` ([[Access tokens and resource servers]]);
+- adds `Authorization: Bearer <access token>` from `OidcSession` ([[Access tokens and resource servers]]);
 - `AbortSignal.timeout(15 s)` combined with the caller's signal (`AbortSignal.any`);
-- on `401`: the token is no longer accepted → `OidcSession.expired` shows the "sign in again" banner; on `403`: "You don't have access to this";
+- on `401`: `OidcSession.expired` shows the "sign in again" dialog; on `403`: "You don't have access to this";
 - turns error bodies into one readable message (`HomelabApiError`).
 
-`OidcSession` wraps `oidc-client-ts`'s `UserManager`: at start-up it completes the sign-in redirect or signs in silently, keeps the token renewed (`automaticSilentRenew`), and reads the person's username, `groups` and `roles` from the ID token. `isAdmin` is membership of `homelab-admins`; `AccessStore` decides from the roles which pages and agents to show ([[OAuth 2.0 and OpenID Connect]]).
+`OidcSession` wraps `oidc-client-ts`'s `UserManager`: at start it completes the sign-in redirect or starts one, renews the token with its refresh token, and reads the person's username, `groups` and `roles`. `isAdmin` is membership of `homelab-admins`; `AccessStore` decides from the roles which pages and apps to show ([[OAuth 2.0 and OpenID Connect]]).
 
-## The agent stream
-`POST /api/agents/<name>/v1/api2a` answers `text/event-stream` ([[Server-sent events]]). `EventSource` can't POST, so `AgentApiService.stream()` reads the body itself:
-```text
-fetch ─► response.body.getReader() ─► TextDecoder ─► buffer
-      ─► split on "\n\n" (one frame) ─► "event: …" + "data: {json}" ─► yield StreamEvent
-```
-It's an `async *` generator: the store does `for await (const event of api.stream(...))` and updates signals per event:
-| Event | The store |
-|---|---|
-| `status` | shows progress ("Formulating a plan") and moves the swarm avatar |
-| `token` | appends to the answer being written |
-| `final` | replaces it with the full answer and keeps `metadata` (time, tokens, model, tools) |
-| `error` | shows the error |
-| `complete` | stops streaming |
+## Following a run
+Tasker follows a run by asking `GET /api/tasker/v1/runs/{id}` every 1.5 s until it settles. `RunLauncher.follow` is an `async *` generator, so the store does `for await (const run of launcher.follow(id))` and updates the run's signals per answer; polling, waiting and the time limit live in one place ([[Homelab UI Tasker]]). The Workflows and Events pages refresh on an interval cleared by `DestroyRef` when the page closes.
 
-An `AbortController` cancels the request when you start a new conversation. The agent's `: heartbeat` comments keep proxies from closing quiet streams; the parser ignores lines that aren't `event:` or `data:`.
+The chat's stream is Open WebUI's own, fed by chat-bridge from the agents' [[Server-sent events]] ([[Homelab UI chat]]).
 
 ## Check yourself
-1. Why does the assistant drawer show the same conversation as the Assistant page?
+1. Why does the theme change in Tasker when it is picked on the portal?
 > [!success]- Answer
-> `AgentStore` is `providedIn: 'root'`: one instance for the whole app. The Assistant page and the drawer inject the same store, so they read the same signals.
-2. Why can't `EventSource` be used here, and what replaces it?
+> `PreferencesStore` saves it on the account with portal-service, and every app loads the preferences in `provideShell` before its first page. The `localStorage` copy paints the theme before the call answers.
+2. Why is following a run an async generator instead of a timer in the store?
 > [!success]- Answer
-> `EventSource` only makes GET requests, without a body or custom headers, and the agent needs `POST /api/agents/<name>/v1/api2a` with a JSON body and an `Authorization` header. `AgentApiService.stream()` uses `fetch`, reads `response.body` with a reader, and parses the frames in an async generator.
+> The generator owns the loop: ask, wait, stop when the run settles or the time limit passes. The store only reads what it yields, and the spec injects the wait, so it runs without real timers.
 3. Why is a cross-site request forgery no threat to these calls?
 > [!success]- Answer
 > The apps read who you are from the `Authorization` header, never from a cookie. A page on another site can make your browser send a request, but it can't read the token this origin keeps, so its request arrives without one and gets `401` ([[CSRF]]).
 
 ## Go further
 - [Angular signals](https://angular.dev/guide/signals).
-- [MDN: ReadableStream.getReader](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream/getReader), [AbortSignal.any](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static).
+- [MDN: AbortSignal.any](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static), [async generators](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function*).

@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 8
 tags: [homelab, architecture, ai]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab LLM and agent
@@ -16,7 +16,10 @@ Previous: [[Homelab observability]] · Next: [[Homelab security model]]
 
 ## The pieces
 ```text
- homelab-ui ──► /api/agents/supervisor ──► agent-supervisor ──► /api/agents/<specialist> ──► agent-<specialist>
+ Open WebUI ──► chat-bridge ──► agent-<name> (supervisor or a specialist, your token)
+                                     │
+                                     ▼
+                              agent-supervisor ──► /api/agents/<specialist> ──► agent-<specialist>
                                                  │                                              │
                                                  │ token: role tool:use                         │
                                                  ▼                                              ▼

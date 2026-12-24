@@ -5,40 +5,37 @@ repo: https://github.com/<owner>/portal-service
 language: Python 3.14 (FastAPI, pycraftcore)
 status: active
 tags: [repository, homelab, homelab-ui]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # portal-service
 
-> The portal's own data: each person's preferences and the issues they report from [[Homelab UI|homelab-ui]]. Deployed on the [[Homelab]] at `/api/portal`, 1.0.2 today.
+> Each person's portal preferences — the theme and the Center style — for [[Homelab UI|homelab-ui]]'s three apps. Deployed on the [[Homelab]] at `/api/portal`, 2.0.0.
 
 ```text
- homelab-ui ──► https://homelab.<tailnet>/api/portal/v1/…  ──► portal-service ──► PostgreSQL portal_service
-                Bearer token: app:portal                         preferences plugin    schema preferences
-                (issue routes also app:issues)                   issues plugin         schema issues
+ homelab-ui ──► https://homelab.<tailnet>/api/portal/v1/me/preferences ──► portal-service ──► PostgreSQL portal_service
+                Bearer token: app:portal                                     preferences plugin    schema preferences
 ```
 
 ## What it serves
 | Route | Does |
 |---|---|
-| `GET`, `PATCH /v1/me/preferences` | your theme, cast, Center style, assistant agent and model, auto-approve; `null` resets a field |
-| `POST /v1/issues` | reports an issue: title, description, page, browser, an optional screenshot (PNG, JPEG or WebP, 2 MB at most) |
-| `GET /v1/issues` | your issues, or every issue for `homelab-admins` |
-| `GET /v1/issues/{id}/screenshot` | the screenshot of an issue you may see |
-| `PATCH /v1/issues/{id}` | `open`, `fixed` or `wont_fix`; admins only |
+| `GET /v1/me/preferences` | your preferences; empty values for someone who never changed one |
+| `PATCH /v1/me/preferences` | changes the fields sent; `null` resets one |
 
-"You" are the token's `preferred_username`. Every `/v1` route needs the realm role `app:portal`; the issue routes also need `app:issues`, which the homelab registry declares as the app's `extraRoles` ([[Homelab decisions]]). See [[Access tokens and resource servers]].
+"You" are the token's `preferred_username`. Every `/v1` route needs the realm role `app:portal` ([[Access tokens and resource servers]]).
+
+2.0.0 removed the issues plugin, its routes and its role `app:issues`; migration `003_drop_issues_schema.sql` drops the `issues` schema. Problems with a homelab UI are GitHub issues, from its card on the portal's Platform page ([[Homelab UI decisions]]). The table still has the columns of preferences the portal no longer uses (`cast`, the assistant's agent and model, auto-approve); dropping them is a follow-up.
 
 ## How it's built
 ```text
- src/bootstrap/    configuration · di · container · FastAPI routes (token identity, routers, schemas)
+ src/bootstrap/    configuration · di · container · FastAPI routes (token identity, router, schemas)
         │ wires
         ▼
  src/preferences/  domain (Preferences, PreferencesChange) · application (use cases, ports) · adapter (PostgreSQL)
- src/issues/       domain (Issue, IssueAccess, Requester) · application (use cases, ports) · adapter (PostgreSQL)
 ```
 
-- Each plugin owns its schema and never imports the other: import-linter contracts in `.importlinter`, run by `make imports`, `make check`, pre-commit and CI ([[Architecture tests]]).
+- Import-linter contracts in `.importlinter`, run by `make imports`, `make check`, pre-commit and CI ([[Architecture tests]]).
 - Migrations in `migrations/`, applied by `pycraftcore-migrate` before each version starts ([[Database migrations]]).
 - Built on [[pycraftcore]]: `BearerTokenMiddleware`, `RootPathMiddleware` for `/api/portal`, the migration runner.
 

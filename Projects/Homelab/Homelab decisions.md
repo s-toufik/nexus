@@ -2,12 +2,25 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-24 — The chat is a platform component, the bridge an app
+- **Context:** Open WebUI replaces the portal's Assistant. It is a third-party chart with its own sign-in, database and volume; chat-bridge is an app of ours that the agents must accept.
+- **Decision:** Open WebUI is a component in its own namespace `chat` (Pod Security `restricted`, its Ingress and secrets in the local chart `chat`), a platform client `open-webui` in the realm with the client scope `homelab-api`, and a database `open_webui` with the extension `vector` in the `postgres` chart. chat-bridge is an ordinary app in the registry, whose NetworkPolicy admits only `chat` and `monitoring`.
+- **Why:** a third-party UI that stores people's conversations gets the same treatment as the other platform UIs — its own namespace, its own client, no shared secret — while the bridge, which holds no credential and passes on the person's token, needs nothing an app doesn't already have. The `homelab-api` scope is what lets the agents accept Open WebUI's tokens without any change to them.
+- **Alternatives:** Open WebUI in `apps` (an app chart it isn't, and a wider NetworkPolicy); a service account for the bridge (every agent would answer one identity, and the roles of the person would be lost).
+- **Consequences:** databases may list extensions and platform clients may add client scopes; a client with `homelab-api` can call every app as its user, so the scope is given to a client only for a reason like this one.
+
+## 2026-12-24 — The map and the issue links come from the registry
+- **Context:** the portal's new Map needs every service and call, and each Platform card a link to its repository's issues.
+- **Decision:** `homelab.map` renders `PORTAL_MAP` from the apps registry (`kind`, `description`, `calls`, client roles, databases, Kafka) and `serviceMap`; `homelab.github` derives `https://github.com/<owner>` from `site.repository`, and each card's `issues` is built with it. The `app:issues` role is gone, and `extraRoles` stays for the next app that checks a role of its own.
+- **Why:** the registry is already the source of truth for routes, roles, NetworkPolicies and databases; the map drawn from it can't go stale. The owner comes from the site, so no account name is written in the values.
+- **Consequences:** an app's entry gains `description`, `kind` and `calls`; the app chart never sees them.
 
 ## 2026-12-20 — Every platform UI signs in with Keycloak, by itself or behind oauth2-proxy
 - **Context:** the portal's Platform page should open every infrastructure tool, but Prometheus, Alertmanager, Alloy and llama-swap have no sign-in at all, and Kafka UI and Headlamp were not deployed.

@@ -4,7 +4,7 @@ track: Platform
 time: ~9 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Path - Data
@@ -18,7 +18,7 @@ updated: 2026-12-18
 |---|---|
 | One database and one role per app | the apps registry's `database: true` → CloudNativePG's managed roles and `Database` objects |
 | Least privilege for readers | the role `mcp`: `pg_read_all_data`, for the PostgreSQL MCP server |
-| Authorisation in the domain | portal-service's `IssueAccess`: who sees and triages which issue |
+| Authorisation in the domain | tasker-service's `AccessPolicy`: who sees, runs and stops which workflow |
 | Versioned schema changes | `pycraftcore-migrate`, files `001_…sql`, a `PreSync` Job per app |
 | Documents inside a relational database | `jsonb`: the agent's checkpoints, Kitchen's recipe versions |
 | An event log with per-app rights | Strimzi Kafka; one SCRAM user and its ACLs per app |
@@ -90,34 +90,34 @@ databases:
 
 **How it works**
 ```text
-token ─► BearerTokenMiddleware: valid, audience, role app:issues ─► Requester(principal, roles, groups)
-      ─► use case ─► IssueAccess.ensure_can_see(requester, issue) ─► repository: owner-filtered queries
+token ─► BearerTokenMiddleware: valid, audience, role app:tasker ─► Requester(user, roles, groups)
+      ─► use case ─► WorkflowAccess.seen(requester, id) ─► AccessPolicy.sees(requester, workflow.owner)
+      ─► repository: owner-filtered queries
 ```
-Every row an app writes carries its owner, taken from the token (`reporter_subject`, `owner`), never from the request body.
+Every row an app writes carries its owner, taken from the token (`owner`), never from the request body.
 
-**Example from our projects** — portal-service's rule (`src/issues/domain/service/issue_access.py`, excerpt):
+**Example from our projects** — tasker-service's rule (`src/tasker_service/domain/service/access_policy.py`, excerpt):
 ```python
-def ensure_can_use(self, requester: Requester) -> None:
-    if self.required_role not in requester.roles:
-        raise IssueAccessDenied(f"The role {self.required_role} is required")
-
-def sees_every_issue(self, requester: Requester) -> bool:
+def is_admin(self, requester: Requester) -> bool:
     return self.admin_group in requester.groups
 
-def ensure_can_see(self, requester: Requester, issue: Issue) -> None:
-    self.ensure_can_use(requester)
-    if not (self.sees_every_issue(requester) or issue.reported_by(requester)):
-        raise IssueAccessDenied("This issue belongs to someone else")
-```
-1. The role opens the feature; the group `homelab-admins` sees every issue and triages.
-2. Anyone else sees only what they reported.
-3. The rule is plain Python: its tests need no database and no token.
+def sees(self, requester: Requester, owner: str) -> bool:
+    return requester.user == owner or self.is_admin(requester)
 
-**Common mistake** — taking the owner from the request body (`{"reporter": "alice"}`): anyone could file or read under someone else's name. The owner always comes from the verified token.
+def ensure_owner(self, requester: Requester, owner: str) -> None:
+    if requester.user != owner:
+        raise AccessDeniedException("Only its owner changes or runs it")
+```
+1. The role opens the app; the group `homelab-admins` sees and stops every owner's workflows.
+2. Only the owner changes or runs a workflow, admins included: an admin may stop a runaway run, not act as you.
+3. A workflow someone may not see answers "not found" (`WorkflowAccess.seen`), so its existence doesn't leak.
+4. The rule is plain Python: its tests need no database and no token.
+
+**Common mistake** — taking the owner from the request body (`{"owner": "alice"}`): anyone could write or read under someone else's name. The owner always comes from the verified token.
 
 ### Do
-1. 👀 In portal-service: read `IssueAccess` and its tests; find where the use case calls it.
-2. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -d portal_service -c '\d issues.issue'` → `reporter_subject`, not null.
+1. 👀 In tasker-service: read `AccessPolicy`, then `WorkflowAccess` in `application/service/`, and find where the use cases call it.
+2. 👀 `kubectl --context homelab -n databases exec -it postgres-1 -c postgres -- psql -d tasker_service -c '\d tasker.workflows'` → `owner`, not null.
 
 ### Check
 1. When would RLS be the better tool than a domain rule?

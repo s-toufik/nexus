@@ -4,7 +4,7 @@ track: AI
 time: ~10 h
 projects: ["[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Path - Agents
@@ -133,7 +133,7 @@ The plan is stored apart from the chat history, so summarizing never loses it; a
 
 **Common mistake** — keeping the whole tool history of a long paused plan in context: only the last 20 calls and a count are kept.
 
-### Do (Assistant page, auto-approve off)
+### Do (the chat, at `https://chat.<tailnet>`, model `supervisor`; chat-bridge never auto-approves)
 1. "Compute the first 20 Fibonacci numbers with Python and save them to journey_fib.csv" → a plan.
 2. "only the even ones" → revised. "yes" → runs. "read journey_fib.csv back".
 3. "Write 25 files, journey_1.txt to journey_25.txt, each containing its number, one file_writer call per file" → "yes" → `budget_exhausted`; "continue" until done.

@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 11
 tags: [homelab, architecture, operations]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab change cookbook
@@ -25,7 +25,9 @@ Previous: [[Homelab failure modes]]
 | a Kafka topic | `topics:` in `gitops/local/kafka/values.yaml` | pull request, release |
 | a user role default | `userRoles` in `gitops/local/keycloak/values.yaml` | pull request, release |
 | a platform UI with no sign-in | `consoles:` in `gitops/values.yaml`, and its card in `PORTAL_LINKS` | pull request, release |
-| a card on the portal's Platform page | `PORTAL_LINKS` under `apps.homelab-ui.values.env` | pull request, release |
+| a card on the portal's Platform page | `PORTAL_LINKS` under `apps.homelab-ui.values.env`, with its `issues` link | pull request, release |
+| a box or an arrow on the portal's Map | `description`, `kind`, `calls` of the app in `apps:`; `serviceMap:` for what is not an app | pull request, release |
+| the chat's settings | `gitops/values/open-webui.yaml`; its sign-in and secrets in `gitops/local/chat/` | pull request, release |
 | what a Keycloak group may do in the Kubernetes API | `kubernetes.clusterRoles` in `gitops/local/keycloak/values.yaml` | pull request, release |
 | which tokens the Kubernetes API trusts | `k3s_oidc_*` in `ansible/roles/k3s/defaults/main.yml` | `make servers LIMIT=control_plane` |
 | a deployment message | `notifications` in `gitops/values/argo-cd.yaml` | pull request, release |

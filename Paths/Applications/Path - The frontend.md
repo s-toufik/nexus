@@ -4,12 +4,12 @@ track: Applications
 time: ~9 h
 projects: ["[[Homelab UI]]"]
 tags: [path]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Path - The frontend
 
-> **Goal:** read and extend homelab-ui confidently: how an Angular app is organised, how state flows, how it streams the agent, how its editor works, how it's tested and shipped.
+> **Goal:** read and extend homelab-ui confidently: how an Angular workspace is organised, how state flows, how its editor works, how it's tested and shipped.
 > **Time:** ~9 h.
 > **Before:** [[Path - Tour of Homelab UI]] · [[Path - Networks you can reason about]]. **Then:** [[Path - Models]]. **All paths:** [[Paths]]
 
@@ -18,9 +18,8 @@ updated: 2026-12-20
 |---|---|
 | Single-page app, lazy routes | `app.routes.ts`, the nginx image |
 | Components and DI | standalone components, `inject()`, `HOMELAB_FEATURES` |
-| Reactive state with signals | `AgentStore`, Tasker's stores |
+| Reactive state with signals | `ThemeStore`, `PlatformLinksStore`, Tasker's stores |
 | Feature-first layers | `features/<page>/{domain,application,infrastructure,pages}` |
-| Streaming with fetch | `agent-api.service.ts` |
 | Ports on the frontend | Tasker's `CanvasEngine` |
 | Tests next to the code | `*.spec.ts`, vitest |
 
@@ -65,7 +64,7 @@ updated: 2026-12-20
 
 ### Learn
 **Definitions**
-- **Shell** — app chrome: layout, menu, right panel, drawer ([[Homelab UI structure]]).
+- **Shell** — app chrome shared by every app of the workspace: layout, menu, side panels, ⌘K ([[Homelab UI structure]]).
 - **Feature contract** — `HomelabFeature`: what a page tells the shell.
 - **Multi provider** — many providers adding to one injection token's array ([[Dependency injection]]).
 
@@ -94,40 +93,44 @@ export function provideHomelabFeature(describe: () => HomelabFeature): Provider 
 👀 `app.config.ts`; `features/kafka-ui/` and `kafka-ui.feature.ts`.
 
 ### Check
-1. How does the menu list Kafka without the shell importing it?
+1. How does the menu list Platform without the shell importing it?
 > [!success]- Answer
-> Kafka registers with `provideHomelabFeature(...)`, a multi provider for `HOMELAB_FEATURES`; the shell injects the token and gets every registered feature.
+> Platform registers with `provideHomelabFeature(...)`, a multi provider for `HOMELAB_FEATURES`; the shell injects the token and gets every registered feature.
 
-## 3. State and streaming · ~2 h
+## 3. State · ~2 h
 
 ### Learn
 **Definitions**
 - **signal / computed / effect** — a reactive value / a derived one / a side effect on change ([[Signals]]).
 - **Root singleton** — `@Injectable({ providedIn: 'root' })`: one instance for the whole app.
-- **ReadableStream reader** — reads a response body chunk by chunk.
+- **Async generator** — a function that `yield`s values over time, read with `for await`; Tasker follows a run with one.
 
-**Example from our projects** — `AgentStore` (excerpt):
+**Example from our projects** — `ThemeStore` (`projects/common/shell/application/theme.store.ts`, excerpt):
 ```ts
-readonly messages = signal<ChatMessage[]>([]);
-readonly isStreaming = signal(false);
-readonly canSend = computed(() => this.draft().trim().length > 0 && !this.isStreaming() && this.modelName() !== '');
+readonly choice = computed<ThemeChoice>(() => {
+  const theme = this.preferences.preferences().theme;
+  return isThemeChoice(theme) ? theme : DEFAULT_THEME_PREFERENCES.theme;
+});
+readonly prefersDark = signal(this.query?.matches ?? false);
+readonly active = computed<ThemeId>(() => resolveTheme(this.choice(), this.prefersDark()));
+
 constructor() {
   effect(() => {
-    this.preferences.write({ modelName: this.modelName(), autoApprove: this.autoApprove() });
+    globalThis.document?.documentElement?.setAttribute('data-theme', this.choice());
   });
 }
 ```
-`canSend` recomputes only when `draft`, `isStreaming` or `modelName` change; the `effect` saves preferences whenever they change. The stream parser: [[Path - Tour of Homelab UI]], lesson 5.
+`active` recomputes only when the saved choice or the device's dark mode changes; the `effect` writes the theme to the page, the outside world, whenever the choice changes. How the chat streams: [[Path - Tour of Homelab UI]], lesson 5.
 
 **Common mistake** — using `effect` to derive state (setting one signal from another): use `computed`.
 
 ### Do
-👀 `features/agent/application/agent.store.ts`, `infrastructure/api/agent-api.service.ts`; open the Assistant page and the drawer side by side.
+👀 `projects/portal/src/app/features/platform/application/platform-links.store.ts` and `domain/platform-link.ts`; on Platform, type in the filter and watch the groups follow.
 
 ### Check
-1. Why are the Assistant page and the drawer always in sync?
+1. Why does the Platform page need no code to refresh the groups when you type?
 > [!success]- Answer
-> Both inject the same root `AgentStore`; its signals are the single source of truth.
+> The groups are a `computed` over the links, the admin flag and the query signals; whenever one changes, Angular recomputes it and re-renders what reads it.
 
 ## 4. An editor that runs on the server · ~2 h
 

@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab - Troubleshooting
@@ -34,6 +34,9 @@ updated: 2026-12-20
 | A console answers `403 Forbidden` after signing in | `kubectl --context homelab -n consoles logs deploy/<name> --since=1h` | the account must be in `homelab-admins`; sign out of Keycloak and in again so the token carries the group |
 | Headlamp signs in but lists nothing, or says `Unauthorized` | `ssh root@<server>.<tailnet> journalctl -u k3s --since '10 min ago' \| grep -i 'jwt\|oidc'` | the API server must trust Keycloak: [[Homelab - Open a platform UI#1. Let the Kubernetes API trust Keycloak (once)]] |
 | Kafka UI shows the cluster offline | `kubectl --context homelab -n kafka get kafkauser kafka-ui` | the KafkaUser must be `Ready` and `kafka-user-kafka-ui` synced; `make restart APP=kafka-ui` |
+| Open WebUI answers `400` on signing in | `kubectl --context homelab -n chat logs statefulset/open-webui --since=10m \| grep -i oauth` | the account must be in `homelab-users` or `homelab-admins`; the secret `open-webui` must be synced from `oidc/open-webui` |
+| The chat lists no model | `kubectl --context homelab -n chat logs statefulset/open-webui --since=10m \| grep -i 'connection error'` | chat-bridge must run in `apps` and its NetworkPolicy admit `chat`: `make restart APP=chat-bridge` |
+| An agent answers `no role` in the chat | Keycloak, the account's groups | give the account the role `agent:<name>` through its group, then sign out of Open WebUI and in again |
 | Pods can't resolve tailnet names | `kubectl --context homelab -n kube-system get configmap coredns-custom -o yaml` | the `tailscale-config` application must be synced |
 
 ## If it goes wrong

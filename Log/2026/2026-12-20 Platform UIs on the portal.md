@@ -21,6 +21,6 @@ tags: [log, homelab, security, keycloak, platform]
 - [[RBAC]]: Kubernetes' structured authentication configuration maps a token's claims to a user and groups; a prefix keeps them apart from `system:` names, and the audit log names the person.
 
 ## Next
-- [ ] Merge `feature/platform-uis` (on top of 2.3.0) into develop and release 2.4.0.
+- [x] Merge `feature/platform-uis` (on top of 2.3.0) into develop and release 2.4.0.
 - [ ] `make servers LIMIT=control_plane` so Headlamp can call the API as you.
 - [ ] Open each card with an admin account, and once with a `homelab-users` account (refused).

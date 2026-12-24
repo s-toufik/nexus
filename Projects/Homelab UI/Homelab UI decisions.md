@@ -2,12 +2,42 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # Homelab UI decisions
 
 Newest first.
+
+## 2026-12-24 — Open WebUI is the chat, behind a bridge to the agents
+- **Context:** the Assistant and Agents pages were a chat interface built by hand: conversations, streaming, plans, scenes. Keeping it level with the chat interfaces people use every day was a project of its own.
+- **Decision:** the chat is Open WebUI at `https://chat.<tailnet>`, signed in with Keycloak. Its one connection is chat-bridge, an OpenAI-compatible API where each agent is a model and each message one agent turn, with the person's own token passed on. The Assistant, Agents, the assistant drawer and the agent casts are removed from homelab-ui.
+- **Why:** Open WebUI brings the interface (history, markdown, code, phone layout, thinking blocks) and keeps improving it; the bridge speaks the API it already understands, so the agent runtime is unchanged and every agent still decides on the caller's token.
+- **Consequences:** chats are kept by Open WebUI, per account, in its own database; the agents keep their turns by chat id. Open WebUI's background model calls (titles, tags, follow-ups) are off, since each would be an agent turn.
+
+## 2026-12-24 — Tasker and Kitchen are apps of their own
+- **Context:** Tasker and Kitchen were pages of the portal, under its sidebar, beside every other page.
+- **Decision:** homelab-ui is an Angular workspace: a library `common` (the shell, the sign-in, the styles) and three apps, `portal`, `tasker` and `kitchen`, built into one image and served at `/`, `/tasker/` and `/kitchen/`.
+- **Why:** each app gets its own sidebar and pages, downloads only its own code and can be opened alone, while the shell, the sign-in and the look stay one code base. One origin keeps one sign-in and one Ingress.
+- **Consequences:** an app is a `ShellApp`, its routes and its features; a new app is a new project in the workspace and a `location` in nginx ([[Homelab UI structure]]).
+
+## 2026-12-24 — Problems are GitHub issues, linked from each card
+- **Context:** Issues stored reports in portal-service, with a screenshot, apart from the code they were about.
+- **Decision:** Issues, its role `app:issues` and portal-service's issues schema are removed. Every Platform card has an **Issues** link to its repository's GitHub issues, derived in homelab-infra from its own repository address.
+- **Why:** a problem is fixed in a repository, and its issues are where the fix is tracked, discussed and closed with a commit; a second tracker in the portal only had to be copied there.
+- **Consequences:** the existing reports were exported before the schema was dropped; portal-service keeps only preferences.
+
+## 2026-12-24 — The Map is drawn from the apps registry
+- **Context:** the old Map page was its own data, kept by hand, and went with the operator pages in 3.0.
+- **Decision:** homelab-infra renders `PORTAL_MAP` from the apps registry — `kind`, `description`, `calls`, client roles, databases, Kafka topics — plus `serviceMap` for what is not an app; the portal draws it.
+- **Why:** the registry already says who calls whom to give each app its routes, roles and NetworkPolicy; drawn from it, the map is never out of date.
+- **Consequences:** a new app appears on the Map when it is deployed; an arrow the registry does not know goes in `calls` or `serviceMap.edges`.
+
+## 2026-12-24 — The runtime settings are files, not nginx text
+- **Context:** nginx returned `PORTAL_LINKS` inside a quoted `return 200 '…'`. A description with an apostrophe closed the quote, nginx refused its configuration and the new pod never started.
+- **Decision:** at start, `40-portal-files.sh` in `/docker-entrypoint.d/` writes `config.json` and `platform.json` to `/tmp/portal/`; nginx serves them with `alias`.
+- **Why:** the values are data; once they are files, no character in them can change nginx's configuration, and the start fails at once when `OIDC_ISSUER` or `OIDC_CLIENT_ID` is missing.
+- **Consequences:** `PORTAL_LINKS` may hold any JSON text; `/tmp` is the pod's writable volume.
 
 ## 2026-12-19 — No silent sign-in in an iframe
 - **Context:** every new tab stayed blank for about 10 s. With no sign-in in the tab, `oidc-client-ts` tried a silent sign-in in a hidden iframe; the portal's Content-Security-Policy (`default-src 'self'`, no `frame-src`) blocks framing Keycloak, so it waited for its timeout before redirecting.
@@ -21,7 +51,7 @@ Newest first.
 - **Decision:** a Platform page lists `PORTAL_LINKS`, a JSON list homelab-infra sets on the app and nginx serves as `/platform.json`; links can be admins-only.
 - **Why:** homelab-infra owns the addresses (the tailnet, which UIs exist); a new UI is one line there, with no homelab-ui release.
 - **Alternatives:** a list compiled into the app (a release per address change, and the tailnet name in the code); building addresses from the page's own host (implicit, and wrong on `localhost`).
-- **Consequences:** nginx returns the value as written, so it holds no `'`, `$` or `\`.
+- **Consequences:** the value is served as written (as a file since 2026-12-24).
 
 ## 2026-12-17 — 3.0: the portal of the rebuilt homelab
 - **Decision:** homelab-ui signs in with Keycloak itself (`oidc-client-ts`, public client `portal`, PKCE) and calls each app with a Bearer token; each app checks the token and its role. Preferences and issues move to portal-service; conversations are read from each agent. The operator pages — Status, Dashboards, Metrics, Logs, Traces, Kafka, Pipeline, Models, Tools, Tool UIs, Kubernetes, Map, People, Account — are removed.

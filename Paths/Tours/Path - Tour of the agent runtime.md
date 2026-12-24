@@ -4,7 +4,7 @@ track: Tours
 time: ~5 h
 projects: ["[[Agent runtime]]"]
 tags: [path, tour]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Path - Tour of the agent runtime
@@ -60,8 +60,8 @@ data: {…}
 **Common mistake** — treating a plan as an answer. `awaiting_approval` means nothing has run yet; the client must offer yes / edit / drop.
 
 ### Do
-1. 👀 homelab-ui's Assistant page, auto-approve off: ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
-2. 👀 Hover an answer → the arrow: model, tools, steps, tokens, outcome.
+1. 👀 The chat (`https://chat.<tailnet>`, model `supervisor`): ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
+2. 👀 Open the thinking of the answer → each status and tool progress the agent streamed.
 
 ### Check
 1. Why did the question answer at once but the task come back as a plan?

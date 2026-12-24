@@ -2,32 +2,34 @@
 type: guide
 project: "[[Homelab UI]]"
 tags: [guide, homelab-ui]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI - Extend a page
 
-> Call a new app's API, show a new answer detail under the agent's replies, or hide the assistant drawer on a page.
+> Call a new app's API, add a card to Platform, or add an arrow to the Map.
 
-**Where:** on your Mac, in `homelab-ui` (and homelab-infra for the app's route) · **All guides:** [[Homelab UI guides]]
+**Where:** on your Mac, in `homelab-ui` and homelab-infra · **All guides:** [[Homelab UI guides]]
 
 ## Call a new API
+1. In homelab-infra's apps registry (`gitops/values.yaml`), give the app a `path` (`/api/<app>`) and a `role` ([[Homelab - Add an app]]).
+2. In homelab-ui, the feature's API service calls `HomelabApi.json()/send()` with `/api/<app>/v1/…`.
+3. Put the route behind `canMatch: [requireAccess('<role>')]`.
+4. Check: the page answers with the role, and "You don't have access to this" without it.
 
-The page calls its app on the portal's own origin, `/api/<app>/…`:
+## Add a card to Platform
+1. In homelab-infra, add a link to `PORTAL_LINKS` under `apps.homelab-ui.values.env`, with `label`, `group`, an `https` `url`, `description`, and `issues` (`{{ include "homelab.github" . }}/<repo>/issues`); `adminOnly: true` for admins only.
+2. Run: `make check` → passes.
+3. Release homelab-infra ([[Homelab - Deploy a change]]).
+4. Check: reload `/platform` → the card, with no homelab-ui release.
 
-1. In homelab-infra's apps registry (`gitops/values.yaml`), the app has a `path` (`/api/<app>`) and a `role`: the portal Ingress routes the path, and the role becomes a realm role ([[Homelab - Add an app]]).
-2. In homelab-ui, the feature's API service calls `HomelabApi.json()/send()` with `/api/<app>/v1/…`: it adds the access token, a timeout and the `401`/`403` handling.
-3. The feature declares `access: '<role>'` and its route `canMatch: [requireAccess('<role>')]`, so only people with the role see it; the app checks the same role on every call ([[Access tokens and resource servers]]).
-4. A `checkHealth: () => api.isReady('/api/<app>')` on the feature gives it a health dot, from the app's `/actuator/health/readiness`.
-
-## Show a new answer detail
-
-To show a new detail, add it to the agent's metadata: it appears under the arrow with a label made from its key (`cache_hit_ratio` → "Cache hit ratio"), with no change here. Only a field that should join the one-line summary needs code, in `usageSummary()`.
-
-## Hide the assistant drawer on a page
-
-- Add the page's path to `hiddenOn` in `provideAssistantPanel({ load, hiddenOn: ['/assistant', '/agents', …] })`, `features/agent/agent.feature.ts`.
+## Add an arrow to the Map
+1. Between two apps: add the callee to the caller's `calls` in the registry.
+2. To something that is not an app: add a node to `serviceMap.nodes` and the arrow to `serviceMap.edges`.
+3. Run: `make check` → passes.
+4. Release homelab-infra; check: reload `/map` → the arrow.
 
 ## Why it works
-- [[Homelab UI state and streaming]] — `HomelabApi`, the agent stream and its metadata.
+- [[Homelab UI state and streaming]] — `HomelabApi` and the stores.
+- [[Homelab UI page - Platform]], [[Homelab UI page - Map]] — what the files hold.
 - [[Homelab gateway and sign-in]] · [[Access tokens and resource servers]]

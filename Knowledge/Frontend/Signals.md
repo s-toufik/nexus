@@ -3,7 +3,7 @@ type: concept
 domain: Frontend
 level: intermediate
 tags: [concept, frontend]
-updated: 2026-11-08
+updated: 2026-12-24
 ---
 
 # Signals
@@ -25,7 +25,7 @@ effect(() => storage.write({ model: modelName() }));   // re-runs when modelName
 - Signals vs RxJS: signals for state, observables for event streams over time; Angular bridges them (`toSignal`).
 
 ## In our projects
-`AgentStore`: `messages`, `draft`, `isStreaming` signals; `canSend`, `phase` computeds; an `effect` persisting preferences ([[Homelab UI state and streaming]]).
+`ThemeStore`: a `prefersDark` signal fed by the device, `choice` and `active` computeds over the saved preferences, an `effect` writing `data-theme` on the page; `PlatformLinksStore`: the links in a signal, the visible groups a `computed` ([[Homelab UI state and streaming]]).
 
 ## Check yourself
 1. Why must a `computed` be pure?

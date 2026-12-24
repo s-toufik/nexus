@@ -2,12 +2,12 @@
 type: architecture
 project: "[[Homelab UI]]"
 tags: [homelab-ui, ui-page]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI page - Tasker
 
-> **Route** `/tasker`, `/tasker/workflows`, `/tasker/events`, `/tasker/admin` · **for** people given Tasker (your own workflows), admins (Admin tab) · **talks to** tasker-service (`/api/tasker/v1/…`) and notification-service (`/api/notifications/v1/…`) · **code** `src/app/features/tasker/`
+> **App** Tasker, at `/tasker/` (Editor), `/tasker/workflows`, `/tasker/events`, `/tasker/admin` · **for** people given Tasker (`app:tasker`) (your own workflows), admins (Admin tab) · **talks to** tasker-service (`/api/tasker/v1/…`) and notification-service (`/api/notifications/v1/…`) · **code** `projects/tasker/src/app/features/tasker/`
 > Build workflows by connecting cards on a canvas, run them or schedule them on the server, follow every run and notification.
 
 ![[Homelab UI - Tasker.webp]]

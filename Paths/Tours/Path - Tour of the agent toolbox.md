@@ -4,7 +4,7 @@ track: Tours
 time: ~4 h
 projects: ["[[Agent toolbox]]"]
 tags: [path, tour]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Path - Tour of the agent toolbox
@@ -42,7 +42,7 @@ One call does a query, an analysis and a file — and the rows never pass throug
 **Common mistake** — expecting a new tool to appear in the agent at once: the agent re-reads the toolbox every 60 s, so allow up to a minute (or ask for the tool: an unknown name makes it re-read at once). The same holds between the toolbox and the MCP servers it republishes ([[Start order and dependencies]]).
 
 ### Do
-👀 Ask the `coding` agent on the Assistant page to run `file_reader` on a file it wrote, then the `analysis` agent to list the kitchen schemas. On the Agents page, the plan names each tool it called.
+👀 In the chat, pick the model `coding` and ask it to run `file_reader` on a file it wrote, then pick `analysis` and ask for the kitchen schemas. The thinking names each tool it called.
 
 ### Check
 1. Why is the toolbox a separate service rather than code inside the agent?

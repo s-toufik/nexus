@@ -5,7 +5,7 @@ repo: https://github.com/s-toufik/homelab-infra
 language: YAML, Helm templates, Ansible, Python
 status: active
 tags: [repository, homelab]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # homelab-infra
@@ -21,7 +21,7 @@ updated: 2026-12-20
 | `gitops/values.yaml` | the components, the apps registry, the consoles registry, pod security |
 | `gitops/versions.yaml` | third-party charts and images, kept current by Renovate |
 | `gitops/values/` | one values file per third-party chart |
-| `gitops/local/` | the homelab's own charts: `namespaces`, `tailscale-config`, `secret-store`, `postgres`, `kafka`, `keycloak`, `observability`, `openbao-backup`, `llm`, `mcp`, `portal`, `consoles`, `lib` |
+| `gitops/local/` | the homelab's own charts: `namespaces`, `tailscale-config`, `secret-store`, `postgres`, `kafka`, `keycloak`, `observability`, `openbao-backup`, `llm`, `mcp`, `portal`, `consoles`, `chat`, `lib` |
 | `gitops/releases/` | one version file per app chart |
 | `tailscale/policy.hujson` | the tailnet policy |
 | `tools/` | `render.py` renders everything as Argo CD would; `policy.py` checks the policy; `versions.py` prints what `make show-versions` shows |

@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 3
 tags: [homelab, architecture, delivery]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab deployment
@@ -57,7 +57,8 @@ One file per chart means two deployments never conflict.
 
 ```text
 gitops/values.yaml ──┬─ components:  name → namespace, wave, chart, keepOnDelete
-                     ├─ apps:        name → path, role, database, kafka, client, secrets
+                     ├─ apps:        name → path, role, database, kafka, client, secrets;
+                     │                description, kind, calls (drawn on the portal's Map)
                      ├─ consoles:    name → namespace, service, port (UIs behind oauth2-proxy)
                      └─ podSecurity: namespace → level
 gitops/versions.yaml ─── charts: repo and version · images: of the local charts

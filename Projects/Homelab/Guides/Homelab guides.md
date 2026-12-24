@@ -2,7 +2,7 @@
 type: index
 project: "[[Homelab]]"
 tags: [index, homelab]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab guides
@@ -26,6 +26,7 @@ updated: 2026-12-20
 ## Run it
 - [[Homelab - Check the homelab]]
 - [[Homelab - Open a platform UI]]
+- [[Homelab - Talk with the agents]]
 - [[Homelab - Manage accounts]]
 - [[Homelab - Manage secrets]]
 - [[Homelab - Connect to the databases]]
@@ -52,6 +53,8 @@ updated: 2026-12-20
 | Which version runs? | [[Homelab - Check the homelab#1. The overview]] |
 | How do I restart some apps? | [[Homelab - Stop, start and scale#2. Restart an app or a component]] |
 | Where are Prometheus, Kafka UI and Headlamp? | [[Homelab - Open a platform UI]] |
+| How do I chat with an agent? | [[Homelab - Talk with the agents]] |
+| Where do I report a problem with a UI? | its card's **Issues** on [[Homelab UI page - Platform]] |
 | How do I try a change before releasing it? | [[Homelab - Deploy a change#2. Try it on the cluster]] |
 | Where is a password? | [[Homelab - Manage secrets#4. Read a value]] |
 | How do I get the database back as it was? | [[Homelab - Back up and restore#3. Restore PostgreSQL]] |

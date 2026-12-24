@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-runtime]
 tags: [project, agent-runtime, ai]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Agent runtime
@@ -20,7 +20,7 @@ The harness around the model, and what it holds: models, memory, protocols. How 
 
 ## Why it exists
 - **A reliable agent, not a demo.** Explicit routing between steps, plans you approve before anything runs, a self-review, a step budget, resumable plans, a guardrail — the problems real agents face.
-- **The brain of the [[Homelab]].** homelab-ui's Agent page and assistant drawer talk to it; its hands are [[Agent toolbox]].
+- **The brain of the [[Homelab]].** The chat (Open WebUI, through [[chat-bridge]]) talks to it with each person's own token; its hands are [[Agent toolbox]].
 - **A model of clean design.** Hexagonal layers enforced by tests; LangGraph is an adapter, not the architecture.
 
 ## What it does

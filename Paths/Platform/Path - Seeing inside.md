@@ -4,7 +4,7 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Path - Seeing inside
@@ -152,7 +152,7 @@ The parent is the request's server span; the MCP SDK then puts the current span'
 **Common mistake** — searching three tools separately. Start from the symptom (metric), jump to an example (trace), then the detail (log). And a second one: believing propagation is "automatic". Libraries carry the *current* span — if your code never opens one, there is nothing to carry.
 
 ### Do
-1. Assistant page (auto-approve on): ask for something that needs a tool.
+1. The chat (`https://chat.<tailnet>`, model `supervisor`): ask for something that needs a tool, and reply "yes" to its plan.
 2. Grafana → **Explore** → Tempo: search service `agent-supervisor`; open that request's trace and find its slowest span.
 3. Grafana → **Explore** → Loki: a line with that `trace_id` → the same trace.
 4. 👀 `kubectl --context homelab -n apps logs deploy/agent-toolbox --since=10m | tail` → the toolbox's lines carry the same request id.

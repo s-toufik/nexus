@@ -1,7 +1,7 @@
 ---
 type: architecture
 project: "[[Homelab UI]]"
-order: 3
+order: 4
 tags: [homelab-ui, architecture, frontend]
 updated: 2026-12-18
 ---
@@ -10,7 +10,7 @@ updated: 2026-12-18
 
 > A workflow editor: cards on a canvas, connected, run **on the server**. The page edits the workflow and follows the run; [[Tasker]] (tasker-service) stores, schedules and runs it. The page doesn't know any card kind: the palette, the forms and the ports come from the service's catalog. The canvas library hides behind an interface, the API behind repository ports.
 
-Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI delivery]]
+Previous: [[Homelab UI chat]] · Next: [[Homelab UI delivery]]
 
 ## The pieces
 | Layer | Holds |

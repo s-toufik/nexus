@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 5
 tags: [homelab, architecture, networking, security]
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Homelab gateway and sign-in
@@ -56,7 +56,7 @@ The `portal` chart renders one Ingress, `portal`, for the name `homelab`, from t
                                      audience homelab-api, APP_REQUIRED_ROLE
 ```
 
-- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:` and per entry of its `extraRoles:` (roles the app checks itself, like portal-service's `app:issues`), the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients (`argocd`, `grafana`, `openbao`, `kafka-ui`, `headlamp`, each with its hosts and redirects), the client `consoles` made from the consoles registry, and the public client `portal`.
+- **The realm is code.** The `keycloak` chart renders it from the apps registry: one realm role per app `role:` and per entry of its `extraRoles:` (roles the app checks itself), the groups `homelab-admins` (every role) and `homelab-users` (a chosen set), one service-account client per app with `client:`, the platform clients (`argocd`, `grafana`, `openbao`, `kafka-ui`, `headlamp`, `open-webui`, each with its hosts, redirects and any extra client scopes, such as `homelab-api` for `open-webui`), the client `consoles` made from the consoles registry, and the public client `portal`.
 - **Every app gets the same settings** from the app chart: `OIDC_ISSUER` (the public name), `OIDC_JWKS_URL` and `OIDC_TOKEN_URL` (Keycloak's in-cluster Service), `OIDC_AUDIENCE`, and `APP_REQUIRED_ROLE` from its `role`.
 - **Service to service.** An app with `client.roles` gets `<app>-oidc`. It asks Keycloak for a token with the client-credentials grant and calls the other app with it.
 - **Accounts.** `make user-add` creates a user with a temporary password. At first sign-in they set their own password and TOTP. Sessions last eight hours.
@@ -81,7 +81,8 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 - **Kafka UI** maps the token's `groups` to its role `homelab-admins`, shows the cluster read only, and reads Kafka as its own KafkaUser `kafka-ui` (describe the cluster, read every topic, describe every group). See [[Kafka]].
 - **Headlamp** has no rights of its own. It passes your ID token to the Kubernetes API, which trusts the realm for the audience `headlamp`: Ansible writes the API server's authentication configuration (`make servers`), and the Keycloak chart binds the group `oidc:homelab-admins` to `cluster-admin`. The audit log names you, not a shared token. See [[RBAC]].
 - **The consoles** are UIs with no sign-in: Prometheus, Alertmanager, both Alloy pipelines and llama-swap. The local chart `consoles` reads the `consoles:` registry in `gitops/values.yaml` and gives each one an oauth2-proxy, a Service and an Ingress at `https://<name>.<tailnet>`. The session cookie lasts 8 hours and is refreshed with Keycloak every 5 minutes, so a sign-out or a removed group ends access within 5 minutes. See [[Reverse proxy]] and [[Cookies and sessions]].
-- **The portal links to every one.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}`; the admins' tools are marked `adminOnly` ([[Homelab UI page - Platform]]).
+- **The portal links to every one.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}` and each repository's GitHub issues from `homelab.github`; the admins' tools are marked `adminOnly`, the apps are the group `Apps` ([[Homelab UI page - Platform]]).
+- **The chat calls the agents as you.** Open WebUI (`https://chat.<tailnet>`, namespace `chat`) signs in with the confidential client `open-webui`, whose tokens carry the audience `homelab-api`. It sends your access token to chat-bridge, which sends it on to each agent; the agent checks `agent:<name>` as for any caller ([[Homelab UI chat]]).
 
 ## Edge cases
 - **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.

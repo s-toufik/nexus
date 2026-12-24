@@ -2,133 +2,101 @@
 type: guide
 project: "[[Homelab UI]]"
 tags: [guide, homelab-ui]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI - Add a page
 
-> Add a new page: its feature folder, component, route, registration in the menu and on the Center, and optionally a right-sidebar panel.
+> Add a page to the portal, Tasker or Kitchen, or a new app to the workspace.
 
 **Where:** on your Mac, in `homelab-ui` · **All guides:** [[Homelab UI guides]]
 
-Worked example: adding a `Metrics` page. Substitute your own name throughout (route path, feature id, folder name).
+Worked example: a `Metrics` page in the portal. Substitute your own name throughout.
 
-## 1. Scaffold the feature folder
+## 1. Make the feature folder
+1. Make `projects/portal/src/app/features/metrics/` with only the layers it needs:
 
-```
-src/app/features/metrics/
-├── domain/
-├── application/
-├── infrastructure/     (only if the page talks to a backend)
-├── components/         (only once you have more than one presentational piece)
-└── pages/metrics-page/
-```
+   ```text
+   features/metrics/
+   ├── domain/
+   ├── application/
+   ├── infrastructure/     only if the page reads a backend or a file
+   └── pages/metrics-page/
+   ```
 
-Skip any of `domain`/`application`/`infrastructure` the page doesn't need yet — `today` has only `domain` and `pages`. Add a layer only when it actually has something to hold; an empty folder documents nothing.
+2. Check: `today` has only `domain` and `pages`; no empty folder.
 
 ## 2. Build the page component
+1. Write `pages/metrics-page/metrics-page.ts`:
 
-```ts
-// features/metrics/pages/metrics-page/metrics-page.ts
-import { Component } from '@angular/core';
+   ```ts
+   import { Component } from '@angular/core';
 
-@Component({
-  selector: 'app-metrics-page',
-  imports: [],
-  templateUrl: './metrics-page.html',
-  styleUrl: './metrics-page.scss',
-})
-export class MetricsPage {}
-```
+   @Component({
+     selector: 'app-metrics-page',
+     templateUrl: './metrics-page.html',
+     styleUrl: './metrics-page.scss',
+   })
+   export class MetricsPage {}
+   ```
 
-Give the page's `:host` this shape so it fills the space the shell gives it (see `assistant-page.scss`); a tool page wraps its content in `<div class="hl-page">` and starts with `<app-page-header>`:
-
-```scss
-:host {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-  width: 100%;
-}
-```
+2. Wrap the template in `<div class="hl-page">` and start it with `<app-page-header>`, like `platform-page.html`.
 
 ## 3. Register the route
+1. In `projects/portal/src/app/app.routes.ts`:
 
-```ts
-// app.routes.ts
-{
-  path: 'metrics',
-  canMatch: [requireAccess('app:metrics')],
-  loadComponent: () =>
-    import('./features/metrics/pages/metrics-page/metrics-page').then((m) => m.MetricsPage),
-},
-```
+   ```ts
+   {
+     path: 'metrics',
+     loadComponent: () =>
+       import('./features/metrics/pages/metrics-page/metrics-page').then((m) => m.MetricsPage),
+   },
+   ```
 
-Lazy (`loadComponent`) keeps each page its own bundle chunk — a new page never grows the main bundle.
+2. Behind a role: add `canMatch: [requireAccess('app:metrics')]`.
 
 ## 4. Register the feature
+1. Write `features/metrics/metrics.feature.ts`:
 
-The left nav and the Center list registered features. Add a registration next to the page:
+   ```ts
+   export function provideMetricsFeature(): Provider {
+     return provideHomelabFeature(() => ({
+       id: 'metrics',
+       label: 'Metrics',
+       description: 'Host and container metrics.',
+       category: 'Operate',
+       hue: 'blue',
+       icon: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
+       entry: { kind: 'page', path: '/metrics' },
+     }));
+   }
+   ```
 
-```ts
-// features/metrics/metrics.feature.ts
-export function provideMetricsFeature(): Provider {
-  return provideHomelabFeature(() => ({
-    id: 'metrics',
-    label: 'Metrics',
-    description: 'Host and container metrics.',
-    category: 'Platform', // or AI / Automation / Life
-    access: 'app:metrics', // the role that opens it
-    icon: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
-    entry: { kind: 'page', path: '/metrics' },
-  }));
-}
-```
+2. List `provideMetricsFeature()` in `projects/portal/src/app/app.config.ts`.
+3. Admins only: `adminOnly: true`.
 
-and list it in `app.config.ts` (`provideMetricsFeature()`). If the page talks to an app, give it an API service on `HomelabApi` and a `checkHealth` (see `features/kitchen`). `adminOnly: true` hides it from accounts outside `homelab-admins`.
+## 5. A page of Tasker or Kitchen instead
+1. Make the feature folder under `projects/<app>/src/app/features/`.
+2. Add the page to the app's pinned pages in `projects/<app>/src/app/<app>-app.ts`.
+3. Add its route among the children of `''` in `projects/<app>/src/app/app.routes.ts`, behind the app's role.
 
-## 5. Give it a right-sidebar panel (optional)
+## 6. Add an app instead
+1. Copy `projects/kitchen/` to `projects/<app>/`: `<base href="/<app>/">` in `src/index.html`, its `ShellApp` with `portalUrl: '/'`, `app.config.ts` with `provideShell(...)`, `app.routes.ts` with its pages behind its role and the no-access page last.
+2. Add it to `angular.json` like `kitchen`, to `build` in `package.json`, and to the Dockerfile.
+3. Add its `location = /<app>` and `location /<app>/` blocks in `devops/docker/default.conf.template`.
+4. In homelab-infra, give it a card in the `Apps` group of `PORTAL_LINKS` ([[Homelab - Add an app#Put it on the portal]]).
 
-Only do this if the page has settings/controls that belong in the right sidebar. Wrap that content in `<ng-template appPagePanelContent>` inside the page's own template:
-
-```html
-<!-- metrics-page.html -->
-<ng-template appPagePanelContent>
-  <app-metrics-settings />
-</ng-template>
-
-<div class="metrics-page">... the page's main content ...</div>
-```
-
-```ts
-import { PagePanelContentDirective } from '@shell/directives/page-panel-content.directive';
-
-@Component({
-  imports: [PagePanelContentDirective /* , ... */],
-  // ...
-})
-export class MetricsPage {}
-```
-
-Registering the template is enough for the mobile phone-bar's toggle, which shows itself automatically whenever `PageChromeStore.rightPanel()` is set. On desktop, since the shell no longer renders a global toolbar ([[Homelab UI decisions]], 2026-11-18), the page must add its own open button in its own header:
-
-```html
-<button type="button" (click)="layout.togglePanel()"
-        (mouseenter)="layout.hoverPanel(true)" (mouseleave)="layout.hoverPanel(false)">
-  <!-- a settings icon -->
-</button>
-```
-(`protected readonly layout = inject(LayoutStore);` in the component.) See the Assistant page's own header for a worked example. Skip this step and the page simply has no right sidebar — that's how `today` works.
-
-## 6. Verify
-
-`make start`, open `http://localhost:4200`: the new page appears in the left nav and on the Center, `/metrics` routes to it, the assistant button floats at the bottom right, and (if step 5 was done) its settings show in the right sidebar through a button you add to the page's own header — the shell no longer renders a global one ([[Homelab UI decisions]], 2026-11-18).
+## 7. Verify
+1. Run: `HOMELAB_URL=https://homelab.<tailnet> make start APP=portal`
+   - raw: `HOMELAB_URL=https://homelab.<tailnet> npx ng serve portal`
+2. Check: `http://localhost:4200` lists the page in the sidebar and on Center, `/metrics` opens it.
+3. Run: `make check`
+   - raw: `npm run format:check && npm run lint && npm run typecheck && npm run test:ci`
 
 ## If it goes wrong
 - The page calls a backend: [[Homelab UI - Extend a page#Call a new API]].
+- The route opens the no-access page: the account lacks the role in `canMatch`.
 
 ## Why it works
-- [[Homelab UI structure]] — the feature contract and why the shell never imports a feature.
+- [[Homelab UI structure]] — the workspace, the feature contract, why the shell never imports a feature.
 - [[Feature-first architecture]] · [[Angular]] · [[Dependency injection]]

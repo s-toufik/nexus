@@ -3,76 +3,87 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 1
 tags: [homelab-ui, architecture, frontend]
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Homelab UI structure
 
-> Three zones with one rule: **features** (one per page/backend) never import each other; the **shell** (sidebars, layout, drawer) knows only the *contract* every feature fulfils, never a feature; **shared** holds what several features use. `app.config.ts` is the only file that lists the features.
+> One Angular workspace: a library, **common**, holds the shell every app is built on and the code they share; three apps, **portal**, **tasker** and **kitchen**, each give the shell a `ShellApp` (name, pinned pages, way back to the portal), their routes and their features. The rule is the same at every level: the shell knows the *contracts*, never a feature; a feature never imports another.
 
 Back: [[Homelab UI]] · Next: [[Homelab UI state and streaming]]
 
 **Do it:** [[Homelab UI - Add a page]] · [[Homelab UI - Extend a page]]
 
-## The three zones
+## The workspace
 ```text
-src/app/
-├── app.config.ts      the composition root: provideXxxFeature() for every feature
-├── shell/             layout, nav sidebar, right panel, assistant drawer — knows HomelabFeature, never a feature
-├── features/          agent, tasker, kitchen, issues, today, notifications
-└── shared/            the OIDC session, the API client, preferences, shared UI
+projects/
+├── common/                 library: built by none, used by all
+│   ├── shell/              ShellRoot, layout, sidebar, phone bar, ⌘K, Appearance, NoAccess,
+│   │                       startShell, provideShell, HOMELAB_FEATURES, APP_SOURCES, access guards
+│   ├── shared/             OidcSession, HomelabApi, PortalConfig, preferences, shared UI
+│   └── styles/             the .hl-* classes, the themes, the Storybook skins
+├── portal/    ── ShellApp PORTAL  ── center, today, platform, map            served at /
+├── tasker/    ── ShellApp TASKER  ── tasker, notifications                   served at /tasker/
+└── kitchen/   ── ShellApp KITCHEN ── kitchen                                 served at /kitchen/
 ```
 
 Inside a feature, the same layers every time ([[Feature-first architecture]]):
 | Folder | Holds | Example |
 |---|---|---|
-| `domain/` | Types and pure functions | `stream-event.ts`, Tasker's `run.ts` |
-| `application/` | State and orchestration (stores) | `AgentStore` |
-| `infrastructure/` | API clients, storage | `AgentApiService`, `ConversationApiService` |
-| `components/`, `pages/` | UI | `assistant-page`, `agents-page`, `composer` |
+| `domain/` | Types and pure functions | `service-map.ts`, Tasker's `run.ts` |
+| `application/` | State and orchestration (stores) | `ServiceMapStore`, `PlatformLinksStore` |
+| `infrastructure/` | API clients and the files the image serves | `ServiceMapRepository`, `KitchenApiService` |
+| `components/`, `pages/` | UI | `map-page`, `platform-page` |
+
+## An app is three files
+```ts
+export const TASKER: ShellApp = { name: 'Tasker', portalUrl: '/', pinned: [/* Editor, Workflows, Events, Admin */] };
+export const appConfig: ApplicationConfig = { providers: [provideShell(TASKER), provideRouter(routes), provideTaskerFeature()] };
+startShell(appConfig);
+```
+- `startShell` reads `/config.json` (issuer, client id) before anything starts, then boots `ShellRoot` with the config.
+- `provideShell(app)` signs in and loads the preferences before the first page, and gives the shell the `ShellApp`: the sidebar lists its pinned pages, the phone bar its title, and **Homelab** leads back to `portalUrl`.
+- Each app's routes put its pages under one `canMatch: requireAccess(...)`; without the role, the route falls through to `NoAccess`, which says which role opens the app.
 
 ## How a feature plugs into the shell
-The shell must list every page in the menu and on the Center globe without importing them. The trick is [[Dependency injection]] with a **multi provider**:
+The shell lists every page in the menu and on Center without importing them, through [[Dependency injection]] with **multi providers**:
 ```ts
 export const HOMELAB_FEATURES = new InjectionToken<readonly HomelabFeature[]>('HOMELAB_FEATURES');
 export function provideHomelabFeature(describe: () => HomelabFeature): Provider {
   return { provide: HOMELAB_FEATURES, multi: true, useFactory: describe };
 }
 ```
-Each feature calls `provideHomelabFeature(...)` with its id, label, category, icon, route, health check and `adminOnly`. The shell injects `HOMELAB_FEATURES` and gets the array. Adding a page = one line in `app.config.ts`; the shell doesn't change. The same pattern gives:
-- `APP_SOURCES` — things the Center and the menu list beside the pages, such as each agent the account may use;
-- `COMMAND_SOURCES` — what ⌘K can find;
-- `ASSISTANT_PANEL` — what the drawer lazy-loads and on which paths it hides (`/assistant`, `/agents`, `/`, `/today`, `/appearance`).
+- `HOMELAB_FEATURES` — each page's id, label, category, icon, route and `adminOnly`.
+- `APP_SOURCES` — what the menu, Today and Center list beside the pages: the **Apps** cards of `/platform.json`.
+- `COMMAND_SOURCES` — what ⌘K can find.
 
-This is the dependency inversion principle in a frontend: the shell owns the abstraction, features implement it.
+The shell owns the abstraction, features implement it: dependency inversion in a frontend.
 
 ## Routes are lazy
-`app.routes.ts` uses `loadComponent: () => import(...)` for every page: each page is its own JavaScript chunk, downloaded on first visit. A new page never grows the first download ([[Single-page application]]).
+Every page is `loadComponent: () => import(...)`: its own chunk, downloaded on first visit ([[Single-page application]]).
 
-## Backend addresses and sign-in
-Every call goes to the page's own origin, `/api/<app>/…`, through `HomelabApi` (`shared/infrastructure/homelab-api.ts`), which adds `Authorization: Bearer <access token>` from `OidcSession`. `OidcSession` wraps `oidc-client-ts`: it reads the issuer and client id from `/config.json` (written by nginx from `OIDC_ISSUER` and `OIDC_CLIENT_ID`), signs in with the authorization code flow and PKCE, and renews the token with its refresh token before it expires ([[OAuth 2.0 and OpenID Connect]]). A new tab has no sign-in yet (it lives in the tab's session storage): it goes to Keycloak at once, which sends it straight back while the Keycloak session lasts. It never tries a silent sign-in in a hidden iframe: the portal's Content-Security-Policy doesn't allow framing Keycloak, so the browser would block it and the page would wait 10 s for nothing.
+## One origin, three base paths
+nginx serves the portal at `/`, Tasker at `/tasker/` and Kitchen at `/kitchen/`, each with its own `index.html` and `<base href>`. On one origin they share the tab's session storage, so one Keycloak sign-in serves all three; each app's sign-in returns to its own base path. Every call goes to `/api/<app>/…` on that origin through `HomelabApi`, with `Authorization: Bearer <access token>` ([[OAuth 2.0 and OpenID Connect]]). A new tab has no sign-in yet: it goes to Keycloak at once, which sends it straight back while the Keycloak session lasts.
 
-| Build | API calls | Health dots |
-|---|---|---|
-| Production (the portal at `https://homelab.<tailnet>`) | `/api/<app>/…`, same origin, Bearer token | each app's `/api/<app>/actuator/health/readiness` |
-| `make start` with `HOMELAB_URL` | the dev server proxies `/api`, `/config.json` and `/platform.json` to `HOMELAB_URL` | the same, through the proxy |
-
-So on your Mac, `HOMELAB_URL=https://homelab.<tailnet> make start` gives the real apps behind `http://localhost:4200`, which the realm accepts as a redirect.
+| Build | API calls |
+|---|---|
+| Production (`https://homelab.<tailnet>`) | `/api/<app>/…`, same origin, Bearer token |
+| `make start APP=<app>` with `HOMELAB_URL` | the dev server proxies `/api`, `/config.json`, `/platform.json` and `/map.json` to `HOMELAB_URL` |
 
 ## The rules are tested
-Path aliases `@shell/*`, `@features/*`, `@shared/*` make cross-zone imports visible. The rule "shell never imports a feature, a feature never imports another" is the kind of thing an [[Architecture tests|architecture test]] enforces in the Python projects.
+Path aliases `@shell/*` and `@shared/*` make reaching into the library visible; an app never imports another app. `ng test` runs the tests of the four projects.
 
 ## Check yourself
-1. Why does the shell inject an array of features instead of importing them?
+1. Why is Tasker its own app instead of a page of the portal?
 > [!success]- Answer
-> So the shell depends on the contract (`HOMELAB_FEATURES`), never on a feature: a feature can be added or removed without touching the shell, and the shell can't reach into a feature's code. That's dependency inversion.
-2. You add a Grafana-like page for a new tool. Which files change outside its feature folder?
+> It has its own pages (Editor, Workflows, Events, Admin), its own role and its own sidebar. As its own app it downloads only its code, can be opened alone at `/tasker/`, and the portal's menu stays the way in, not a container for every app's pages.
+2. How does Tasker know the person is signed in when they come from the portal?
 > [!success]- Answer
-> `app.routes.ts` (its lazy route) and `app.config.ts` (`provideXxxFeature()`). Its backend gets a `path` and a `role` in homelab-infra's apps registry, which give it its `/api/<app>` route and the role the page asks for ([[Homelab - Add an app]]).
-3. Why does `make start` need `HOMELAB_URL`?
+> The three apps share one origin, so they share the tab's session storage, where `oidc-client-ts` keeps the sign-in. A new tab signs in again, straight back from Keycloak while its session lasts.
+3. You add a page to the portal. Which files change outside its feature folder?
 > [!success]- Answer
-> The page calls `/api/<app>/…` and reads `/config.json` on its own origin. Without `HOMELAB_URL` the dev server has nothing behind those paths; with it, it proxies them to the portal, and the token from the realm works there as in production.
+> `projects/portal/src/app/app.routes.ts` (its lazy route) and `app.config.ts` (`provideXxxFeature()`). Its backend gets a `path` and a `role` in homelab-infra's apps registry ([[Homelab - Add an app]]).
 
 ## Go further
-- [Angular: dependency injection](https://angular.dev/guide/di), [multi providers / InjectionToken](https://angular.dev/api/core/InjectionToken).
-- [Angular: lazy-loading routes](https://angular.dev/guide/routing/define-routes#lazily-loaded-components).
+- [Angular: workspace and project files](https://angular.dev/reference/configs/file-structure).
+- [Angular: dependency injection](https://angular.dev/guide/di), [InjectionToken](https://angular.dev/api/core/InjectionToken).

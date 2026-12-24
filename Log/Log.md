@@ -10,6 +10,8 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-24 Open WebUI chat, own Tasker and Kitchen apps, Map]]
+- [[2026-12-24 Platform page crash on an apostrophe]]
 - [[2026-12-20 Documentation refresh]]
 - [[2026-12-20 Platform UIs on the portal]]
 - [[2026-12-20 Deployment messages, versions and restart]]
