@@ -21,7 +21,7 @@ updated: 2026-12-25
 | `APP_ENV` | `debug` | Which `config/<APP_ENV>/` folder is read |
 | `CONFIGURATION_DIR` | `./config` | Where `config/` is |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
-| `DEPLOYMENT_ENVIRONMENT` | `unknown` | Label shown by `/actuator/info` and on telemetry |
+| `DEPLOYMENT_ENVIRONMENT` | `unknown` | Label shown by `/actuator/info`; telemetry's `deployment.environment` comes from `APP_ENV` |
 | `MAX_CONCURRENT_STREAMS` | `200` | Open streams accepted at once; above it the API answers `503` |
 | `WEB_BASE_PATH` | empty | A prefix for every route, e.g. `/agent-runtime` → `/agent-runtime/v1/api2a`. Starts with `/`, no trailing `/` |
 | `APP_ROOT_PATH` | empty | The path the portal serves the agent under, e.g. `/api/agents/supervisor`; set by the `app` chart from the registry, so links and the API documentation carry it |
