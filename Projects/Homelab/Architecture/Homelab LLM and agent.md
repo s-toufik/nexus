@@ -3,12 +3,12 @@ type: architecture
 project: "[[Homelab]]"
 order: 8
 tags: [homelab, architecture, ai]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab LLM and agent
 
-> Local models served on demand by llama-swap, a team of agents built on one chart, a toolbox they call, and MCP servers that give them read access to Grafana and PostgreSQL. Every call between them carries a Keycloak token with the right role.
+> An LLM gateway in front of every model, local models served on demand by llama-swap, a team of agents built on one chart, a toolbox they call, and MCP servers that give them read access to Grafana and PostgreSQL. Every call between them carries a Keycloak token with the right role, and every call to the gateway its client's key.
 
 Previous: [[Homelab observability]] · Next: [[Homelab security model]]
 
@@ -25,15 +25,18 @@ Previous: [[Homelab observability]] · Next: [[Homelab security model]]
                                                  ▼                                              ▼
                                            agent-toolbox ◄──────────────────────────────────────┘
                                                  │
-                     ┌───────────────────────────┼──────────────────────────┐
-                     ▼                           ▼                          ▼
-              grafana-mcp (Grafana,       postgres-mcp (role mcp,      llm (llama-swap, OpenAI-
-              Viewer token)               read-only)                   compatible, on demand)
+                     ┌───────────────────────────┴──────────────┐
+                     ▼                                          ▼
+              grafana-mcp (Grafana,                      postgres-mcp (role mcp,
+              Viewer token)                              read-only)
+
+ every agent, Open WebUI ── own key ──► agent-llm ──► NVIDIA · Groq · Google · llm (llama-swap, on demand)
 ```
 
 | Piece | Where | What it is |
 |---|---|---|
-| `llm` | namespace `llm` | [[llama-swap]] in front of llama.cpp: one OpenAI-compatible endpoint, `http://llm.llm.svc:8080` ([[OpenAI-compatible API]]) |
+| `agent-llm` | namespace `apps` | the LLM gateway, [[Agent LLM]]: every model by name, fallbacks, thinking on demand, a key per client; `http://agent-llm.apps.svc/v1`, admin UI at `https://llm-gateway.<tailnet>/ui/` |
+| `llm` | namespace `llm` | [[llama-swap]] in front of llama.cpp: one OpenAI-compatible endpoint, `http://llm.llm.svc:8080` ([[OpenAI-compatible API]]), reached through agent-llm as `local/<model>` |
 | agents | namespace `apps` | one chart, `agent-runtime`, deployed once per agent with `AGENT=<name>`: a supervisor and specialists such as observation, analysis, coding, security, kitchen and travel |
 | `agent-toolbox` | namespace `apps` | the tools the agents call; role `tool:use` |
 | `grafana-mcp`, `postgres-mcp` | namespace `llm` | [[Model Context Protocol]] servers: Grafana through a Viewer service account token, PostgreSQL through the read-only role `mcp` in restricted mode |
@@ -45,7 +48,7 @@ llama-swap starts a model's llama.cpp server the first time a request names it, 
 - an **on-demand** group loads the others when asked and unloads them when idle;
 - models come from Hugging Face as GGUF files and are cached on a 100 GB volume.
 
-The agents can also use a hosted model, with the key at `apps/agent-runtime`.
+The agents and the chat reach these models through agent-llm, next to the hosted ones (NVIDIA, Groq, Google), whose keys are at `llm-gateway`.
 
 ## Agents are ordinary apps
 Each agent is an entry in the apps registry with `chart: agent-runtime`, its own database, a role and a client:
@@ -55,7 +58,7 @@ Each agent is an entry in the apps registry with `chart: agent-runtime`, its own
 | `role` | `agent:supervisor` | `agent:<name>` |
 | `client.roles` | `tool:use` and every specialist's role | `tool:use` |
 | `database` | yes: LangGraph checkpoints, conversation transcripts (`conversation` schema, kept `CONVERSATION_TTL`) and A2A tasks | yes |
-| `secrets` | the shared `agent-runtime` set | the shared set |
+| `secrets` | `llm-client`: the agents' key to agent-llm | the same |
 
 So the supervisor may call every specialist, a specialist may call only the toolbox, and users with the right roles may call the supervisor from homelab-ui. Adding an agent is adding an entry ([[Homelab - Add an app]]).
 

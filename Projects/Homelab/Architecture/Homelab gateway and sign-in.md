@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 5
 tags: [homelab, architecture, networking, security]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab gateway and sign-in
@@ -25,7 +25,7 @@ Previous: [[Homelab secrets]] · Next: [[Homelab data]]
 | `https://bao.<tailnet>` | OpenBao | `homelab-admins` |
 | `https://headlamp.<tailnet>` | Headlamp: workloads, logs and events, acting as you | `homelab-admins` |
 | `https://kafka-ui.<tailnet>` | Kafka UI: topics, messages, consumer groups, read only | `homelab-admins` |
-| `https://prometheus.<tailnet>`, `alertmanager`, `alloy`, `alloy-receiver`, `llm` | Prometheus, Alertmanager, the two Alloy pipelines, llama-swap, each behind oauth2-proxy | `homelab-admins` |
+| `https://prometheus.<tailnet>`, `alertmanager`, `alloy`, `alloy-receiver`, `llm`, `llm-gateway` | Prometheus, Alertmanager, the two Alloy pipelines, llama-swap, agent-llm's admin UI, each behind oauth2-proxy | `homelab-admins` |
 | `homelab-api.<tailnet>` | Kubernetes API | tailnet admins |
 
 ## How an Ingress becomes an address
@@ -80,9 +80,9 @@ See [[OAuth 2.0 and OpenID Connect]] for the protocol itself.
 
 - **Kafka UI** maps the token's `groups` to its role `homelab-admins`, shows the cluster read only, and reads Kafka as its own KafkaUser `kafka-ui` (describe the cluster, read every topic, describe every group). See [[Kafka]].
 - **Headlamp** has no rights of its own. It passes your ID token to the Kubernetes API, which trusts the realm for the audience `headlamp`: Ansible writes the API server's authentication configuration (`make servers`), and the Keycloak chart binds the group `oidc:homelab-admins` to `cluster-admin`. The audit log names you, not a shared token. See [[RBAC]].
-- **The consoles** are UIs with no sign-in: Prometheus, Alertmanager, both Alloy pipelines and llama-swap. The local chart `consoles` reads the `consoles:` registry in `gitops/values.yaml` and gives each one an oauth2-proxy, a Service and an Ingress at `https://<name>.<tailnet>`. The session cookie lasts 8 hours and is refreshed with Keycloak every 5 minutes, so a sign-out or a removed group ends access within 5 minutes. See [[Reverse proxy]] and [[Cookies and sessions]].
+- **The consoles** are UIs with no sign-in of their own, or one we keep behind Keycloak too: Prometheus, Alertmanager, both Alloy pipelines, llama-swap and agent-llm's admin UI (which then asks for its own `admin` password). The local chart `consoles` reads the `consoles:` registry in `gitops/values.yaml` and gives each one an oauth2-proxy, a Service and an Ingress at `https://<name>.<tailnet>`. The session cookie lasts 8 hours and is refreshed with Keycloak every 5 minutes, so a sign-out or a removed group ends access within 5 minutes. See [[Reverse proxy]] and [[Cookies and sessions]].
 - **The portal links to every one.** homelab-ui's Platform page lists `apps.homelab-ui.values.env.PORTAL_LINKS`, a JSON list in homelab-infra with each address built from `{{ .site.tailnet }}` and each repository's GitHub issues from `homelab.github`; the admins' tools are marked `adminOnly`, the apps are the group `Apps` ([[Homelab UI page - Platform]]).
-- **The chat calls the agents as you.** Open WebUI (`https://chat.<tailnet>`, namespace `chat`) signs in with the confidential client `open-webui`, whose tokens carry the audience `homelab-api`. It sends your access token to chat-bridge, which sends it on to each agent; the agent checks `agent:<name>` as for any caller ([[Homelab UI chat]]).
+- **The chat calls the agents as you.** Open WebUI (`https://ai.<tailnet>`, namespace `chat`) signs in with the confidential client `open-webui`, whose tokens carry the audience `homelab-api`. It sends your access token to chat-bridge, which sends it on to each agent; the agent checks `agent:<name>` as for any caller ([[Homelab UI chat]]).
 
 ## Edge cases
 - **Short host names are ignored.** The operator serves only a rule whose host is the full name `<name>.<tailnet>`.

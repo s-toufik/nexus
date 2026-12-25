@@ -2,12 +2,23 @@
 type: decisions
 project: "[[Agent runtime]]"
 tags: [agent-runtime, decisions]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Agent runtime decisions
 
 Newest first.
+
+## Thinking is chosen per turn (2026-12-25)
+- **Decision:** 4.1.0 gives each turn a `ModelChoice`: a model name and a `Thinking` level (`none`, `low`, `medium`, `high`). The REST request's `thinking` and the A2A key `…/turn-options/v1/thinking` set it; otherwise the `llm` operation's `reasoning_effort` (`none`). It goes to the gateway as the standard `reasoning_effort`, and to the agents the turn asks. The provider-specific `extra_body` is gone.
+- **Why:** the user turns thinking on per message (Open WebUI's Thinking menu). Forcing it off with NVIDIA's template field broke Groq, which refused it, and every Groq call fell back silently to NVIDIA.
+- **Alternatives:** a thinking setting per agent (no per-message choice); provider fields in the runtime (the runtime would know providers again).
+- **Consequences:** the chat client is cached per model and level; translating the level per provider is [[Agent LLM]]'s job ([[Agent LLM thinking on demand]]).
+
+## The gateway owns the models (2026-12-24)
+- **Decision:** 4.0.0 removed the model catalog, `GET /v1/models`, the pinned steps (`operation/agent.yml`), the providers `homelab_llm_provider` and `nvidia_llm_provider`, and `model` in `agent.yml`. One connector, `llm_gateway` (`LLM_GATEWAY_URL`, `LLM_GATEWAY_API_KEY`), and the `llm` operation's defaults remain.
+- **Why:** the user wants the gateway to own the list, the names and the availability, and the runtime only to use them; two lists drifted.
+- **Consequences:** a model is added in the gateway's catalog only; the card's turn-options extension lists no models; the earlier decision "An agent may fix its model" no longer holds.
 
 ## Conversations in PostgreSQL, no fallback (2026-12-17)
 - **Decision:** 3.0.0 keeps conversations in the agent's own PostgreSQL database: LangGraph's `AsyncPostgresSaver` for the graph state, and a `conversation` schema (transcripts and exchanges, created by `migrations/`) for what the user sees, both keyed by the conversation id and owned by the token's subject. A2A tasks stay in PostgreSQL. MongoDB, the SQLite fallback and `STORAGE_FALLBACK` are gone: an agent that can't reach its database refuses to start (`StorageUnavailableException`).
@@ -47,7 +58,7 @@ Newest first.
 - **Alternatives:** a rewrite (the layers were sound and 655 tests held the behaviour); keeping `A2A_MODEL` (a fifth level in the model order, now covered by `model` in `agent.yml`).
 - **Consequences:** an agent's values file in homelab-infra only says `AGENT`; the names are the same as before, so no data moves. The a2a-sdk's table model is created once per table name (`database_task_store`), so several stores of one table can exist in a process.
 
-## An agent may fix its model, in `agent.yml`
+## An agent may fix its model, in `agent.yml` (replaced 2026-12-24)
 - **Decision:** an optional `model` in `agents/<name>/agent.yml`; `AgentModels` (application layer) wraps the server's model catalog: every turn of that agent runs on it, and its listing (`/v1/models`, the card's turn options) shows only it. The server's pinned steps still win for their step; a model no provider serves stops the agent at boot. The card's `defaultModel` is now always a listed model (an unlisted `A2A_MODEL` gives way to the first listed).
 - **Why:** some agents need a given model (a fast one for kitchen, a code model for coding), and the supervisor passes its own model to every agent it calls: a request alone can't keep an agent on its model.
 - **Alternatives:** a default only (any request, the supervisor's included, would override it); a model per step in `agent.yml` (not needed yet; the server's pins cover steps); the model in the card only (the card describes the agent, it doesn't configure it).

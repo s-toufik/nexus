@@ -2,7 +2,7 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Agent runtime - Run it locally
@@ -34,7 +34,6 @@ make run                  # uv run granian … --host 127.0.0.1 --port 8001
 |---|---|
 | Chat (SSE) | `POST http://localhost:8001/v1/api2a` |
 | Conversations | `GET http://localhost:8001/v1/conversations` |
-| Models | `GET http://localhost:8001/v1/models` |
 | Health | `GET http://localhost:8001/actuator/health` (also `/health/liveness`, `/health/readiness`) |
 | Version | `GET http://localhost:8001/actuator/info` |
 | API documentation | `http://localhost:8001/docs` (Swagger UI) and `/docs/openapi.json`, with `WEB_DOCS=true` |

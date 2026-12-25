@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab, ai]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab - Talk with the agents
@@ -12,7 +12,7 @@ updated: 2026-12-24
 **Where:** the browser, then your Mac in homelab-infra · **All guides:** [[Homelab guides]]
 
 ## 1. Sign in
-1. Open `https://chat.<tailnet>`, or **Chat** under Apps on `https://homelab.<tailnet>/platform`.
+1. Open `https://ai.<tailnet>`, or **Chat** under Apps on `https://homelab.<tailnet>/platform`.
 2. Pick **Continue with Keycloak**.
 3. Check: the chat opens; the first sign-in makes your Open WebUI account, admin for `homelab-admins`.
 
@@ -26,6 +26,11 @@ updated: 2026-12-24
 1. Pick an agent in the model list, ask *"Compute 2 to the power of 20 with Python"*.
 2. Check: its progress shows as thinking, then the answer streams.
 
+## 4. Pick the model and the thinking
+1. Open the chat's controls: **Model** lists the models agent-llm serves, **Thinking** has Off, Low, Medium and High.
+2. Pick `groq/gpt-oss-20b` and **High**, ask again.
+3. Check: the answer comes from that model; the gateway's admin UI shows the request under the key `agents` ([[Homelab - Use the LLM gateway]]).
+
 ## If it goes wrong
 - `400` on signing in, no model, or `no role`: [[Homelab - Troubleshooting]].
 - Restart chat-bridge: `make restart APP=chat-bridge`
@@ -34,4 +39,4 @@ updated: 2026-12-24
 ## Why it works
 - [[Homelab UI chat]] — Open WebUI, chat-bridge and the token they pass on.
 - [[Homelab UI page - Chat]] — what each part of the chat shows.
-- [[Access tokens and resource servers]], [[OpenAI-compatible API]].
+- [[Access tokens and resource servers]], [[OpenAI-compatible API]], [[Agent LLM thinking on demand]].

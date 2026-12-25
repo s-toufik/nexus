@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 4
 tags: [agent-runtime, architecture, ai]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Agent runtime agents
@@ -43,9 +43,10 @@ agent.yml ─┬─ name, description, skills ─► the A2A card (the descripti
 - **Prompts.** `PromptBook` (an outbound adapter, next to the LangChain prompts) gives each step its system prompt: the agent's file, or the generic template that ships with the code. Both are checked when the book is built: a prompt may only use its step's `{placeholders}` (and `{identity}`; plan and act also offer `{agents}`, the agents it can hand tasks to), and must use those the step can't do without (`{output_format}` where the answer is parsed, `{tools}` in plan, `{mode}` in act). So a typo fails at boot, not on the first message.
 - **Turns.** A route is a group of rows of the routing table ([[Agent runtime turn]]). Without `direct`, a direct question is planned; without `plan`, a task is answered directly and `request_plan` is never offered; without `clarify`, an ambiguous message takes the best reading; without `review`, an answer is final. The graph only gets the steps the shape reaches, and a test checks that every one of the 24 shapes (12 valid × guardrail on or off) leaves no step without a way out.
 - **Guardrail.** `guardrail: true` (the default; every folder says it) becomes `TurnShape.screen`, so the routing table has one input, and puts the screen step after plan: fixed rules, then the guard model, refuse unsafe plans. It is per agent because the agents the supervisor calls run auto-approved: their own screening is the only check of their concrete steps. It replaced the `GUARDRAIL_ENABLED` variable, which the chart set to `true` for every pod.
-- **Model.** `model` (optional) fixes the agent's model: `AgentModels` wraps the server's catalog, `model_for()` returns it whatever the request asks, and the listing (`/v1/models`, the card's turn options) shows only it. The server's pinned steps still win for their step. Without it, the request chooses (the UI menu, the A2A `model` key, the supervisor's model). No agent fixes its model today.
+- **Model and thinking.** An agent has no model of its own: each turn names a model and a thinking level (the chat's menus, the A2A keys `model` and `thinking`, or the supervisor's turn), else the `llm` operation's defaults, `default` (the gateway's first model) and `none`. The gateway, [[Agent LLM]], owns the list.
   ```text
-  a step's model:  pinned step (server) ─► agent.yml model ─► the request's model ─► first listed
+  a turn's model:     the request's model    ─► the llm operation's model (default)
+  a turn's thinking:  the request's thinking ─► the llm operation's reasoning_effort (none)
   ```
 - **Tool scope.** The toolbox serves each scope at its own endpoint ([[Agent toolbox]]): the agent connects to its own and never sees the rest.
 - **Peers.** The connector to each peer is built from `peers` and one template, `agent_peer` (`connector/a2a.yml`), at the address in `AGENT_<PEER>_URL`; nothing per agent in `config/`. `A2aPeerAgents` reads each peer's card (every minute, so an agent that starts later joins) into the `PeerDirectory`, and `DelegateTasksTool` turns them into one tool: `delegate_tasks({tasks: [{agent, task}]})`. The plan and act prompts list the same agents with their descriptions and skills (`{agents}`), so the supervisor knows whom to ask for what: the tool's own description is cut to its first sentence in the catalogues ([[Tool descriptions]]). The requests of one call run at the same time (`asyncio.gather`); a later plan step makes them serial. Each answer comes back marked `answered`, `needs_input`, `refused`, `failed` or `unreachable`. Peers run with `autoApprove` and the supervisor's model: approving the supervisor's plan approves the work it hands out. Every tool call gets the turn's `ToolContext` (conversation, model), so `delegate_tasks` passes both on; without the model, a peer took its first listed model, a small local one, and the supervisor waited up to its 600 s timeout. Each peer keeps its part of the conversation: its `contextId` is a UUID made from the conversation and the peer's name (uuid5), the same every time and within the 36 characters of the a2a-sdk's task table. Each agent's logs and traces carry the service name `agent-<name>`.

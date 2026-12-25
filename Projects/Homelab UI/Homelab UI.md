@@ -9,7 +9,7 @@ updated: 2026-12-24
 
 # Homelab UI
 
-> What everyone at home sees of the homelab, all signed in with one Keycloak account: the **portal** at `https://homelab.<tailnet>` (Center, Today, Platform, Map), **Tasker** at `/tasker/` and **Kitchen** at `/kitchen/` — three Angular apps from one workspace — and the **chat** at `https://chat.<tailnet>`, Open WebUI talking to the agents through chat-bridge.
+> What everyone at home sees of the homelab, all signed in with one Keycloak account: the **portal** at `https://homelab.<tailnet>` (Center, Today, Platform, Map), **Tasker** at `/tasker/` and **Kitchen** at `/kitchen/` — three Angular apps from one workspace — and the **chat** at `https://ai.<tailnet>`, Open WebUI talking to the agents through chat-bridge.
 
 ## In one picture
 ![[Homelab UI.canvas]]
@@ -18,7 +18,7 @@ updated: 2026-12-24
                        one Keycloak sign-in (realm homelab)
         ┌────────────────────────────┬──────────────────────────────┐
         ▼                            ▼                              ▼
- homelab.<tailnet>/            /tasker/   /kitchen/           chat.<tailnet>
+ homelab.<tailnet>/            /tasker/   /kitchen/           ai.<tailnet>
  portal: Center, Today,        Tasker      Kitchen            Open WebUI
  Platform, Map                 (homelab-ui's three apps,      │ your token
         │                       one image, one nginx)         ▼
@@ -40,7 +40,7 @@ updated: 2026-12-24
 - **Map** (`/map`): the services in columns by kind and an arrow for each call; pick one to see what it calls and what calls it ([[Homelab UI page - Map]]).
 - **Tasker** (`/tasker/`, role `app:tasker`): a workflow editor whose runs happen in [[Tasker]]; Workflows, Events and, for admins, Admin ([[Homelab UI page - Tasker]]).
 - **Kitchen** (`/kitchen/`, role `app:kitchen`): recipes with live per-portion macros, versioned saves and the ingredient catalog, on [[Kitchen Atelier]] ([[Homelab UI page - Kitchen]]).
-- **Chat** (`https://chat.<tailnet>`): conversations with each agent in Open WebUI, the agent's progress shown as its thinking ([[Homelab UI page - Chat]]).
+- **Chat** (`https://ai.<tailnet>`): conversations with each agent in Open WebUI, the agent's progress shown as its thinking ([[Homelab UI page - Chat]]).
 - **Appearance** (`/appearance`, in every app): theme and Center style, saved on the account by portal-service ([[Homelab UI page - Appearance]]).
 - **⌘K** finds any page or app and switches theme. A sidebar that folds to icons; on the phone a slim top bar and a menu sliding from the left.
 

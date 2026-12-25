@@ -2,12 +2,18 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+## 2026-12-25 — The LLM gateway is an app, its keys a component
+- **Context:** the gateway was a local chart, `llm-gateway`, holding LiteLLM's configuration in Helm values. Thinking per provider and one key per client needed code and tests.
+- **Decision:** the gateway is the app `agent-llm` ([[Agent LLM]]), with a database and the console `llm-gateway`; its keys are the component `agent-llm-keys`, which generates the master key, the admin UI's password and one key per client in OpenBao (`prefix: sk-` on a generated entry), and gathers them with the providers' keys at `llm-gateway`. Open WebUI reads `open-webui/llm-client`, the agents `apps/llm-client`. The cut-over took three releases (2.11 next to the old one, 2.12 clients moved, 2.13 old one removed).
+- **Why:** the homelab keeps platform plumbing; behavior with tests lives in a project. Generated keys keep the rule that only outside credentials come from you.
+- **Consequences:** the root chart refuses a component and an app with the same name, since both become an Argo CD Application of that name: the first name of the keys component, `agent-llm`, made the app replace its own keys.
 
 ## 2026-12-24 — The chat is a platform component, the bridge an app
 - **Context:** Open WebUI replaces the portal's Assistant. It is a third-party chart with its own sign-in, database and volume; chat-bridge is an app of ours that the agents must accept.

@@ -1,0 +1,108 @@
+{
+	"nodes": [
+		{
+			"id": "read",
+			"type": "text",
+			"x": -800,
+			"y": -300,
+			"width": 320,
+			"height": 250,
+			"color": "6",
+			"text": "## Read in order\n1. [[Agent LLM layers]]\n2. [[Agent LLM thinking on demand]]\n3. [[Agent LLM client keys]]\n\n[[Agent LLM decisions]] \u00b7 [[Agent LLM guides]]"
+		},
+		{
+			"id": "clients",
+			"type": "text",
+			"x": -800,
+			"y": 0,
+			"width": 320,
+			"height": 200,
+			"color": "5",
+			"text": "## Clients\n[[Agent runtime]] agents: key `agents`, model + thinking per turn\nOpen WebUI: key `open-webui`, speech and the Model menu"
+		},
+		{
+			"id": "hook",
+			"type": "text",
+			"x": -380,
+			"y": -120,
+			"width": 360,
+			"height": 220,
+			"color": "4",
+			"text": "## agent-llm (LiteLLM proxy)\n`ThinkingHook`: `reasoning_effort` \u2192 the provider's dialect\nrouter: the model, then the fallbacks, 60 s cooldown\nrendered from `config/catalog.yml`"
+		},
+		{
+			"id": "keys",
+			"type": "text",
+			"x": -380,
+			"y": 160,
+			"width": 360,
+			"height": 160,
+			"color": "3",
+			"text": "## Keys\ncron job `clients`: one key per client\nOpenBao \u2192 `agent-llm-keys` ([[Agent LLM client keys]])"
+		},
+		{
+			"id": "providers",
+			"type": "text",
+			"x": 80,
+			"y": -200,
+			"width": 330,
+			"height": 260,
+			"color": "1",
+			"text": "## Providers\nNVIDIA \u00b7 Groq \u00b7 Google \u00b7 local ([[llama-swap]])\nswitch: `enable_thinking`\neffort: `reasoning_effort`\n[[Reasoning effort]]"
+		},
+		{
+			"id": "ui",
+			"type": "text",
+			"x": 80,
+			"y": 120,
+			"width": 330,
+			"height": 160,
+			"color": "2",
+			"text": "## Admin UI\n`https://llm-gateway.<tailnet>/ui/`\nmodels, keys, spend, request logs\nPostgreSQL, no prompts"
+		},
+		{
+			"id": "knowledge",
+			"type": "text",
+			"x": -800,
+			"y": 260,
+			"width": 320,
+			"height": 150,
+			"color": "6",
+			"text": "## Knowledge\n[[LiteLLM]] \u00b7 [[OpenAI-compatible API]] \u00b7 [[Hexagonal architecture]]"
+		}
+	],
+	"edges": [
+		{
+			"id": "e0",
+			"fromNode": "clients",
+			"toNode": "hook",
+			"label": "/v1, own key",
+			"fromSide": "right",
+			"toSide": "left"
+		},
+		{
+			"id": "e1",
+			"fromNode": "hook",
+			"toNode": "providers",
+			"label": "one call per attempt",
+			"fromSide": "right",
+			"toSide": "left"
+		},
+		{
+			"id": "e2",
+			"fromNode": "keys",
+			"toNode": "hook",
+			"label": "/key/generate",
+			"fromSide": "top",
+			"toSide": "bottom"
+		},
+		{
+			"id": "e3",
+			"fromNode": "ui",
+			"toNode": "hook",
+			"label": "/ui",
+			"fromSide": "left",
+			"toSide": "right"
+		}
+	]
+}

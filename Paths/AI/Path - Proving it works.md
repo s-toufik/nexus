@@ -4,7 +4,7 @@ track: AI
 time: ~7 h
 projects: ["[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Path - Proving it works
@@ -64,7 +64,7 @@ make evaluate → preflight (agent answers, model served) → for each kind, cas
 - **Dry run** — print the plan without calling anything.
 
 ### Do (agent-evaluation)
-1. `control_panel.json`: `agent.base_url` = the agent's address (on the homelab, `https://homelab.<tailnet>/api/agents/<name>`), a `model_name` from `/v1/models`, a `judge`. The agents need a Keycloak token, which agent-evaluation doesn't send yet ([[Agent evaluation]]): until it does, only the dry run works.
+1. `control_panel.json`: `agent.base_url` = the agent's address (on the homelab, `https://homelab.<tailnet>/api/agents/<name>`), a `model_name` from agent-llm's `/v1/models`, a `judge`. The agents need a Keycloak token, which agent-evaluation doesn't send yet ([[Agent evaluation]]): until it does, only the dry run works.
 2. `make evaluate DRY_RUN=1`; `make evaluate KINDS=MEMORY RUNS=1 PAUSE=0`.
 3. Read `reports/evaluation/<…>_MEMORY.md`.
 

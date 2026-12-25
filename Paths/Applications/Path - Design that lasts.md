@@ -4,7 +4,7 @@ track: Applications
 time: ~9 h
 projects: ["[[Agent runtime]]", "[[Agent toolbox]]", "[[pycraftcore]]", "[[Homelab UI]]"]
 tags: [path]
-updated: 2026-11-10
+updated: 2026-12-25
 ---
 
 # Path - Design that lasts
@@ -24,9 +24,9 @@ updated: 2026-11-10
 | Architecture tests | import-linter contracts in `.importlinter` |
 
 ## Warm-up (optional)
-1. Which file in agent-runtime decides which model each step uses?
+1. Which project decides which models exist, and which file in agent-runtime holds a turn's default model?
 > [!success]- Answer
-> `config/<env>/operation/agent.yml` (models listed in `operation/llm.yml`).
+> [[Agent LLM]] owns the models (its `config/catalog.yml`); agent-runtime's `config/<env>/operation/llm.yml` holds the default model and thinking of a turn that names none.
 
 ## 1. Ports and adapters · ~2.5 h
 

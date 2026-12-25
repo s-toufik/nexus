@@ -5,7 +5,7 @@ repo: https://github.com/<owner>/chat-bridge
 language: Python 3.14 (FastAPI, pycraftcore)
 status: active
 tags: [repository, homelab, homelab-ui, ai]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # chat-bridge
@@ -24,7 +24,7 @@ updated: 2026-12-24
 | Route | Does |
 |---|---|
 | `GET /v1/models` | one model per agent whose card answers (`/.well-known/agent-card.json`), with its description; an agent that does not answer is left out |
-| `POST /v1/chat/completions` | the last user message as one turn of the agent named by `model`, in the conversation `X-OpenWebUI-Chat-Id`; streamed when `stream` is true, whole otherwise |
+| `POST /v1/chat/completions` | the last user message as one turn of the agent named by `model`, in the conversation `X-OpenWebUI-Chat-Id`; `agent_model` and `agent_thinking` (`none`, `low`, `medium`, `high`; another is `422`) go to the agent as its model and thinking; streamed when `stream` is true, whole otherwise |
 | `/actuator/health` | the process |
 
 | Agent event | Becomes |

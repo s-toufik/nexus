@@ -4,7 +4,7 @@ track: Tours
 time: ~5 h
 projects: ["[[Agent runtime]]"]
 tags: [path, tour]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Path - Tour of the agent runtime
@@ -60,7 +60,7 @@ data: {…}
 **Common mistake** — treating a plan as an answer. `awaiting_approval` means nothing has run yet; the client must offer yes / edit / drop.
 
 ### Do
-1. 👀 The chat (`https://chat.<tailnet>`, model `supervisor`): ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
+1. 👀 The chat (`https://ai.<tailnet>`, model `supervisor`): ask "What is a KV cache?", then "Compute 2^20 with Python and save it to tour_pow.txt" → a plan; reply "yes".
 2. 👀 Open the thinking of the answer → each status and tool progress the agent streamed.
 
 ### Check
@@ -175,7 +175,7 @@ return create_app(
 - **Evaluation** — testing the running agent from outside with realistic cases, its own project: [[Agent evaluation design]].
 
 **How it works**
-Env variables fill `config/<APP_ENV>/`; `operation/llm.yml` lists models users can pick; `operation/agent.yml` pins roles; `connector/mcp.yml` lists MCP servers. A tag `vX.Y.Z` on main publishes image + chart and deploys itself through homelab-infra; every `agent-<name>` runs that version. [[Agent evaluation]] grades a deployed agent from outside.
+Env variables fill `config/<APP_ENV>/`; `operation/llm.yml` holds the turn's defaults (model, thinking, budget); `connector/api.yml` the LLM gateway ([[Agent LLM]]); `connector/mcp.yml` lists MCP servers. A tag `vX.Y.Z` on main publishes image + chart and deploys itself through homelab-infra; every `agent-<name>` runs that version. [[Agent evaluation]] grades a deployed agent from outside.
 
 **Example from our projects** — adding another MCP server, from agent-runtime's README:
 ```yaml

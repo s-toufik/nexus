@@ -10,6 +10,7 @@ What happened, and when. One note per work session in `Log/<year>/`, named `YYYY
 Before working on a project, read its latest entry: you know where we stopped.
 
 ## 2026
+- [[2026-12-25 agent-llm, the LLM gateway]]
 - [[2026-12-24 Open WebUI chat, own Tasker and Kitchen apps, Map]]
 - [[2026-12-24 Platform page crash on an apostrophe]]
 - [[2026-12-20 Documentation refresh]]

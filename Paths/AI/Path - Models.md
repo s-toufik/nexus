@@ -4,7 +4,7 @@ track: AI
 time: ~7 h
 projects: ["[[Homelab]]", "[[Agent runtime]]"]
 tags: [path]
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Path - Models
@@ -18,7 +18,7 @@ updated: 2026-12-20
 |---|---|
 | Tokens and context windows | agent-runtime's `max_context_tokens`: room kept for the answer and the tool definitions, tool results cut oldest first, summarize at half the context, last 20 tool calls |
 | Sampling | `temperature: 0.0` by default; llama.cpp `--temp 0.7 --top-p 0.8 --top-k 20` for local models |
-| One API, many providers | agent-runtime's two providers, `HOMELAB_LLM_BASE_URL` (the homelab `llm`) and `NVIDIA_LLM_BASE_URL`, one per model |
+| One API, many providers | agent-runtime's one connection to [[Agent LLM]], which sends each model to NVIDIA, Groq, Google or the homelab `llm` |
 | Quantization and memory | GGUF `Q8_0`, `Q4_K_M` in `llm/llm/config.yml`; 26 GiB limit |
 | Load on demand | llama-swap groups `always-on` and `on-demand`, `ttl: 300` |
 
@@ -49,7 +49,7 @@ The model predicts a probability for every possible next token from the context,
 | `max_context_tokens` | 8000 | the window the agent budgets for |
 | `max_iterations` | 10 | steps per message |
 | `max_reflection_retries` | 2 | rewrites after a rejected review |
-| `reasoning_effort` | null | no thinking; `low/medium/high` to think first |
+| `reasoning_effort` | `none` | the default thinking; `low/medium/high` to think first; a turn's `thinking` overrides it ([[Reasoning effort]]) |
 
 **Common mistake** — stuffing whole tool results into the context: instructions get diluted and old content falls out. Hence summaries and trimmed tool calls.
 

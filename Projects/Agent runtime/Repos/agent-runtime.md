@@ -5,7 +5,7 @@ repo: https://github.com/s-toufik/agent-runtime
 language: Python 3.14
 status: active
 tags: [repository, agent-runtime]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # agent-runtime
@@ -21,11 +21,11 @@ updated: 2026-12-18
 | `src/agent_runtime/domain/a2a/` | `TaskState`, `TaskUpdate`, `A2aTaskRequest`, `AgentProfile` (no SDK) |
 | `src/agent_runtime/adapter/inbound/a2a/` | `A2aAgentExecutor` (the a2a-sdk's `AgentExecutor`), `A2aTaskPresenter`, `agent_card` |
 | `src/agent_runtime/adapter/inbound/exception/`, `turn_status.py` | Shared by the inbound adapters: `ServerAtCapacityException`, step labels |
-| `src/agent_runtime/adapter/outbound/llm/` | LangChain adapters per role, prompts, `ModelCatalog` |
+| `src/agent_runtime/adapter/outbound/llm/` | LangChain adapters per role, prompts, `ChatModels` (the gateway's chat clients) |
 | `src/agent_runtime/adapter/outbound/tool/` | MCP discovery and calls (`Toolbox`) |
 | `src/agent_runtime/adapter/outbound/langgraph/` | Graph nodes, edges from `TurnPolicy`, state codec, checkpointer |
 | `migrations/` | SQL migrations of the `conversation` schema, applied by `make migrate` and by the chart's PreSync Job |
-| `src/bootstrap/` | Settings, `di/` (`ToolsDI`, `ModelsDI`, `StorageDI`, `WorkflowDI`, `A2aDI`, composed by `AgentDI`), container, `create_agent_application`, the FastAPI API (`router/`, `schema/` in pydantic) |
+| `src/bootstrap/` | Settings, `di/` (`ToolsDI`, `LlmGatewayDI`, `StorageDI`, `WorkflowDI`, `A2aDI`, composed by `AgentDI`), container, `create_agent_application`, the FastAPI API (`router/`, `schema/` in pydantic) |
 | `agents/` | One folder per agent: `agent.yml`, `prompts/<step>.md` |
 | `config/` | `root.yml`, `<env>/connector/`, `operation/`, `server/` |
 | `tests/` | Unit and scenario tests (two runners); the import contracts live in `.importlinter`, at the root |

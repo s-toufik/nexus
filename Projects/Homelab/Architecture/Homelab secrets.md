@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab]]"
 order: 4
 tags: [homelab, architecture, security]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Homelab secrets
@@ -42,6 +42,9 @@ The pieces are explained in [[OpenBao and External Secrets]] and [[Secrets manag
 | `garage/cnpg`, `garage/openbao` | Garage keys of the backups | `make openbao` | the backup jobs |
 | `alerting` | SMTP, Slack, heartbeat | you | Alertmanager's configuration |
 | `apps/<name>` | an app's outside credentials | you | `<name>-secrets` |
+| `llm-gateway` | the providers' keys (`NVIDIA_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`) | you | `agent-llm-keys` |
+| `apps/agent-llm` | agent-llm's master key and admin UI password | the `agent-llm-keys` chart | `agent-llm-keys` |
+| `apps/llm-client`, `open-webui/llm-client` | each client's key to agent-llm, starting with `sk-` | the `agent-llm-keys` chart | `llm-client-secrets`, `open-webui-llm-client`, `agent-llm-keys` |
 | `mcp/grafana` | a Grafana service account token | you | the Grafana MCP server |
 
 A generated password is pushed once and never overwritten by the cluster. From then on OpenBao is the source of truth, and rotating means changing it there.

@@ -2,7 +2,7 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Agent runtime - Call the API
@@ -34,20 +34,11 @@ The token lives 5 minutes; copy a fresh one when calls start answering `401`. A 
              { "name": "chat", "description": "…", "skills": [{ "id": "answer", "name": "Answer and explain", "description": "…", "tags": [], "examples": [] }] }] }
 ```
 
-Each agent answers on its own `/v1/api2a` and `/v1/models`; pick one to talk to it directly ([[Agent runtime agents]]).
+Each agent answers on its own `/v1/api2a`; pick one to talk to it directly ([[Agent runtime agents]]).
 
-## List the models
+## Models and thinking
 
-`GET /v1/models` returns the models a request may name, and the steps that always use one model whatever the request asks:
-
-```json
-{
-  "models": [{ "name": "qwen3-8b", "context_tokens": 16384, "max_output_tokens": 4096, "thinking": false }],
-  "pinned_steps": { "act": "<llm_model>", "understand": "<llm_model>" }
-}
-```
-
-Build your model picker from `models`. When `pinned_steps` covers every step, the choice has no effect.
+The agent keeps no model list: [[Agent LLM]] lists the models at its own `GET /v1/models`. A turn names a model and a thinking level, or takes the agent's defaults (`default`, the gateway's first model, and `none`).
 
 ## Send a message
 
@@ -55,13 +46,14 @@ Build your model picker from `models`. When `pinned_steps` covers every step, th
 curl -N https://homelab.<tailnet>/api/agents/supervisor/v1/api2a \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"message": "how many users signed up today?", "model_name": "qwen3-8b", "request_id": "my-conversation"}'
+  -d '{"message": "how many users signed up today?", "model_name": "groq/gpt-oss-20b", "thinking": "low", "request_id": "my-conversation"}'
 ```
 
 | Field | Meaning |
 |---|---|
 | `message` | What you say (non-empty) |
-| `model_name` | One of the models from `GET /v1/models` |
+| `model_name` | Optional: a model the LLM gateway serves; empty: the agent's default |
+| `thinking` | Optional: `none`, `low`, `medium` or `high`; absent: the agent's default. Another value is refused with `422` |
 | `request_id` | The conversation id: the same value for every message of one conversation; a new value starts an empty one |
 | `auto_approve` | Optional, default `false`. `true` runs a plan as soon as it is written instead of waiting for your "yes" |
 
@@ -137,8 +129,8 @@ New events, fields and outcomes may be added: ignore the ones you don't know, an
 | `TASK_STATE_FAILED` | an `error` |
 | `TASK_STATE_CANCELED` | `CancelTask` |
 
-- The card offers the agent's own options as an extension, `https://github.com/s-toufik/agent-runtime/a2a/turn-options/v1` (not required): its `params` give the `models` and the `defaultModel`.
-- `message.metadata["<extension uri>/model"]` picks the model (else the first listed; an agent with its own `model` always uses it); `message.metadata["<extension uri>/autoApprove"]: true` runs plans without waiting. Only these keys are read: the short `model` and `autoApprove` of 1.x are gone.
+- The card offers the agent's own options as an extension, `https://github.com/s-toufik/agent-runtime/a2a/turn-options/v1` (not required); its description names the keys it reads.
+- `message.metadata["<extension uri>/model"]` picks the model and `["<extension uri>/thinking"]` the thinking level (else the agent's defaults); `message.metadata["<extension uri>/autoApprove"]: true` runs plans without waiting. Only these keys are read: the short `model` and `autoApprove` of 1.x are gone.
 - `GetTask`, `CancelTask`, `ListTasks` and `SubscribeToTask` work on the tasks of the last week (`A2A_TASK_TTL`), kept in a database across restarts; an older one answers `-32001`; `configuration.returnImmediately: true` answers at once with the task to follow.
 - Closing a stream doesn't stop the task; `CancelTask` does.
 - Send `A2A-Version: 1.0`: without it the call is read as A2A 0.3.

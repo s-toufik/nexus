@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 2
 tags: [agent-runtime, architecture, ai]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Agent runtime turn
@@ -34,7 +34,7 @@ Previous: [[Agent runtime layers]] · Next: [[Agent runtime plans and outcomes]]
 | feedback | Hand the critique back to act | — |
 | finish, summarize | Settle and save; compact history | `agent_summary` |
 
-Each role can be pinned to a model in `operation/agent.yml` (e.g. a small fast model for understand), or follow the model the user chose.
+Every role uses the turn's model and thinking level (`ModelChoice`), through one chat client per choice on the gateway's connection ([[Agent LLM]]).
 
 ## The routing table
 The rows below are the full shape, every route allowed. An agent's `turns` keeps only some of them, and its graph only the steps they reach ([[Agent runtime agents]]).

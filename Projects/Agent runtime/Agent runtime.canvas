@@ -37,7 +37,7 @@
 			"y": -270,
 			"width": 860,
 			"height": 90,
-			"text": "### bootstrap — the agent (agents/<AGENT>/), di/ (ToolsDI, ModelsDI, StorageDI, WorkflowDI, A2aDI), settings, FastAPI API (pycraftcore.web_fastapi) + a2a-sdk routes, Granian\n[[Dependency injection]] · [[ASGI]]"
+			"text": "### bootstrap — the agent (agents/<AGENT>/), di/ (ToolsDI, LlmGatewayDI, StorageDI, WorkflowDI, A2aDI), settings, FastAPI API (pycraftcore.web_fastapi) + a2a-sdk routes, Granian\n[[Dependency injection]] · [[ASGI]]"
 		},
 		{
 			"id": "in",

@@ -11,7 +11,7 @@ Newest first.
 
 ## 2026-12-24 — Open WebUI is the chat, behind a bridge to the agents
 - **Context:** the Assistant and Agents pages were a chat interface built by hand: conversations, streaming, plans, scenes. Keeping it level with the chat interfaces people use every day was a project of its own.
-- **Decision:** the chat is Open WebUI at `https://chat.<tailnet>`, signed in with Keycloak. Its one connection is chat-bridge, an OpenAI-compatible API where each agent is a model and each message one agent turn, with the person's own token passed on. The Assistant, Agents, the assistant drawer and the agent casts are removed from homelab-ui.
+- **Decision:** the chat is Open WebUI at `https://ai.<tailnet>`, signed in with Keycloak. Its one connection is chat-bridge, an OpenAI-compatible API where each agent is a model and each message one agent turn, with the person's own token passed on. The Assistant, Agents, the assistant drawer and the agent casts are removed from homelab-ui.
 - **Why:** Open WebUI brings the interface (history, markdown, code, phone layout, thinking blocks) and keeps improving it; the bridge speaks the API it already understands, so the agent runtime is unchanged and every agent still decides on the caller's token.
 - **Consequences:** chats are kept by Open WebUI, per account, in its own database; the agents keep their turns by chat id. Open WebUI's background model calls (titles, tags, follow-ups) are off, since each would be an agent turn.
 

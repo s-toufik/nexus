@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, ci-workflows, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service, chat-bridge]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab
@@ -36,7 +36,7 @@ updated: 2026-12-24
 | The platform | [[homelab-infra]] | Ansible roles, the gitops chart, the tailnet policy, the workflows, the `make` commands |
 | The base chart | [[kube-charts]] | the `app` chart every app's chart is built on |
 | The shared CI | [[ci-workflows]] | the check and release workflows every repository calls; a release asks homelab-infra to deploy it |
-| The front door | [[Homelab UI]] | the portal at `/` with Tasker and Kitchen, and the chat (Open WebUI and [[chat-bridge]]) at `chat.<tailnet>` |
+| The front door | [[Homelab UI]] | the portal at `/` with Tasker and Kitchen, and the chat (Open WebUI and [[chat-bridge]]) at `ai.<tailnet>` |
 | The agents | [[Agent runtime]], [[Agent toolbox]] | a supervisor and specialists, and the tools they call |
 | The apps | [[Tasker]], [[Notification service]], [[Kitchen Atelier]], [[portal-service]], [[chat-bridge]] | each declared once in the apps registry, which also draws the portal's Map |
 
@@ -84,10 +84,11 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - **Observability:** [[Observability]], [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]]
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]]
 
-## Where it stands (2026-12-20)
-- **Running:** homelab-infra v2.2.4 on both servers, k3s v1.37.4, agent-toolbox 2.0.3 with every Grafana tool. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
-- **Ready, not yet released:** 2.3.0 (a Slack message per deployed version, `make show-versions`, `make restart`, [[2026-12-20 Deployment messages, versions and restart]]) and 2.4.0 on top of it (Kafka UI, Headlamp and the consoles, [[2026-12-20 Platform UIs on the portal]]). After the release: `make unpin` once, and `make servers LIMIT=control_plane` for Headlamp.
-- **Secrets:** the ones only you can give (`alerting`, `apps/notification-service`, `apps/agent-runtime`, `mcp/grafana`) are stored.
+## Where it stands (2026-12-25)
+- **Running:** homelab-infra v2.13.0 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+- **Apps:** agent-llm 1.0.1, agent-runtime 4.1.0 (seven agents), agent-toolbox 2.0.3, chat-bridge 2.2.0, homelab-ui 4.0.0, portal-service 2.0.0, kitchen-atelier 1.0.2, tasker-service 3.0.2, notification-service 1.0.2.
+- **The LLM gateway is its own project:** [[Agent LLM]] serves every model to the agents and to Open WebUI, each with its own key; the chat has a Thinking menu next to Model; the homelab's old `llm-gateway` chart is gone ([[2026-12-25 agent-llm, the LLM gateway]]).
+- **Secrets:** the ones only you can give (`alerting`, `apps/notification-service`, `llm-gateway` with the providers' keys, `mcp/grafana`) are stored.
 - **Next:** rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; let only the toolbox call the Grafana MCP server.
 
 ## Guides

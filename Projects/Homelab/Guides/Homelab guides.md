@@ -2,7 +2,7 @@
 type: index
 project: "[[Homelab]]"
 tags: [index, homelab]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab guides
@@ -34,6 +34,7 @@ updated: 2026-12-24
 - [[Homelab - Use Kafka]]
 - [[Homelab - Use observability]]
 - [[Homelab - Run the LLM and agent]]
+- [[Homelab - Use the LLM gateway]] — agent-llm: call it, its admin UI, keys.
 - [[Homelab - Keep the servers running]]
 - [[Homelab - Stop, start and scale]]
 - [[Homelab - Back up and restore]]

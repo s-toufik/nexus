@@ -2,7 +2,7 @@
 type: guide
 project: "[[Agent runtime]]"
 tags: [guide, agent-runtime]
-updated: 2026-11-15
+updated: 2026-12-25
 ---
 
 # Agent runtime - Change the agent
@@ -24,7 +24,8 @@ updated: 2026-11-15
 | A new route | A function in a router of `bootstrap/application/fastapi/router/`, listed in `fastapi_api.py`. A service it needs comes in as a provider (`Callable[[], Service]`) given by the container in `create_agent_application` |
 | Which task state an outcome gives an A2A client | `TaskState.of` in `domain/a2a/task_state.py` |
 | A new step | A `Step` value, a handler in `application/step/`, a node class in `langgraph/node/` listed in `NODE_TYPES`, the handler in `WorkflowDI.steps`, and its rows in `TurnPolicy` |
-| A new model role | An `AgentRole` value, its entry in `operation/agent.yml` (and `root.yml`), and a LangChain adapter behind the step's port |
+| A new model role | A LangChain adapter behind the step's port, given `ChatModels` in `WorkflowDI`, that calls `for_model(turn.model)` |
+| A new model | Not here: one line in [[Agent LLM]]'s catalog ([[Agent LLM - Add a model, a provider or a client]]) |
 | A new source of tools | A connector in `connector/mcp.yml` (see [[Agent runtime - Configure it]]); a non-MCP source is a new adapter behind the `ToolCatalog` and `ToolExecutor` ports |
 
 After any change: [[Agent runtime - Test and check]].

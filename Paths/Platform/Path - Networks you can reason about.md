@@ -4,7 +4,7 @@ track: Platform
 time: ~7 h
 projects: ["[[Homelab]]"]
 tags: [path]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Path - Networks you can reason about
@@ -127,7 +127,7 @@ The ingress proxy picks the Ingress by name, then the route by path: on `homelab
 |---|---|---|
 | 3xx | `http://…` on port 80 | the ingress redirects to HTTPS |
 | 200 | `GET /` signed out | static files; the page itself sends you to Keycloak |
-| 401 | `GET /api/agents/supervisor/v1/models` without a token | APIs never redirect: no token, no answer |
+| 401 | `GET /api/agents/supervisor/v1/agents` without a token | APIs never redirect: no token, no answer |
 | 403 | a valid token without the app's role | `APP_REQUIRED_ROLE` |
 | 404 | a path the app doesn't have | |
 | 421 | wrong `Host` at the toolbox | DNS-rebinding guard |
@@ -137,8 +137,8 @@ The ingress proxy picks the Ingress by name, then the route by path: on `homelab
 
 ### Do (from your Mac)
 1. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://homelab.<tailnet>/` → `200`.
-2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://homelab.<tailnet>/api/agents/supervisor/v1/models` → `401`.
-3. 👀 With a token ([[Agent runtime - Call the API#Get a token]]): `curl -s -H "Authorization: Bearer $TOKEN" https://homelab.<tailnet>/api/agents/supervisor/v1/models | jq` → the agent's models.
+2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' https://homelab.<tailnet>/api/agents/supervisor/v1/agents` → `401`.
+3. 👀 With a token ([[Agent runtime - Call the API#Get a token]]): `curl -s -H "Authorization: Bearer $TOKEN" https://homelab.<tailnet>/api/agents/supervisor/v1/agents | jq` → the agent's models.
 4. 👀 `curl -sv https://homelab.<tailnet>/api/agents/supervisor/actuator/health/readiness 2>&1 | head -30` → every line of the exchange, TLS included.
 
 ### Check

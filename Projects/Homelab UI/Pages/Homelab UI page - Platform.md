@@ -18,7 +18,7 @@ updated: 2026-12-24
  │ Apps                                                                  │ ③
  │ ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐        │
  │ │ Chat             │ │ Tasker           │ │ Kitchen          │        │ ④
- │ │ chat.<tailnet>   │ │ homelab…/tasker/ │ │ homelab…/kitchen/│        │
+ │ │ ai.<tailnet>   │ │ homelab…/tasker/ │ │ homelab…/kitchen/│        │
  │ │ Talk with the…   │ │ Workflows as…    │ │ Recipes with…    │        │
  │ │ [Open]  Issues   │ │ [Open]  Issues   │ │ [Open]  Issues   │        │ ⑤⑥
  │ └──────────────────┘ └──────────────────┘ └──────────────────┘        │

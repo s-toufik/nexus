@@ -22,6 +22,7 @@ What we build, and why. One folder per project: its note (start there), a canvas
 |---|---|---|
 | [[Agent runtime]] | The AI agent: understand, plan, act, review; streamed over SSE; evaluated from outside | [[Agent runtime guides]] |
 | [[Agent toolbox]] | Its hands: an MCP server with data, file and Python-sandbox tools, plus Grafana's and PostgreSQL's | [[Agent toolbox guides]] |
+| [[Agent LLM]] | Its models: the LLM gateway on LiteLLM, one address for every model, fallbacks, thinking on demand, a key per client | [[Agent LLM guides]] |
 | [[Agent evaluation]] | Tests the running agent from outside: code checks and a judge model over real conversations | [[Agent evaluation guides]] |
 
 ## Foundations and templates
@@ -39,7 +40,8 @@ What we build, and why. One folder per project: its note (start there), a canvas
 ## How they fit
 ```text
             Homelab UI ──► Agent runtime ──MCP──► Agent toolbox ──► grafana-mcp, postgres-mcp
-                │               │                      │                    ▲
+                │               ├──OpenAI API──► Agent LLM ──► NVIDIA, Groq, Google, llama-swap
+                │               │                                           ▲
                 │               └── kitchen agent ──────────────scope_kitchen┘
                 ├── Kitchen page ──► Kitchen Atelier ──► PostgreSQL `kitchen_atelier`
                 ├── Tasker pages ──► Tasker ──Kafka──► Notification service ──► Slack, email

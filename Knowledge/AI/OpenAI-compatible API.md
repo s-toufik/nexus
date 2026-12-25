@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: beginner
 tags: [concept, ai, api]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # OpenAI-compatible API
@@ -28,7 +28,7 @@ POST /v1/chat/completions
 
 ## In our projects
 - llama-swap exposes it inside the cluster at `http://llm.llm.svc:8080/v1` ([[Homelab LLM and agent]]). It has no Ingress: only pods reach it.
-- agent-runtime talks to NVIDIA's hosted API or the local `llm` with the same code: two connectors that differ only by `NVIDIA_LLM_BASE_URL` and `HOMELAB_LLM_BASE_URL`, and the key.
+- [[Agent LLM]] puts NVIDIA, Groq, Google and the local `llm` behind one such API; agent-runtime and Open WebUI speak only to it, with their own keys.
 - agent-runtime streams its own answers to homelab-ui as [[Server-sent events]].
 
 ## Check yourself

@@ -3,7 +3,7 @@ type: concept
 domain: AI
 level: beginner
 tags: [concept, ai, llm]
-updated: 2026-11-25
+updated: 2026-12-25
 ---
 
 # LLM fundamentals
@@ -24,7 +24,7 @@ Most agent design is managing four scarce things: context (what the model sees),
 - **Hallucination:** fluent and wrong; mitigate with tools, grounding, review and evaluation.
 
 ## In our projects
-- Model parameters per model: `temperature`, `max_output_tokens`, `max_context_tokens`, `reasoning_effort` ([[Agent runtime - Configure it]]).
+- A turn's model parameters: `temperature`, `max_output_tokens`, `max_context_tokens`, and the default thinking `reasoning_effort` ([[Agent runtime - Configure it]], [[Reasoning effort]]).
 - Summarize when the history passes half the context; paused plans keep only their last 20 tool calls ([[Agent runtime plans and outcomes]]).
 - **Every call is sized to the window**, not just the history. agent-runtime keeps room for the answer and the tool definitions, counts 85 % of the rest (its count is an estimate), cuts this turn's tool results oldest first with a note asking the model to fetch less, then fills what is left with history. Before that fix, a request of 45,621 tokens hit a 32,768-token model and llama.cpp refused it with a `400`.
 - **Tool definitions are the hidden cost.** Measured on the homelab's 55 tools: the full catalogue in the prompt was 13.7k tokens and all definitions sent with a plan step 28.8k, more than the window before any history. Now the planner sees each tool as a typed signature (inputs, defaults, output) plus its first sentence, the act prompt lists each tool in one line, a plan step sends only the plan's tools, and `python_executor` lists its callable functions without argument docs: about 4k to plan, 2.5k for a direct answer, 4–10k for a plan step. Since 2026-11-25 `python_executor` names the callable tools only (no signatures or return shapes): about 1.5k characters whatever the scope ([[Tool descriptions]]).

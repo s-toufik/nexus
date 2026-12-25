@@ -3,12 +3,12 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 3
 tags: [homelab-ui, architecture, ai]
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Homelab UI chat
 
-> The chat is Open WebUI, a complete chat interface, at `https://chat.<tailnet>`. Its one connection is [[chat-bridge]], an [[OpenAI-compatible API]] in front of the agents: each agent is a model, each message one turn of the agent, and the token Open WebUI sends is the person's own, so every agent decides as it does for any caller.
+> The chat is Open WebUI, a complete chat interface, at `https://ai.<tailnet>`. Its one connection is [[chat-bridge]], an [[OpenAI-compatible API]] in front of the agents: each agent is a model, each message one turn of the agent, and the token Open WebUI sends is the person's own, so every agent decides as it does for any caller.
 
 Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
 
@@ -16,14 +16,16 @@ Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
 
 ## The path of one message
 ```text
- browser ──► chat.<tailnet> (Tailscale Ingress) ──► open-webui-0           namespace chat
+ browser ──► ai.<tailnet> (Tailscale Ingress) ──► open-webui-0           namespace chat
                                                     │ POST /v1/chat/completions
                                                     │ Authorization: Bearer <your access token>
                                                     │ X-OpenWebUI-Chat-Id: <chat id>
+                                                    │ agent_model, agent_thinking (the menus)
                                                     ▼
                                     chat-bridge.apps.svc/v1                namespace apps
                                                     │ POST /api/agents/<model>/v1/api2a
                                                     │ same token · request_id = chat id
+                                                    │ model_name, thinking
                                                     ▼
                                     agent-<model>: checks audience homelab-api and role agent:<model>
                                                     │ SSE: status · progress · token · final · complete
@@ -53,6 +55,8 @@ Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
 ## The settings that matter
 - `ENABLE_PERSISTENT_CONFIG=false`: the environment homelab-infra sets is the configuration at every start; a change in Open WebUI's admin panel lasts until the next restart.
 - `BYPASS_MODEL_ACCESS_CONTROL=true`: every signed-in person sees every agent; the agent refuses what the person's roles do not open.
+- **Model and Thinking menus.** The cron job `open-webui-models-sync` writes two controls on every agent every 30 minutes: **Model**, from [[Agent LLM]]'s model list (the agent then calls that model), and **Thinking**, from `menus.thinking` in homelab-infra's `gitops/local/chat/values.yaml` (Off, Low, Medium, High). They reach chat-bridge as `agent_model` and `agent_thinking`.
+- **Speech.** The microphone and read-aloud use agent-llm's `whisper` and `voice` with Open WebUI's own key.
 - Title, tag, follow-up and autocomplete generation, web search and retrieval are off: each would be one more agent turn the person did not ask for.
 - `ENABLE_FORWARD_USER_INFO_HEADERS=true` adds the chat id header that chat-bridge uses as the conversation.
 - `CORS_ALLOW_ORIGIN` is the chat's own address: Open WebUI's default, `*`, would let any site open in the browser read its answers ([[CSRF]], and its CORS link).

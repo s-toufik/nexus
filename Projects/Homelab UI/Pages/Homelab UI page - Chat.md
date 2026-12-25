@@ -7,7 +7,7 @@ updated: 2026-12-24
 
 # Homelab UI page - Chat
 
-> **Address** `https://chat.<tailnet>`, for `homelab-users` and `homelab-admins` · **talks to** [[chat-bridge]], which calls each agent with your token · **runs** Open WebUI, in the namespace `chat`
+> **Address** `https://ai.<tailnet>`, for `homelab-users` and `homelab-admins` · **talks to** [[chat-bridge]], which calls each agent with your token · **runs** Open WebUI, in the namespace `chat`
 > A Claude-like chat with the homelab's agents: pick an agent as the model, ask, watch its progress as its thinking, read the answer. Conversations are kept by Open WebUI, per account.
 
 ## What is what

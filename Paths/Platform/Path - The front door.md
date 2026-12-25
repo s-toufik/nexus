@@ -4,7 +4,7 @@ track: Platform
 time: ~8 h
 projects: ["[[Homelab]]", "[[Homelab UI]]"]
 tags: [path]
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Path - The front door
@@ -62,7 +62,7 @@ One registry line gives the app its address, its realm role and its database; no
 
 ### Do
 1. 👀 `kubectl --context homelab -n apps get ingress portal -o yaml` → the paths, one per app.
-2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-User: admin' https://homelab.<tailnet>/api/agents/supervisor/v1/models` → `401`.
+2. 👀 `curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-User: admin' https://homelab.<tailnet>/api/agents/supervisor/v1/agents` → `401`.
 
 ### Check
 1. Why can't a header like `X-Forwarded-User: admin` get you in?
@@ -152,7 +152,7 @@ Health and readiness stay open for the probes; everything under the API path nee
 
 ### Do
 1. 👀 Copy a token from the browser ([[Agent runtime - Call the API#Get a token]]), then read its claims: `jq -R 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson | {iss, aud, exp, groups, roles: .realm_access.roles}' <<< "$TOKEN"`.
-2. 👀 Five minutes later, call `/api/agents/supervisor/v1/models` with the same token → `401`.
+2. 👀 Five minutes later, call `/api/agents/supervisor/v1/agents` with the same token → `401`.
 
 ### Check
 1. Why does an app check the audience, when the signature already proves Keycloak issued the token?

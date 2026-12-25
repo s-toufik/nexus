@@ -2,7 +2,7 @@
 type: guide
 project: "[[Tasker]]"
 tags: [guide, tasker, agents]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Tasker - Call an agent from a workflow
@@ -14,7 +14,7 @@ updated: 2026-12-18
 ## 1. Find the agent's options
 1. Read its card:
    - `curl https://homelab.<tailnet>/api/agents/<name>/.well-known/agent-card.json`
-2. Check: `capabilities.extensions[0].uri` → the turn-options URI (below: `<turn-options>`); its `params.models` → the models it accepts, `params.defaultModel` → the one it uses when you name none.
+2. Check: `capabilities.extensions[0].uri` → the turn-options URI (below: `<turn-options>`); its `description` names the keys it reads. The models are agent-llm's (`<provider>/<model>`); without one, the agent uses its default.
 
 ## 2. Add an HTTP card
 1. Connect it after the card whose output the prompt needs (the Trigger, for a scheduled report).
@@ -37,7 +37,8 @@ updated: 2026-12-18
     "parts": [{"text": "Your prompt.\nEach new line is written \n inside the string."}],
     "metadata": {
       "<turn-options>/autoApprove": true,
-      "<turn-options>/model": "<model>"
+      "<turn-options>/model": "<model>",
+      "<turn-options>/thinking": "none"
     }
   }}
 }

@@ -2,7 +2,7 @@
 type: guide
 project: "[[Homelab]]"
 tags: [guide, homelab]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Homelab - Build the homelab from zero
@@ -59,7 +59,7 @@ updated: 2026-12-18
 2. Store each set, following [[Homelab - Manage secrets]]:
    - `make secret-set SECRET=alerting KEYS="smtpHost smtpUsername smtpPassword emailFrom emailTo slackWebhook slackChannel healthchecksUrl"`
    - `make secret-set SECRET=apps/notification-service KEYS="SLACK_BOT_TOKEN SMTP_HOST SMTP_USERNAME SMTP_PASSWORD SMTP_SENDER"`
-   - `make secret-set SECRET=apps/agent-runtime KEYS="NVIDIA_LLM_API_KEY"`
+   - `make secret-set SECRET=llm-gateway KEYS="NVIDIA_API_KEY GROQ_API_KEY GEMINI_API_KEY"`
    - `make secret-set SECRET=mcp/grafana KEYS="token"`
 3. Check: `make status` → every application `Synced` and `Healthy`.
 

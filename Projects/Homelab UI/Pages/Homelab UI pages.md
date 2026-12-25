@@ -18,7 +18,7 @@ Each app has its own sidebar; **Homelab** leads back to the portal. Each person 
 | Portal | `https://homelab.<tailnet>/` | [[Homelab UI page - Center\|Center]], [[Homelab UI page - Today\|Today]], [[Homelab UI page - Platform\|Platform]], [[Homelab UI page - Map\|Map]], [[Homelab UI page - Appearance\|Appearance]] | being signed in; some Platform cards `homelab-admins` |
 | Tasker | `/tasker/` | [[Homelab UI page - Tasker\|Editor, Workflows, Events, Admin]] | `app:tasker`; Admin also `homelab-admins` |
 | Kitchen | `/kitchen/` | [[Homelab UI page - Kitchen\|Atelier, Recipes, Ingredients]] | `app:kitchen` |
-| Chat | `https://chat.<tailnet>` | [[Homelab UI page - Chat\|Chat]] (Open WebUI) | `homelab-users` or `homelab-admins`; each agent `agent:<name>` |
+| Chat | `https://ai.<tailnet>` | [[Homelab UI page - Chat\|Chat]] (Open WebUI) | `homelab-users` or `homelab-admins`; each agent `agent:<name>` |
 
 Appearance is in every app, and the choice is the same in all of them.
 

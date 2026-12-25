@@ -3,7 +3,7 @@ type: architecture
 project: "[[Agent runtime]]"
 order: 1
 tags: [agent-runtime, architecture]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Agent runtime layers
@@ -39,7 +39,7 @@ The wiring only builds and connects objects, one class per kind, each given what
 | Class | Builds |
 |---|---|
 | `ToolsDI` | One `SdkMcpClient` (pycraftcore's MCP SDK adapter) per connector of `connector/mcp.yml` (the toolbox at the agent's scope), the only place that names the MCP library; the agents it may call (`delegate_tasks`, `PeerDirectory`), the tool registry and its refresher, the `Toolbox` |
-| `ModelsDI` | Model providers, their resilient HTTP clients, the `ModelCatalog` from `operation/llm.yml` and `operation/agent.yml` |
+| `LlmGatewayDI` | The gateway's connection and its resilient HTTP client, the turn defaults from `operation/llm.yml`, and `ChatModels` (one chat client per model and thinking level) |
 | `StorageDI` | The conversation checkpointer and transcripts, and the A2A task store, all in PostgreSQL, from the database operations of `operation/database.yml` (database, tables, TTLs) and their connector |
 | `WorkflowDI` | The step handlers the agent's turns reach (plan and act also get the `PeerDirectory`), the `TurnPolicy` of its shape, the LangGraph graph and its runner |
 | `A2aDI` | The agent card, the SDK's request handler, the task store and its cleanup |
@@ -59,9 +59,9 @@ The import-linter contracts in `.importlinter` (`make imports`, also in `make ch
 1. Why must the domain not import LangGraph, even though LangGraph runs the steps?
 > [!success]- Answer
 > LangGraph is one way to run the steps, an adapter. If the domain imported it, the rules couldn't be tested without it, and swapping the engine would mean rewriting the rules. Today the same steps run on a plain loop in tests, which proves the domain doesn't need it.
-2. Where would you add a new model provider, and what else changes?
+2. Where would you add a new model provider, and what changes in the runtime?
 > [!success]- Answer
-> In one LangChain model adapter under `adapter/outbound/`, plus its settings in config (`operation/llm.yml`, the URL and key in env). `ModelsDI` picks it from config. Nothing in the application or the domain changes, since nothing else knows LangChain exists.
+> In the LLM gateway's catalog ([[Agent LLM]]), not here: the runtime has one connection to the gateway (`LlmGatewayDI`) and names a model per turn. Nothing in the runtime changes; the new models are usable at once. Only a new kind of model API would need a new LangChain adapter under `adapter/outbound/`, and still nothing in the application or the domain.
 3. What's a composition root, and which file is it here?
 > [!success]- Answer
 > The one place where concrete classes are chosen and connected at start-up. Here it's `bootstrap/di/`: `AgentDI` composing one wiring class per kind, used by `create_agent_application`, which builds the container and the FastAPI app.

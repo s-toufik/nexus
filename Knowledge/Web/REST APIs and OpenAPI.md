@@ -3,7 +3,7 @@ type: concept
 domain: Web
 level: beginner
 tags: [concept, web, api]
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # REST APIs and OpenAPI
@@ -23,7 +23,7 @@ APIs are contracts between teams and programs. A clear, versioned, documented co
 - **OpenAPI:** frameworks generate it from routes and schemas; `/docs` serves Swagger UI.
 
 ## In our projects
-- agent-runtime: `/v1/api2a`, `/v1/conversations`, `/v1/agents`, `/v1/activity`, `/v1/models`, `/actuator/*`; `/docs` with `WEB_DOCS=true`; clients must ignore unknown events and outcomes ([[Agent runtime - Call the API]]).
+- agent-runtime: `/v1/api2a`, `/v1/conversations`, `/v1/agents`, `/v1/activity`, `/actuator/*`; `/docs` with `WEB_DOCS=true`; clients must ignore unknown events and outcomes ([[Agent runtime - Call the API]]).
 - pycraftcore: `{"detail": …}` errors, docs only when `api.docs` is on ([[pycraftcore web toolkits]]).
 - portal-service: resources per person, `GET`/`PATCH /v1/me/preferences`, `POST`/`GET /v1/issues`, `PATCH /v1/issues/{id}` for admins; a `PATCH` changes only the fields sent ([[Homelab UI]]).
 
