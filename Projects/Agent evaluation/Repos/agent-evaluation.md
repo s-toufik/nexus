@@ -5,7 +5,7 @@ repo: https://github.com/s-toufik/agent-evaluation
 language: Python 3.14
 status: active
 tags: [repository, agent-evaluation, evaluation]
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # agent-evaluation
@@ -20,13 +20,14 @@ updated: 2026-12-06
 | `src/agent_evaluation/adapter/` | `agent/` (HTTP + SSE), `judge/` (`ChatOpenAI` + structured output), `report/`, `journal/`, `clock/` |
 | `src/agent_evaluation/cases/` | `case_<kind>.py`, one per kind |
 | `src/agent_evaluation/control_panel.json` | The agent's address and model, the judge, capabilities, kinds |
-| `tests/` | Checks, SSE client, reports, panel, catalog; `architecture/` for the boundaries |
+| `tests/` | Checks, SSE client, reports, panel, catalog |
+| `.importlinter` | The import contracts that keep the layers apart, run by `make imports` and `make check` |
 
 ## How it runs
 `make install`, then `make evaluate` (raw: `uv run python -m agent_evaluation --panel src/agent_evaluation/control_panel.json`) against an agent already running — [[Agent evaluation - Run it]].
 
 ## Make targets
-`help install test lint fix check evaluate`
+`help install test lint imports fix check evaluate`
 
 ## Knowledge it uses
 [[LLM evaluation]] · [[Server-sent events]] · [[Hexagonal architecture]] · [[uv and pyproject]]

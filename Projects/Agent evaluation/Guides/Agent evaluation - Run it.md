@@ -2,21 +2,21 @@
 type: guide
 project: "[[Agent evaluation]]"
 tags: [guide, agent-evaluation]
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # Agent evaluation - Run it
 
 > Test a running agent from the outside: send realistic conversations, check the replies in code or with a judge model, read the reports.
 
-**Where:** on your Mac, in `agent-evaluation` ([[agent-evaluation]]; `make install` once), with [[Agent toolbox|the toolbox]] and [[Agent runtime|the agent]] running · **All guides:** [[Agent evaluation guides]]
+**Where:** on your Mac, in `agent-evaluation` ([[agent-evaluation]]; `make install` once), with [[Agent toolbox|the toolbox]], [[Agent LLM|the LLM gateway]] and [[Agent runtime|the agent]] running · **All guides:** [[Agent evaluation guides]]
 
 ## Run it
 
-1. **Start the toolbox and the agent** the way you normally do, and leave them running. For the GUARDRAIL cases, the agent you evaluate needs `guardrail: true` in its `agent.yml`.
-2. **Point the control panel at them**: edit `src/agent_evaluation/control_panel.json`, at least `agent.base_url`, `agent.model_name` and the `judge` section.
+1. **Start the toolbox, the LLM gateway and the agent** the way you normally do, and leave them running. For the GUARDRAIL cases, the agent you evaluate needs `guardrail: true` in its `agent.yml`.
+2. **Point the control panel at them**: edit `src/agent_evaluation/control_panel.json`, at least `agent.base_url`, `agent.model_name` and the `judge` section. `model_name` is a model the gateway serves, written `<provider>/<model>` (the gateway lists them at its own `GET /v1/models`).
    ```json
-   "agent": { "base_url": "http://<agent-host>:<port>", "endpoint": "/v1/api2a", "model_name": "<a name GET /v1/models lists>" }
+   "agent": { "base_url": "http://<agent-host>:<port>", "endpoint": "/v1/api2a", "card_endpoint": "/.well-known/agent-card.json", "model_name": "<provider>/<model>" }
    ```
 3. **Say what the agent can reach**, in `capabilities` (see [[Agent evaluation - Run it#Capabilities]]).
 4. **Check what will run**, without calling anything:
@@ -33,7 +33,7 @@ updated: 2026-12-06
    ```bash
    make evaluate
    ```
-   The terminal shows one line per run and per case. Before the first case, the evaluation checks that the agent answers and serves `model_name`. If it doesn't, the evaluation stops there.
+   The terminal shows one line per run and per case. Before the first case, the evaluation checks that the agent answers at `card_endpoint`. If it doesn't, the evaluation stops there. The model is not checked up front: a model the gateway refuses shows up as ERROR runs, with the gateway's reason in the report and the log. No `thinking` is sent, so every turn thinks at the agent's default level.
 
 ## Choose what runs
 
@@ -62,7 +62,7 @@ Without `make`: `uv run python -m agent_evaluation --help`.
 
 | Section | What it sets |
 |---|---|
-| `agent` | `base_url`, `endpoint` (the streaming endpoint), `models_endpoint` (used for the preflight check; `null` skips it), `model_name`, `timeout_seconds`, extra `headers` |
+| `agent` | `base_url`, `endpoint` (the streaming endpoint), `card_endpoint` (the agent card, fetched once for the preflight check; `null` skips it), `model_name` (a model the LLM gateway serves, `<provider>/<model>`), `timeout_seconds`, extra `headers` |
 | `judge` | The model that grades the `Judged` checks: `base_url`, `model_name`, `api_key_env` (the name of the variable holding the key, looked up in the environment, then in `env_file`), `temperature`, token limits, `timeout_seconds` (the longest the judge waits for one grade), `reasoning_effort`, `pass_score` (0 to 1), `pause_between_calls_seconds` |
 | `run` | Defaults for every kind: `runs`, `pause_between_runs_seconds`, `pause_between_messages_seconds`, `pause_between_cases_seconds`, `case_pass_rate`, `retry_on_error`, `retry_pause_seconds`, `output_dir`, `console_log_level` |
 | `kinds` | Per kind: `enabled`, and overrides of `runs`, `pause_between_runs_seconds`, `pause_between_cases_seconds`; `skip_cases` lists case ids to leave out |
