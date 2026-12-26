@@ -2,12 +2,26 @@
 type: decisions
 project: "[[Homelab]]"
 tags: [homelab, decisions]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Homelab decisions
 
 Why the homelab is built this way, and what was turned down. Newest first. Read one, then ask yourself whether you'd choose the same today.
+
+
+## 2026-12-26 — Every component draws itself on the Map
+- **Context:** the Map showed the apps and five hand-written boxes; the collectors, the stores, the databases, OpenBao, Argo CD, the consoles, the jobs and the services outside were missing, and one hand-written label lost its words to a comma.
+- **Decision:** each component declares its boxes and arrows in a `map:` entry beside its namespace and wave; an app may add boxes or arrows in its own `map:`; `map:` at the top holds the group nodes of the databases and topics, the nodes every app links to (identity, secrets, telemetry, consoles) and the services outside. The helper adds a box per database and per topic, a kind on every arrow (call, data, sign-in, telemetry, secret, delivery, runs) and the namespaces, and fails the render on an arrow to no node, an unknown kind or a duplicate name. The databases list of the components moves from the `postgres` chart into the registry, so the chart and the map read one list.
+- **Why:** the registry already says what runs where; a component that says what it talks to beside that can't drift from it, and a typo breaks `make check` rather than the page.
+- **Alternatives:** one hand-written `serviceMap` for everything (it was what went stale); reading the cluster at run time (the portal would need cluster rights, and would show what runs, not what is meant to).
+- **Consequences:** a new component needs a `map:` entry to appear; `homelab-ui` 4.1.0 had to be live before 2.15.0, since 4.0.0 refuses the new kinds.
+
+## 2026-12-26 — The menu sync installs the chat filters, with a key limited to two routes
+- **Context:** the Auto-approve toggle and the Answered by status are Open WebUI filters, attached to every agent. The sync's API key reached only `/api/v1/models`, so 2.14.0's first sync was refused (403) and stopped before the menus.
+- **Decision:** the key also reaches `/api/v1/functions`; the job saves the agents' menus first, then installs, updates and switches on the filters.
+- **Why:** the filters live in Git with the menus, and one job keeps both; saving the menus first means a filter that fails never stops what the chat needs to work.
+- **Consequences:** the key can write Open WebUI functions, which run code inside Open WebUI. It is read from OpenBao and the `chat` namespace, where the `open-webui` Secret's session key already gives more.
 
 ## 2026-12-25 — The LLM gateway is an app, its keys a component
 - **Context:** the gateway was a local chart, `llm-gateway`, holding LiteLLM's configuration in Helm values. Thinking per provider and one key per client needed code and tests.

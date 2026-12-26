@@ -38,7 +38,7 @@ updated: 2026-12-25
 3. Check, after the next `agent-llm-clients` run: `agents created` in its log, and the agents restarted by Reloader.
 
 ## If it goes wrong
-- A model answers as another provider: the call fell back; read `x-litellm-model-api-base` and the deployment failure metrics ([[Agent LLM thinking on demand]]).
+- A model answers as another provider: the call fell back; read `x-agent-llm-model` (the chat shows it as **Answered by**) and the deployment failure metrics ([[Agent LLM thinking on demand]]).
 - `401` for a client: its key is not registered yet; wait for the next `agent-llm-clients` run, or read its log.
 - The pod waits: the `agent-llm-migrations` job must finish first; read its log.
 

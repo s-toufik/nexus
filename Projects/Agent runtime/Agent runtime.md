@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [agent-runtime]
 tags: [project, agent-runtime, ai]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Agent runtime
@@ -57,8 +57,8 @@ Then [[Agent runtime decisions]] and [[Agent runtime guides]].
 ## Knowledge it uses
 [[AI agents and sandboxing]] · [[Agent patterns]] · [[Tool descriptions]] · [[LangGraph]] · [[LLM evaluation]] · [[Guardrails and prompt injection]] · [[Hexagonal architecture]] · [[Dependency injection]] · [[Architecture tests]] · [[Server-sent events]] · [[ASGI]] · [[Python web frameworks]] · [[Data validation with pydantic and msgspec]] · [[asyncio]] · [[Retry and backoff]] · [[OpenTelemetry]] · [[Database migrations]] · [[Access tokens and resource servers]] · [[Git flow]]
 
-## Where it stands (2026-12-25)
-- **Deployed:** 4.1.0, the version in homelab-infra's `gitops/releases/agent-runtime.yaml`. It calls [[Agent LLM]] with its own key and keeps no model list (4.0.0); each turn picks its model and thinking level (4.1.0: `thinking` in REST, `…/turn-options/v1/thinking` in A2A), passed on to the agents it asks.
+## Where it stands (2026-12-26)
+- **Deployed:** 4.2.0, the version in homelab-infra's `gitops/releases/agent-runtime.yaml`. It calls [[Agent LLM]] with its own key and keeps no model list (4.0.0); each turn picks its model and thinking level (4.1.0: `thinking` in REST, `…/turn-options/v1/thinking` in A2A), passed on to the agents it asks; each turn reports the models that answered it, its own and its peers', as `answered_by` in SSE and `answeredBy` in A2A (4.2.0).
 - Built on app chart 1.0.1. Seven agents from `agents/`, one pod each, all from the `agent-runtime` chart, each at `/api/agents/<name>` behind the role `agent:<name>`.
 - **Conversations in PostgreSQL** (3.0.0): LangGraph's checkpointer and the `conversation` schema live in the agent's own database, kept per owner (the token's subject) and removed after `CONVERSATION_TTL`. There is no SQLite fallback: an agent that can't reach its database refuses to start.
 - **Signed calls:** every API route checks a Keycloak access token; the agent calls the toolbox and its peers with its own client-credentials token ([[Access tokens and resource servers]]).

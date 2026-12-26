@@ -4,7 +4,7 @@ status: active
 started: 2026-10-30
 repos: [homelab-infra, kube-charts, ci-workflows, homelab-ui, agent-runtime, agent-toolbox, kitchen-atelier, tasker-service, notification-service, portal-service, chat-bridge]
 tags: [project, homelab, kubernetes]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Homelab
@@ -73,6 +73,9 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - [[Homelab - Platform UIs on the portal.excalidraw]]
 - [[Homelab - What happens when you use the portal.excalidraw]]: sign in, ask the assistant, run a workflow, Kitchen, an issue, a platform UI, with what goes in and out at each stage (from before 4.0: the assistant is now the chat, issues are GitHub issues)
 - [[Homelab - Portal split and Open WebUI.excalidraw]] — Open WebUI and chat-bridge, the three apps of homelab-ui, Platform cards with issues, the Map from the registry
+- [[Homelab - Chat and LLM gateway.excalidraw]] — Open WebUI, chat-bridge, the agents and agent-llm: who calls whom, with which key, and where LiteLLM runs
+- [[Homelab - Chat controls and answered by.excalidraw]] — the Auto-approve toggle and the Answered by status, from Open WebUI's filters to the gateway's header and back
+- [[Homelab - Service map.excalidraw]] — every service, collector, database and outside service, in the lanes of the portal's Map
 
 ## Knowledge it uses
 - **Servers:** [[Ansible]], [[systemd]], [[Firewall and nftables]], [[AppArmor]], [[Object storage and Garage]]
@@ -84,10 +87,10 @@ Then [[Homelab decisions]], and the path [[Path - Tour of the homelab]].
 - **Observability:** [[Observability]], [[Prometheus and PromQL]], [[Loki and LogQL]], [[Distributed tracing and Tempo]], [[OpenTelemetry]], [[Grafana Alloy]], [[Grafana]]
 - **AI:** [[Running LLMs locally]], [[llama-swap]], [[OpenAI-compatible API]], [[Model Context Protocol]]
 
-## Where it stands (2026-12-25)
-- **Running:** homelab-infra v2.13.0 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
-- **Apps:** agent-llm 1.0.1, agent-runtime 4.1.0 (seven agents), agent-toolbox 2.0.3, chat-bridge 2.2.0, homelab-ui 4.0.0, portal-service 2.0.0, kitchen-atelier 1.0.2, tasker-service 3.0.2, notification-service 1.0.2.
-- **The LLM gateway is its own project:** [[Agent LLM]] serves every model to the agents and to Open WebUI, each with its own key; the chat has a Thinking menu next to Model; the homelab's old `llm-gateway` chart is gone ([[2026-12-25 agent-llm, the LLM gateway]]).
+## Where it stands (2026-12-26)
+- **Running:** homelab-infra v2.15.0 on both servers, k3s v1.37.4. Argo CD follows the newest tag. Every address answers over HTTPS. PostgreSQL, OpenBao and etcd back up to Garage.
+- **Apps:** agent-llm 1.1.0, agent-runtime 4.2.0 (seven agents), agent-toolbox 2.0.3, chat-bridge 2.3.0, homelab-ui 4.1.0, portal-service 2.0.0, kitchen-atelier 1.0.2, tasker-service 3.0.2, notification-service 1.0.2.
+- **The LLM gateway is its own project:** [[Agent LLM]] serves every model to the agents and to Open WebUI, each with its own key; the chat has a Thinking menu next to Model; the homelab's old `llm-gateway` chart is gone ([[2026-12-25 agent-llm, the LLM gateway]]). The chat shows which model answered and can auto-approve a plan; each component draws itself on the portal's Map from its registry entry ([[2026-12-26 Chat controls, answered by and the full Map]]).
 - **Secrets:** the ones only you can give (`alerting`, `apps/notification-service`, `llm-gateway` with the providers' keys, `mcp/grafana`) are stored.
 - **Next:** rehearse [[Homelab - Back up and restore#3. Restore PostgreSQL]] once; let only the toolbox call the Grafana MCP server.
 

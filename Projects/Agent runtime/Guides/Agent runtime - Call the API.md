@@ -77,7 +77,8 @@ During a long model call, the stream sends a `: heartbeat` comment every 15 seco
 |---|---|
 | `outcome` | What kind of reply it is (below) |
 | `iteration`, `max_iteration` | Steps used, and the step budget |
-| `model` | The model that answered |
+| `model` | The model asked for: the turn's, or `default` |
+| `answered_by` | The models that answered, comma-separated, in the order they first answered: each gateway call's and those of the agents it asked. Differs from `model` when the gateway fell back |
 | `elapsed_time`, `input_tokens`, `output_tokens` | When known |
 | `tools` | The tools used, comma-separated |
 | `resumable` | `"true"` when a plan was paused at the step limit and "continue" resumes it |

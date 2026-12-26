@@ -7,7 +7,7 @@ updated: 2026-12-25
 
 # Agent LLM - Call it
 
-> Ask a model with or without thinking, and check which provider answered.
+> Ask a model with or without thinking, and check which model answered.
 
 **Where:** a running gateway (local, or the homelab's through a port-forward) · **All guides:** [[Agent LLM guides]]
 
@@ -27,13 +27,13 @@ updated: 2026-12-25
 
    Hundreds of reasoning tokens, and `reasoning_content` in the message.
 
-3. See which provider answered:
+3. See which model answered:
 
    ```bash
-   curl -s -D - -o /dev/null http://127.0.0.1:4000/v1/chat/completions -H "Authorization: Bearer <password>" -H "Content-Type: application/json" -d '{"model": "groq/gpt-oss-20b", "messages": [{"role": "user", "content": "hi"}]}' | grep -i x-litellm-model-api-base
+   curl -s -D - -o /dev/null http://127.0.0.1:4000/v1/chat/completions -H "Authorization: Bearer <password>" -H "Content-Type: application/json" -d '{"model": "groq/gpt-oss-20b", "messages": [{"role": "user", "content": "hi"}]}' | grep -i x-agent-llm-model
    ```
 
-   `api.groq.com` for a Groq model; another host means a fallback answered.
+   `x-agent-llm-model: groq/gpt-oss-20b`; another name means a fallback answered. A streamed answer carries it too.
 
 4. Try a level that doesn't exist:
 

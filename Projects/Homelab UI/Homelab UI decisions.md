@@ -2,12 +2,24 @@
 type: decisions
 project: "[[Homelab UI]]"
 tags: [homelab-ui, decisions]
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Homelab UI decisions
 
 Newest first.
+
+
+## 2026-12-26 — Chat controls are Open WebUI filters; the bridge stays OpenAI
+- **Context:** the chat needed an Auto-approve switch and the models that answered.
+- **Decision:** chat-bridge reads one more request field, `agent_auto_approve`, and puts `agent_answered_by` on the last chunk of an answer. Two Open WebUI filters, kept in homelab-infra, turn them into UI: a toggle whose `inlet` sets the field, and a `stream` hook that shows the models as the message's status.
+- **Why:** chat-bridge stays an OpenAI-compatible API that any client can use; only the filters know Open WebUI's events.
+- **Alternatives:** chat-bridge emitting Open WebUI's own `event` chunks (ties the bridge to one UI); the models in the answer's text (it would be part of the conversation the agent reads back).
+
+## 2026-12-26 — The Map draws lanes, groups and kinds of arrows
+- **Context:** with every component, database and collector, the Map has about 70 boxes and 150 arrows.
+- **Decision:** a lane per kind, Observability as a band below them in stages along its arrows, groups framed around their members, and seven kinds of arrows of which only calls and data show at first; labels show on the arrows of the picked box, and a search dims the rest.
+- **Why:** all arrows at once are unreadable; showing a kind on demand and lighting one box at a time keeps the whole map on one page.
 
 ## 2026-12-24 — Open WebUI is the chat, behind a bridge to the agents
 - **Context:** the Assistant and Agents pages were a chat interface built by hand: conversations, streaming, plans, scenes. Keeping it level with the chat interfaces people use every day was a project of its own.

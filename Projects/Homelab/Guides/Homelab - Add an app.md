@@ -35,7 +35,7 @@ updated: 2026-12-24
 4. Check: `make check` → passes; `.cache/render` has an Application for it.
 
 ## Put it on the portal
-1. Map: `description` and `calls` above draw its box and arrows; set `kind: ui`, `agent` or `tool` when it is not an `app`. Its role, database and topics add their arrows by themselves.
+1. Map: `description` and `calls` above draw its box and arrows; set `kind: ui`, `agent` or `tool` when it is not an `app`. Add `map.<app>.links` for what it reaches that no field says (an outside service under `map.outside`, a component's node). Its role, database, topics, secrets and telemetry add their arrows by themselves.
 2. Platform, for an app with a UI: add a card to `PORTAL_LINKS` under `apps.homelab-ui.values.env`:
 
    ```json

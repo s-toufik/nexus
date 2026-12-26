@@ -4,7 +4,7 @@ status: active
 started: 2026-12
 repos: [agent-llm]
 tags: [project, agent-llm, ai, llm]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Agent LLM
@@ -26,7 +26,7 @@ updated: 2026-12-25
 | Route | Does |
 |---|---|
 | `GET /v1/models` | the chat models in menu order (`<provider>/<model>`), and the speech groups `whisper` and `voice`; `default` (the first model) works but is not listed |
-| `POST /v1/chat/completions` | a chat turn; `reasoning_effort`: `none` (default), `low`, `medium`, `high`; any other value is `400` |
+| `POST /v1/chat/completions` | a chat turn; `reasoning_effort`: `none` (default), `low`, `medium`, `high`; any other value is `400`. The header `x-agent-llm-model` names the model that answered, streamed or not |
 | `POST /v1/audio/transcriptions`, `/v1/audio/speech` | speech to text (`whisper`), text to speech (`voice`) |
 | `/ui` | the admin UI: models, client keys, spend, request logs |
 | `/health/liveliness`, `/health/readiness`, `/metrics/` | probes and Prometheus metrics |
@@ -43,8 +43,8 @@ Then [[Agent LLM decisions]] and [[Agent LLM guides]].
 ## Knowledge it uses
 [[LiteLLM]] · [[OpenAI-compatible API]] · [[Reasoning effort]] · [[LLM fundamentals]] · [[Running LLMs locally]] · [[llama-swap]] · [[Hexagonal architecture]] · [[Architecture tests]] · [[OpenBao and External Secrets]] · [[GitOps and Argo CD]]
 
-## Where it stands (2026-12-25)
-- **Deployed:** 1.0.1 on LiteLLM 1.115.0, the version in homelab-infra's `gitops/releases/agent-llm.yaml`; Open WebUI and every agent call it, and the homelab's old gateway chart is gone (homelab-infra 2.13.0).
+## Where it stands (2026-12-26)
+- **Deployed:** 1.1.0 on LiteLLM 1.115.0, the version in homelab-infra's `gitops/releases/agent-llm.yaml`; Open WebUI and every agent call it, and the homelab's old gateway chart is gone (homelab-infra 2.13.0). 1.1.0 names the model that answered in `x-agent-llm-model`, which the agents report and the chat shows as **Answered by** ([[2026-12-26 Chat controls, answered by and the full Map]]).
 - 15 chat models (NVIDIA, Groq, Google, one local), the fallback chain Lightning → Gemini 3.5 Flash Lite → gpt-oss-120b → the local model, and the speech groups `whisper` and `voice`.
 - Thinking checked on every provider: off and on, each model answering itself ([[2026-12-25 agent-llm, the LLM gateway]]).
 - Client keys `agents` and `open-webui`, generated in OpenBao and registered by the `clients` cron job.

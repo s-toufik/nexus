@@ -5,7 +5,7 @@ repo: https://github.com/<owner>/chat-bridge
 language: Python 3.14 (FastAPI, pycraftcore)
 status: active
 tags: [repository, homelab, homelab-ui, ai]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # chat-bridge
@@ -24,14 +24,14 @@ updated: 2026-12-25
 | Route | Does |
 |---|---|
 | `GET /v1/models` | one model per agent whose card answers (`/.well-known/agent-card.json`), with its description; an agent that does not answer is left out |
-| `POST /v1/chat/completions` | the last user message as one turn of the agent named by `model`, in the conversation `X-OpenWebUI-Chat-Id`; `agent_model` and `agent_thinking` (`none`, `low`, `medium`, `high`; another is `422`) go to the agent as its model and thinking; streamed when `stream` is true, whole otherwise |
+| `POST /v1/chat/completions` | the last user message as one turn of the agent named by `model`, in the conversation `X-OpenWebUI-Chat-Id`; `agent_model` and `agent_thinking` (`none`, `low`, `medium`, `high`; another is `422`) go to the agent as its model and thinking, `agent_auto_approve: true` lets it run its plan without asking; streamed when `stream` is true, whole otherwise |
 | `/actuator/health` | the process |
 
 | Agent event | Becomes |
 |---|---|
 | `status`, `progress` | `reasoning_content`: Open WebUI shows it as the agent's thinking |
 | `token` | `content` |
-| `final` | the end of the answer |
+| `final` | the end of the answer; its `answered_by` becomes `agent_answered_by` on the last chunk (or the whole answer) |
 | `error`, a refusal (401, 403) | an OpenAI error, with the agent's reason (`no role`) |
 
 ## How it's built

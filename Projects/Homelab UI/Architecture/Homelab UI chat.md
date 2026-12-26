@@ -3,7 +3,7 @@ type: architecture
 project: "[[Homelab UI]]"
 order: 3
 tags: [homelab-ui, architecture, ai]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Homelab UI chat
@@ -21,19 +21,21 @@ Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
                                                     │ Authorization: Bearer <your access token>
                                                     │ X-OpenWebUI-Chat-Id: <chat id>
                                                     │ agent_model, agent_thinking (the menus)
+                                                    │ agent_auto_approve (the Auto-approve toggle)
                                                     ▼
                                     chat-bridge.apps.svc/v1                namespace apps
                                                     │ POST /api/agents/<model>/v1/api2a
                                                     │ same token · request_id = chat id
-                                                    │ model_name, thinking
+                                                    │ model_name, thinking, auto_approve
                                                     ▼
                                     agent-<model>: checks audience homelab-api and role agent:<model>
-                                                    │ SSE: status · progress · token · final · complete
+                                                    │ SSE: status · progress · token · final (answered_by) · complete
                                                     ▼
                                     chat-bridge: status, progress → reasoning_content
                                                  token          → content
+                                                 answered_by    → agent_answered_by on the last chunk
                                                     ▼
-                                    Open WebUI: "Thinking", then the answer
+                                    Open WebUI: "Thinking", then the answer, then "Answered by <models>"
 ```
 
 ## Who you are, end to end
@@ -56,6 +58,8 @@ Previous: [[Homelab UI state and streaming]] · Next: [[Homelab UI Tasker]]
 - `ENABLE_PERSISTENT_CONFIG=false`: the environment homelab-infra sets is the configuration at every start; a change in Open WebUI's admin panel lasts until the next restart.
 - `BYPASS_MODEL_ACCESS_CONTROL=true`: every signed-in person sees every agent; the agent refuses what the person's roles do not open.
 - **Model and Thinking menus.** The cron job `open-webui-models-sync` writes two controls on every agent every 30 minutes: **Model**, from [[Agent LLM]]'s model list (the agent then calls that model), and **Thinking**, from `menus.thinking` in homelab-infra's `gitops/local/chat/values.yaml` (Off, Low, Medium, High). They reach chat-bridge as `agent_model` and `agent_thinking`.
+- **Auto-approve and Answered by.** The same job installs two Open WebUI filters (functions of type filter, their code in homelab-infra's `gitops/local/chat/files/filters/`) and attaches them to every agent. **Auto-approve** is a toggle under the message box (`toggle = True`): switched on, its `inlet` adds `agent_auto_approve: true`, and the agent runs its plan without waiting for a yes. **Answered by** reads `agent_answered_by` from chat-bridge's last chunk in its `stream` hook and emits it as the message's status, so a fallback is visible. chat-bridge stays plain OpenAI plus two fields; only the filters know Open WebUI.
+- **The sync's key** reaches only `/api/v1/models` and `/api/v1/functions` (`API_KEYS_ALLOWED_ENDPOINTS`); the job saves the menus first, then the filters.
 - **Speech.** The microphone and read-aloud use agent-llm's `whisper` and `voice` with Open WebUI's own key.
 - Title, tag, follow-up and autocomplete generation, web search and retrieval are off: each would be one more agent turn the person did not ask for.
 - `ENABLE_FORWARD_USER_INFO_HEADERS=true` adds the chat id header that chat-bridge uses as the conversation.

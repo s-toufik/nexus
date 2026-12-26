@@ -2,12 +2,19 @@
 type: decisions
 project: "[[Agent runtime]]"
 tags: [agent-runtime, decisions]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Agent runtime decisions
 
 Newest first.
+
+
+## A turn reports the models that answered it (2026-12-26)
+- **Context:** the gateway names the model that answered each call (`x-agent-llm-model`); a turn makes several calls, and a supervisor asks other agents.
+- **Decision:** an httpx response hook on the gateway's client records each model into the turn's `AnsweredByRecorder` (a ContextVar holding a list, scoped by the workflow runner); peers' models come from their last status update's `answeredBy`. The turn reports them as `AnsweredBy` on the final event: `answered_by` over SSE, `answeredBy` over A2A.
+- **Why:** the recorder is a port, so the domain knows only `AnsweredBy`; the ContextVar follows the turn through LangChain's calls without threading a parameter through them.
+- **Consequences:** `model` in the final event stays the model asked for; `answered_by` is who answered.
 
 ## Thinking is chosen per turn (2026-12-25)
 - **Decision:** 4.1.0 gives each turn a `ModelChoice`: a model name and a `Thinking` level (`none`, `low`, `medium`, `high`). The REST request's `thinking` and the A2A key `…/turn-options/v1/thinking` set it; otherwise the `llm` operation's `reasoning_effort` (`none`). It goes to the gateway as the standard `reasoning_effort`, and to the agents the turn asks. The provider-specific `extra_body` is gone.

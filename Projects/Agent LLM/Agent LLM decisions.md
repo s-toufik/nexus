@@ -2,12 +2,19 @@
 type: decisions
 project: "[[Agent LLM]]"
 tags: [agent-llm, decisions]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Agent LLM decisions
 
 Newest first.
+
+
+## 2026-12-26 — The model that answered goes in a header
+- **Context:** a fallback answers for another model without a word, and the clients want to show who answered.
+- **Decision:** `AnsweredByHook` adds `x-agent-llm-model`, the catalog name of the deployment that answered, to every chat answer, streamed or not, from the deployment LiteLLM picked (`data["deployment"]`).
+- **Why:** the proxy rewrites the `model` of streamed chunks to the name asked for, so the body can't carry it; a header reaches the client before the first chunk and changes no body.
+- **Consequences:** clients read one header; `x-litellm-model-api-base` still names the provider's host.
 
 ## 2026-12-25 — A component and an app never share a name
 - **Decision:** the keys component is `agent-llm-keys`, apart from the app `agent-llm`; homelab-infra's root chart fails when a component and an app share a name.

@@ -4,7 +4,7 @@ status: active
 started: 2026-09
 repos: [homelab-ui, portal-service, chat-bridge]
 tags: [project, homelab-ui, frontend]
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Homelab UI
@@ -68,8 +68,10 @@ Then [[Homelab UI decisions]] and the guides: [[Homelab UI guides]].
 ## Knowledge it uses
 [[Angular]] · [[Signals]] · [[Single-page application]] · [[Dependency injection]] · [[Feature-first architecture]] · [[Server-sent events]] · [[OpenAI-compatible API]] · [[Unit tests and test doubles]] · [[Container image]] · [[Reverse proxy]] · [[OAuth 2.0 and OpenID Connect]] · [[Access tokens and resource servers]]
 
-## Where it stands (2026-12-24)
-- **4.0.0** (homelab-ui), **2.0.0** (portal-service), **1.0.0** (chat-bridge), with homelab-infra 2.5.0 ([[2026-12-24 Open WebUI chat, own Tasker and Kitchen apps, Map]]).
+## Where it stands (2026-12-26)
+- **4.1.0** (homelab-ui), **2.0.0** (portal-service), **2.3.0** (chat-bridge), with homelab-infra 2.15.0.
+- **4.1.0:** the Map shows every service, collector, database and outside service, in lanes with an Observability band, groups for the databases and topics, seven kinds of arrows and a search ([[Homelab UI page - Map]]).
+- **The chat** has an **Auto-approve** toggle and an **Answered by** status, two Open WebUI filters on chat-bridge 2.3.0's fields ([[Homelab UI chat]], [[2026-12-26 Chat controls, answered by and the full Map]]).
 - **Gone:** the Assistant and Agents pages, the assistant drawer, the agent casts, Issues and its `app:issues` role. The issue reports were exported to a local folder before their schema was dropped; problems are GitHub issues now, from each card on Platform.
-- **Drawing:** [[Homelab - Portal split and Open WebUI.excalidraw]], the parts and how they talk; the Workflows page: [[Homelab UI - Workflows page.excalidraw|Workflows page]].
+- **Drawings:** [[Homelab - Portal split and Open WebUI.excalidraw]], the parts and how they talk; [[Homelab - Chat controls and answered by.excalidraw]]; [[Homelab - Service map.excalidraw]]; the Workflows page: [[Homelab UI - Workflows page.excalidraw|Workflows page]].
 - **Next:** take screenshots of the 4.0 pages (the page notes keep pictures from before 3.0); drop the preference fields portal-service no longer uses (`cast`, `assistant_agent`, `assistant_model`, `auto_approve`).
